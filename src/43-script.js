@@ -50,7 +50,7 @@ const GB=[[238,198,152],[216,152,102],[248,228,198],[192,124,92],[250,242,228]];
 const PAD={x:256,y:256,r:30},CITY={x:430,y:170,r:62};
 function build(si,pi,over){
  const p=systems[si].planets[pi],world=over?.world??p.world,sea=world==='ocean'&&world!=='gas',type=world==='gas'?5:(over?.type??p.type),B=type===5?BIO_GAS:sea?BIO_SEA:(BIO[type]||BIO[2]),seed=hash(si*977+pi*131+11)&0xffffff;
- const hm=new Float32Array(N*N),cm=new Uint32Array(N*N),lava=type===3;
+ const hm=new Float32Array(N*N),cm=new Uint32Array(N*N),wd=new Uint8Array(N*N).fill(255),lava=type===3;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   let h=fbm(x,y,seed,4,5);
   if(type===1){const rid=Math.abs(Math.sin((x*.045+fbm(x,y,seed+9,3,3)*5)))*.5;h=h*.55+rid*.45}
@@ -69,7 +69,7 @@ function build(si,pi,over){
   const gx=hm[y*N+((x+1)&MK)]-hm[y*N+((x-1)&MK)],gy=hm[((y+1)&MK)*N+x]-hm[((y-1)&MK)*N+x],lit=-(gx*SDX+gy*SDY),sh=Math.max(.5,Math.min(1.4,1+lit*.17))*(shm[i]?.68:1),nz=fbm(x,y,seed+55,32,2),det=vn(x/N*128,y/N*128,seed+77,128),dn=.84+nz*.2+det*.22,stp=Math.abs(gx)+Math.abs(gy);
   let r,g,b;
   if(type===5){const band=y/N*7+nz*.9+det*.3,bi=Math.floor(band),bf=band-bi,pa=GB[((bi%5)+5)%5],pb=GB[(((bi+1)%5)+5)%5],t2=bf*bf*(3-2*bf),hh=Math.min(1,Math.max(0,(h-8)/16));r=pa[0]+(pb[0]-pa[0])*t2+hh*14;g=pa[1]+(pb[1]-pa[1])*t2+hh*14;b=pa[2]+(pb[2]-pa[2])*t2+hh*14}
-   else if(type===0){if(h<B.wl){const dep=Math.min(1,(B.wl-h)/18);r=40-dep*26;g=110-dep*50;b=170-dep*40;hm[i]=B.wl}
+   else if(type===0){if(h<B.wl){const dep=Math.min(1,(B.wl-h)/18);r=30-dep*22+(1-dep)*30;g=96-dep*50+(1-dep)*50;b=140-dep*40+(1-dep)*20;wd[i]=Math.min(250,(B.wl-h)*4);hm[i]=B.wl}
    else if(h<B.wl+2.6){r=226;g=212;b=160}else if(h<B.wl+22){const t=(h-B.wl)/22;r=70+nz*30;g=140-t*30;b=62+nz*16}else{r=130+nz*30;g=124+nz*26;b=116+nz*22}}
   else if(type===1){const t=Math.min(1,h/B.amp);r=224-t*30;g=178-t*34;b=116-t*34;if(h>B.amp*.78){r=150+nz*40;g=116+nz*30;b=92}}
   else if(type===2){const t=Math.min(1,h/B.amp);if(t<.7){r=44+nz*40+t*20;g=96+nz*54-t*30;b=40+nz*20}else{r=110+nz*50;g=108+nz*40;b=98+nz*30}}
@@ -98,7 +98,7 @@ function build(si,pi,over){
   if(Math.hypot(tx-PAD.x,ty-PAD.y)<PAD.r+4||Math.hypot(tx-CITY.x,ty-CITY.y)<CITY.r+8)continue;if(type===0&&h<B.wl+3)continue;if(type===3&&h<18)continue;if(type===2&&h>B.amp*.72)continue;
   trees.push({x:tx+.5,y:ty+.5,g:h,s:.7+R(seed+k*41)*.7,k:hash(seed+k)%3})}
  const cars=[];for(let k=0;k<20;k++){const dir=k%2?'x':'y',lc=16*Math.round(((dir==='x'?CITY.x:CITY.y)+(R(seed+k*5+3)-.5)*CITY.r*1.5-1)/16)+1;cars.push({dir,lc,pp:(dir==='x'?CITY.y:CITY.x)+(R(seed+k*9)-.5)*CITY.r*1.6,v:(5+R(seed+k*11)*8)*(R(seed+k*13)>.5?1:-1),h:hash(seed+k)%360,x:0,y:0})}
-  return {p,type,B,sea,cb,cars,hm,cm,bs,trees,seed,d,rain:over?.rain??(hash(seed+Math.floor(state.day/3))%100<B.rain*100)}}
+  return {p,type,B,sea,cb,cars,hm,cm,wd,bs,trees,seed,d,rain:over?.rain??(hash(seed+Math.floor(state.day/3))%100<B.rain*100)}}
 // --- sprite alberi ---
 const tcache={};
 function treeSpr(kind,k){const key=kind+k;if(tcache[key])return tcache[key];const s=document.createElement('canvas'),x=(s.width=56,s.height=96,s.getContext('2d'));
@@ -133,7 +133,7 @@ function shipVoxels(){const sh=state.ships[0];let sp=null;try{sp=spriteForShip(s
 // ---- stato di gioco ----
 function groundAt(x,y){const xi=Math.floor(x)&MK,yi=Math.floor(y)&MK;return T.hm[yi*N+xi]}
 let skyU=null,cloudT=null,tr=null,depth=null,prof=null,fogK=null,cosA=null,dX=null,dY=null,skyRow=null;
-function prep(){const hz=Math.floor(H*.5);depth=[];let z=1.6,dz=.5;while(z<720){depth.push(z);dz=z*.012+.5;z+=dz}
+function prep(){const hz=Math.floor(H*.5);depth=[];let z=1.6,dz=.5;while(z<720){depth.push(z);dz=z<24?.18+z*.014:z*.012+.5;z+=dz}
  prof=new Int16Array(depth.length*W);fogK=new Float32Array(depth.length);cosA=new Float32Array(W);dX=new Float32Array(W);dY=new Float32Array(W);skyU=new Float32Array(W);rebuildCols()}
 function rebuildCols(){for(let x=0;x<W;x++){const o=((x+.5)/W-.5)*2*TF,a=ang+Math.atan(o),ca=1/Math.cos(Math.atan(o));dX[x]=Math.cos(a)*ca;dY[x]=Math.sin(a)*ca;skyU[x]=a}}
 function fogD(){return T.B.fogD*(rainNow()?.5:1)}
@@ -141,33 +141,71 @@ function rainNow(){return wmode==='rain'?true:wmode==='clear'?false:T.rain}
 const kOf=d=>{let lo=0,hi=depth.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(depth[m]<d)lo=m;else hi=m-1}return lo};
 let cam={x:0,y:0,z:0},hzp=0,SC=0,F=0;
 function profAt(sx,d){const x=Math.max(0,Math.min(W-1,sx|0)),k=kOf(d);return prof[k*W+x]}
+// ---- texture del mondo: nuvole su un piano prospettico, dettaglio del suolo, normali delle onde ----
+let CLD=null,CLDS=null,DET=null,WN=null;
+function worldTex(){
+ CLD=new Float32Array(65536);CLDS=new Float32Array(65536);let mn=9,mx=-9;
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++){let s=0,a=.5,t=0;for(let o=0;o<6;o++){const f=4<<o;s+=a*vn(i/256*f,j/256*f,4242+o*17,f);t+=a;a*=.5}const v=s/t;CLD[j*256+i]=v;if(v<mn)mn=v;if(v>mx)mx=v}
+ for(let i=0;i<65536;i++)CLD[i]=(CLD[i]-mn)/(mx-mn);
+ const SAZ=-2.3,sx=Math.cos(SAZ),sy=Math.sin(SAZ);
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++){const p=j*256+i,d=CLD[p];let occ=0;for(let k=1;k<=4;k++){const q=(((j+Math.round(sy*k*2))&255)<<8)|((i+Math.round(sx*k*2))&255);occ+=Math.max(0,CLD[q]-d)}CLDS[p]=Math.max(.3,Math.min(1,1-occ*1.6-(d-.5)*.5))}
+ DET=new Float32Array(65536);for(let j=0;j<256;j++)for(let i=0;i<256;i++)DET[j*256+i]=(vn(i/256*16,j/256*16,77,16)-.5)*1.3+(vn(i/256*64,j/256*64,91,64)-.5)*.7;
+ WN=new Float32Array(128*128*2);for(let j=0;j<128;j++)for(let i=0;i<128;i++){const a=i/128*TAU,b=j/128*TAU;let nx=0,ny=0;for(const [kx,ky,am] of [[3,1,.5],[1,4,.4],[5,-2,.25],[-7,5,.15],[11,9,.08]]){const ph=kx*a+ky*b;nx+=Math.cos(ph)*kx*am*.1;ny+=Math.cos(ph)*ky*am*.1}WN[(j*128+i)*2]=nx;WN[(j*128+i)*2+1]=ny}
+}
+const TAU=Math.PI*2;
 function renderTerrain(t){
  const B=T.B,hz=hzp,sky=B.sky,rainy=rainNow(),fr=B.fog;
- // cielo
-  rebuildCols();
-  if(!cloudT){cloudT=new Float32Array(256*64);for(let j=0;j<64;j++)for(let i=0;i<256;i++)cloudT[j*256+i]=vn(i/256*8,j/64*8,901,8)*.6+vn(i/256*16,j/64*16,907,16)*.4}
-  const SAZ=-2.3,sunA=((SAZ-ang+9.4248)%6.2832)-3.1416,sunFront=Math.abs(sunA)<1.3&&!rainy,sunX=W/2+Math.tan(sunA)*F,sunY=hz-H*.16,sR=W*.5;
-  for(let y=0;y<H;y++){const q=Math.max(0,Math.min(1,y/hz)),a=sky[0],b=sky[1],hf=Math.pow(q,4)*.85;let r=a[0]+(b[0]-a[0])*q,g=a[1]+(b[1]-a[1])*q,bb=a[2]+(b[2]-a[2])*q;r+=(fr[0]-r)*hf;g+=(fr[1]-g)*hf;bb+=(fr[2]-bb)*hf;if(rainy){r=r*.55+95;g=g*.55+100;bb=bb*.55+108}
-   if(y>=hz){buf.fill(pk(r|0,g|0,bb|0),y*W,(y+1)*W);continue}
-   const dyp=hz-y+8,vi=((y*.4+120/dyp)|0)&63,cf=Math.min(1,(hz-y)/(hz*.4))*.6,row=y*W;
-   for(let x=0;x<W;x++){let R2=r,G2=g,B2=bb;
-    const d=cloudT[(vi<<8)+((((skyU[x]*.95+t*.012*(.4+windS))%1+1)%1*256)|0)],ca=Math.max(0,Math.min(1,(d-.5)*3.4))*cf;
-    if(ca>.01){const sh=1-ca*.22*(1-q),cr=rainy?150:255,cg=rainy?155:252,cb2=rainy?166:248;R2=R2*(1-ca)+cr*sh*ca;G2=G2*(1-ca)+cg*sh*ca;B2=B2*(1-ca)+cb2*sh*ca}
-    if(sunFront){const dx2=x-sunX;if(dx2>-sR&&dx2<sR){const dy2=y-sunY,dd=dx2*dx2+dy2*dy2,gl=Math.exp(-dd/(W*W*.012))*.55+Math.exp(-dd/(W*W*.0009))*.5,disc=dd<(W*.022)*(W*.022)?1:0;R2+=(255-R2)*Math.min(1,gl+disc);G2+=(238-G2)*Math.min(1,gl+disc);B2+=(190-B2)*Math.min(1,gl*.9+disc)}}
-    buf[row+x]=pk(R2>255?255:R2|0,G2>255?255:G2|0,B2>255?255:B2|0)}}
- // sole
- const fd=fogD();rebuildCols();
+ if(!CLD)worldTex();
+ rebuildCols();
+ const SAZ=-2.3,sunA=((SAZ-ang+9.4248)%6.2832)-3.1416,sunFront=Math.abs(sunA)<1.3&&!rainy,sunX=W/2+Math.tan(sunA)*F,sunY=hz-H*.16,sR=W*.5;
+ const cz=cam.z,CH=Math.max(60,300-cz),drift=t*(1.5+windS*6),th=rainy?.36:.5,cvr=1/(rainy?.3:.22);
+ const lit=rainy?[178,182,190]:T.type===3?[255,170,130]:T.type===1?[255,240,220]:[255,253,248],shd=rainy?[86,92,104]:T.type===3?[90,40,34]:[150,162,186];
+ const hzc=Math.max(0,Math.min(H,hz));
+ // cielo con nuvole proiettate su un piano in quota: si allontanano verso l'orizzonte come quelle vere
+ for(let y=0;y<H;y++){const q=Math.max(0,Math.min(1,y/hz)),a=sky[0],b=sky[1],hf=Math.pow(q,4)*.85;let r=a[0]+(b[0]-a[0])*q,g=a[1]+(b[1]-a[1])*q,bb=a[2]+(b[2]-a[2])*q;r+=(fr[0]-r)*hf;g+=(fr[1]-g)*hf;bb+=(fr[2]-bb)*hf;if(rainy){r=r*.55+95;g=g*.55+100;bb=bb*.55+108}
+  if(y>=hzc){buf.fill(pk(r|0,g|0,bb|0),y*W,(y+1)*W);continue}
+  const slope=(hz-y)/SC,dist=CH/Math.max(.0005,slope),fade=Math.exp(-dist/3200)*Math.min(1,slope*14),row=y*W;
+  for(let x=0;x<W;x++){let R2=r,G2=g,B2=bb;
+   if(fade>.02){const u=(cam.x+dX[x]*dist+drift)/9,v=(cam.y+dY[x]*dist+drift*.4)/9,ui=Math.floor(u),vi=Math.floor(v),fu=u-ui,fv=v-vi,i0=ui&255,i1=(ui+1)&255,j0=(vi&255)<<8,j1=((vi+1)&255)<<8;
+    const d=(CLD[j0|i0]*(1-fu)+CLD[j0|i1]*fu)*(1-fv)+(CLD[j1|i0]*(1-fu)+CLD[j1|i1]*fu)*fv;
+    let ca=(d-th)*cvr;if(ca>0){if(ca>1)ca=1;ca=ca*ca*(3-2*ca)*fade;const sh=CLDS[j0|i0]*(1-ca*.25);let cr=shd[0]+(lit[0]-shd[0])*sh,cg=shd[1]+(lit[1]-shd[1])*sh,cb=shd[2]+(lit[2]-shd[2])*sh;
+     if(sunFront){const dx2=x-sunX,dy2=y-sunY,dd=(dx2*dx2+dy2*dy2)/(W*W*.03);if(dd<1){const e=(1-dd)*(1-ca)*.9;cr+=(255-cr)*e;cg+=(240-cg)*e;cb+=(200-cb)*e}}
+     R2+=(cr-R2)*ca;G2+=(cg-G2)*ca;B2+=(cb-B2)*ca}}
+   if(sunFront){const dx2=x-sunX;if(dx2>-sR&&dx2<sR){const dy2=y-sunY,dd=dx2*dx2+dy2*dy2,gl=Math.exp(-dd/(W*W*.012))*.5+Math.exp(-dd/(W*W*.0009))*.45,disc=dd<(W*.02)*(W*.02)?1:0;R2+=(255-R2)*Math.min(1,gl+disc);G2+=(238-G2)*Math.min(1,gl+disc);B2+=(190-B2)*Math.min(1,gl*.9+disc)}}
+   buf[row+x]=pk(R2>255?255:R2|0,G2>255?255:G2|0,B2>255?255:B2|0)}}
+ const fd=fogD();
  const yb=new Int16Array(W).fill(H);
- const tt=(t*3)|0,cx0=cam.x,cy0=cam.y,cz=cam.z,isW=T.type===0,wl0=T.B.wl,mLow=wl0>0?wl0:(T.type===5?14:6),mistA=(T.type===1?.1:.3)+(rainy?.2:0);
+ const cx0=cam.x,cy0=cam.y,isW=T.type===0,wl0=T.B.wl,mLow=wl0>0?wl0:(T.type===5?14:6),mistA=(T.type===1?.1:.3)+(rainy?.2:0),HM=T.hm,CM=T.cm,WD=T.wd;
+ const ws=.6+windS,wt1=t*.07*ws,wt2=t*.05*ws;
  for(let k=0;k<depth.length;k++){const z=depth[k],fk=Math.min(.97,1-Math.exp(-Math.pow(z/fd,1.35))),mz=Math.min(1,z/150)*mistA;fogK[k]=fk;const inv=SC/z,ifk=1-fk;
-  const fr0=fr[0]*fk,fg0=fr[1]*fk,fb0=fr[2]*fk;
-  for(let x=0;x<W;x++){const wx=(cx0+dX[x]*z)|0,wy=(cy0+dY[x]*z)|0,i=((wy&MK)<<9)|(wx&MK);
-   let h=T.hm[i];const wat=isW&&h<=wl0+.01;if(wat)h=wl0+waveAt(wx,wy,t);const ys=hz+(cz-h)*inv;
-   if(ys<yb[x]){let c0=T.cm[i];let r=c0&255,g=(c0>>8)&255,b=(c0>>16)&255;
-    if(wat){const wv=Math.sin(wx*.23+t*.9)*Math.sin(wy*.19-t*.8)+Math.sin((wx+wy)*.11+t*.6)*.6;r+=wv*9;g+=wv*10;b+=wv*12;if(wv>1.1||((wx*3+wy*5+tt)&7)===0){r+=30;g+=30;b+=26}}
-     if(mz>.01){const ms=mz*Math.max(0,1-(h-mLow)/16)*(.75+.25*Math.sin(wx*.045+t*.25)*Math.sin(wy*.04-t*.2));if(ms>.01){r+=(fr[0]-r)*ms;g+=(fr[1]-g)*ms;b+=(fr[2]-b)*ms}}
+  const fr0=fr[0]*fk,fg0=fr[1]*fk,fb0=fr[2]*fk,near=z<55,dk=z<80?(1-z/80)*.16:0,wDet=Math.max(0,1-z/260);
+  for(let x=0;x<W;x++){const fx=cx0+dX[x]*z,fy=cy0+dY[x]*z,xi=Math.floor(fx),yi=Math.floor(fy),i=((yi&MK)<<9)|(xi&MK);
+   const h0=HM[i];const wat=isW&&h0<=wl0+.01;let h=h0,c0=CM[i],r,g,b;
+   if(near&&!wat){const u=fx-xi,v=fy-yi,i1=((yi&MK)<<9)|((xi+1)&MK),i2=(((yi+1)&MK)<<9)|(xi&MK),i3=(((yi+1)&MK)<<9)|((xi+1)&MK),a0=(1-u)*(1-v),a1=u*(1-v),a2=(1-u)*v,a3=u*v;
+    h=HM[i]*a0+HM[i1]*a1+HM[i2]*a2+HM[i3]*a3;
+    const c1=CM[i1],c2=CM[i2],c3=CM[i3];r=(c0&255)*a0+(c1&255)*a1+(c2&255)*a2+(c3&255)*a3;g=((c0>>8)&255)*a0+((c1>>8)&255)*a1+((c2>>8)&255)*a2+((c3>>8)&255)*a3;b=((c0>>16)&255)*a0+((c1>>16)&255)*a1+((c2>>16)&255)*a2+((c3>>16)&255)*a3}
+   else{r=c0&255;g=(c0>>8)&255;b=(c0>>16)&255}
+   if(wat)h=wl0+waveAt(fx,fy,t);
+   const ys=hz+(cz-h)*inv;
+   if(ys<yb[x]){
+    if(wat){
+     // normale dell'acqua: due mappe d'onde che scorrono in direzioni diverse
+     const p1=(((((fy*1.6+wt1*40)|0)&127)<<7)|(((fx*1.6+wt1*55)|0)&127))<<1,p2=(((((fy*.55-wt2*30)|0)&127)<<7)|(((fx*.6+wt2*20)|0)&127))<<1;
+     const nx=(WN[p1]+WN[p2]*1.4)*wDet,ny=(WN[p1+1]+WN[p2+1]*1.4)*wDet;
+     const s2=(cz-h)/z,fres=Math.min(1,.03+.97*Math.pow(Math.max(0,1-Math.min(1,s2*2.4+ny*.35)),5)*1.15);
+     let yr=((2*hz-ys)|0)+((nx*7+ny*5)*Math.min(3,SC/z*.6)|0);if(yr<0)yr=0;if(yr>H-1)yr=H-1;
+     const rc=buf[yr*W+x],rr=rc&255,rg=(rc>>8)&255,rb=(rc>>16)&255;
+     r=r*(1-fres)+rr*fres;g=g*(1-fres)+rg*fres;b=b*(1-fres)+rb*fres;
+     // riflesso del sole sulle creste
+     if(rr+rg+rb>690){const sp=Math.max(0,nx*1.3+ny)*.9;r+=sp*90;g+=sp*85;b+=sp*70}
+     // schiuma a riva e creste spezzate dal vento
+     const dw=WD?WD[i]:99;let fo=0;if(dw<16){fo=(1-dw/16);fo*=.45+.55*Math.max(0,Math.sin(t*1.6-dw*.5+(fx+fy)*.07))}
+     if(windS>.45&&ny+nx>.55*(1.6-windS))fo=Math.max(fo,(ny+nx-.55)*.8*wDet);
+     if(fo>0){if(fo>1)fo=1;r+=(238-r)*fo;g+=(244-g)*fo;b+=(246-b)*fo}
+    }else if(dk>0){const du=fx*4,dvv=fy*4,di=Math.floor(du),dj=Math.floor(dvv),eu=du-di,ev=dvv-dj,o0=(dj&255)<<8,o1=((dj+1)&255)<<8,q0=di&255,q1=(di+1)&255,dv=((DET[o0|q0]*(1-eu)+DET[o0|q1]*eu)*(1-ev)+(DET[o1|q0]*(1-eu)+DET[o1|q1]*eu)*ev)*dk+1;r*=dv;g*=dv;b*=dv}
+    if(mz>.01){const ms=mz*Math.max(0,1-(h-mLow)/16)*(.75+.25*Math.sin(fx*.045+t*.25)*Math.sin(fy*.04-t*.2));if(ms>.01){r+=(fr[0]-r)*ms;g+=(fr[1]-g)*ms;b+=(fr[2]-b)*ms}}
     if(T.type===3&&h<=14.01){const e=1-fk*.5;r=r*e+fr0;g=g*e+fg0;b=b*e+fb0}else{r=r*ifk+fr0;g=g*ifk+fg0;b=b*ifk+fb0}
-    const col=pk(r|0,g|0,b|0);let y0=ys<0?0:ys|0;const y1=yb[x];for(let y=y0;y<y1;y++)buf[y*W+x]=col;yb[x]=y0}
+    const col=pk(r>255?255:r|0,g>255?255:g|0,b>255?255:b|0);let y0=ys<0?0:ys|0;const y1=yb[x];for(let y=y0;y<y1;y++)buf[y*W+x]=col;yb[x]=y0}
    prof[k*W+x]=yb[x]}}
  c.putImageData(img,0,0)}
 // ---- oggetti ----
