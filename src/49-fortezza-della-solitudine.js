@@ -100,7 +100,7 @@
 #fzhint{position:absolute;left:50%;bottom:160px;transform:translateX(-50%);color:#ffe9cf;font:11px monospace;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;transition:opacity 1.2s;white-space:nowrap}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='fortress';
- root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzparty">🎉 Invita amici</button><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
+ root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzparty">🎉 Invita amici</button><button id="fzmusic" title="Telecomando del jukebox">🎵</button><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
  let RW=320,RH=640,F=300,SC=1;
@@ -188,8 +188,8 @@
   box(sc,2.45,0,-2.15,2.6,.04,-2.0,[40,40,40],'solid','tnsew');box(sc,2.51,.04,-2.09,2.54,1.5,-2.06,[50,50,50],'solid','nsew');
   box(sc,2.33,1.5,-2.27,2.72,1.78,-1.88,[[240,214,160],[255,236,190]],'lamp','nsew');
   // pianta
-  box(sc,-2.75,0,2.0,-2.35,.4,2.35,[[150,90,60],[120,70,45]],'solid','tnsew');
-  for(let i=0;i<6;i++){const a=i*TAU/6,lx=-2.55+Math.cos(a)*.18,lz=2.17+Math.sin(a)*.18;quad(sc,[[-2.55,.4,2.17],[lx,1.05+R(i)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
+  box(sc,2.35,0,1.95,2.75,.4,2.3,[[150,90,60],[120,70,45]],'solid','tnsew');
+  for(let i=0;i<6;i++){const a=i*TAU/6,lx=2.55+Math.cos(a)*.18,lz=2.12+Math.sin(a)*.18;quad(sc,[[2.55,.4,2.12],[lx,1.05+R(i)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
   // vetrate: telaio (montanti) e lastre. Nord z=z1, est x=x1
   const fr=P.frame,nF0=sc.faces.length;
   for(let i=0;i<=4;i++){const x=x0+(x1-x0)*i/4;box(sc,x-.05,0,z1-.05,x+.05,h,z1+.05,fr,'solid','nsew')}
@@ -206,7 +206,7 @@
   box(sc,x0,-.25,z1+.05,x1+.5,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tnew');
   box(sc,x1+.05,-.25,z0,x1+.7,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tns');
   for(let i=nT0;i<sc.faces.length;i++)sc.faces[i].terrace=true;
-  buildUpper(sc);buildReadingChair(sc);buildTrophies(sc);
+  buildUpper(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
@@ -215,7 +215,7 @@
  const ST={xa:-2.6,xb:.9,za:-2.48,zb:-1.62};
  const stairH=x=>clamp((x-ST.xa)/(ST.xb-ST.xa),0,1)*ROOM.h;
  function qo(sc,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)pts=pts.slice().reverse();quad(sc,pts,col,kind,extra)}
- const ARCADE=[{z:1.85,body:[28,26,40],side:[200,40,120],mq:[255,80,180],game:0,name:'GALAXY RAID'},{z:1.05,body:[24,30,36],side:[40,170,220],mq:[90,220,255],game:1,name:'MAZE MUNCH'},{z:-1.05,body:[36,28,24],side:[240,170,40],mq:[255,200,80],game:2,name:'NEON RACER'}];
+ const ARCADE=[{z:2.15,body:[28,26,40],side:[200,40,120],mq:[255,80,180],game:0,name:'GALAXY RAID'},{z:1.45,body:[24,30,36],side:[40,170,220],mq:[90,220,255],game:1,name:'MAZE MUNCH'},{z:.8,body:[36,28,24],side:[240,170,40],mq:[255,200,80],game:2,name:'NEON RACER'}];
  function buildUpper(sc){
   const P=sc.P,{x0,x1,z0,z1,h}=ROOM,H2=ROOM.h2,U=h,wood=sc.env.style==='wood',lv=(from,v)=>{for(let i=from;i<sc.faces.length;i++)sc.faces[i].lvl=v};
   // scala a giorno: dodici pedate, cosciale e corrimano verso la stanza
@@ -262,7 +262,7 @@
    for(const [dx,dz] of [[-.2,-.2],[.17,-.2],[-.2,.17],[.17,.17]])box(sc,cx+dx,U,cz+dz,cx+dx+.03,U+.44,cz+dz+.03,dk(ch[1],.9),'solid','nsew');
    const bx=face==='n'?[cx-.22,cz-.24,cx+.22,cz-.2]:face==='s'?[cx-.22,cz+.2,cx+.22,cz+.24]:face==='e'?[cx-.24,cz-.22,cx-.2,cz+.22]:[cx+.2,cz-.22,cx+.24,cz+.22];
    box(sc,bx[0],U+.49,bx[1],bx[2],U+1.0,bx[3],ch,'solid','tnsew');};
-  sc.chairs=[[-.85,.3,'n'],[.25,.3,'n'],[-.85,2.1,'s'],[.25,2.1,'s'],[-1.7,1.2,'e'],[1.1,1.2,'w']];
+  sc.chairs=[[-.85,.3,'n'],[.25,.3,'n'],[-.85,2.1,'s'],[.25,2.1,'s'],[1.1,1.2,'w']];
   for(const [cx,cz,f] of sc.chairs)chair(cx,cz,f);
   box(sc,-.32,U+.77,1.12,-.24,U+.95,1.2,[[240,236,220],[220,214,196]],'solid','tnsew');            // candela
   box(sc,-.31,U+1.55,1.14,-.27,U+H2,1.18,[40,40,40],'solid','nsew');                               // cavo
@@ -308,7 +308,8 @@
   const w=sc.weather,dayL=sun.dayL*(1-w.storm*.55),U=ROOM.h;
   const pt=(px,py,pz,k,fall)=>{const dx=px-cen[0],dy=py-cen[1],dz=pz-cen[2],d2=dx*dx+dy*dy+dz*dz,dl=Math.sqrt(d2)||1;return k/(1+d2*fall)*(.3+.7*clamp((f.n[0]*dx+f.n[1]*dy+f.n[2]*dz)/dl,0,1))};
   const pend=pt(-.3,U+1.45,1.17,1.1,.35),fl=pt(2.74,U+1.5,-.16,.65,.4);
-  let ar=[0,0,0];for(const a of ARCADE){const k=pt(x0a+.7,U+1.35,a.z,.35,1.4);ar[0]+=k*a.mq[0]/255;ar[1]+=k*a.mq[1]/255;ar[2]+=k*a.mq[2]/255}
+  let ar=[0,0,0];if(J.cur>=0){const h=(sc.time*60)%360,c3=[.5+.5*Math.cos(h*PI/180),.5+.5*Math.cos((h-120)*PI/180),.5+.5*Math.cos((h-240)*PI/180)],k=pt(-2.4,U+1.1,-1.05,.42,1.6);ar[0]+=k*c3[0];ar[1]+=k*c3[1];ar[2]+=k*c3[2]}
+  for(const a of ARCADE){const k=pt(x0a+.7,U+1.35,a.z,.35,1.4);ar[0]+=k*a.mq[0]/255;ar[1]+=k*a.mq[1]/255;ar[2]+=k*a.mq[2]/255}
   const win=dayL*(.35+.4*clamp(-f.n[2]*.7-f.n[0]*.5+.3,0,1))+.05,sky=mix([70,80,110],[230,235,245],sun.dayL);
   return [win*sky[0]/255+pend+fl+ar[0]+w.flash*.9+.05,win*sky[1]/255+pend*.8+fl*.82+ar[1]+w.flash*.9+.05,win*sky[2]/255+pend*.55+fl*.55+ar[2]+w.flash+.07];
  }
@@ -503,6 +504,7 @@
    if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);continue}
    if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();continue}
    if(f.kind==='screen'){drawScreen(c,sc,f,pts);continue}
+   if(f.kind==='neon'||f.kind==='jpanel'||f.kind==='jglass'){drawJukeFace(c,sc,f,pts);continue}
    if(f.kind==='marquee'){c.fillStyle=rgb(mix(f.col,[255,255,255],.15));c.fill();continue}
    if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();c.save();c.clip();drawFire(c,sc);c.restore();continue}
    let L=(f.lvl===1)?lightUp(sc,sun,f,it.cen):lightAt(sc,sun,f,it.cen);
@@ -641,8 +643,8 @@
   Snd.purr(clamp(.06+sc.petting*.5,0,.6)/(1+d*d*.25),sc.petting>0);
  }
  /* ───────── movimento ───────── */
- const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.9,-2.5,1.0,-1.55],[2.4,-2.3,2.75,-1.85],[-2.8,1.95,-2.3,2.4],[-1.85,.45,-1.05,1.35]];
- const SOLID1=[[-3,.65,-2.15,2.25],[-3,-1.45,-2.15,-.65],[-3,-.6,-2.5,.5],[-1.95,.05,1.35,2.35],[1.3,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.6,-2.5,.3,-1.55]];
+ const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.9,-2.5,1.0,-1.55],[2.4,-2.3,2.75,-1.85],[2.3,1.85,2.8,2.35],[-1.85,.45,-1.05,1.35]];
+ const SOLID1=[[-3,.4,-2.15,2.55],[-3,-1.5,-2.3,-.6],[-3,-.6,-2.5,.5],[-1.45,.05,1.35,2.35],[1.3,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.6,-2.5,.3,-1.55]];
  function stepMove(sc,dt){
   const cam=sc.cam,sp=1.4,fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let vx=(fx*-joy.y+rx*joy.x)*sp,vz=(fz*-joy.y+rz*joy.x)*sp;
@@ -769,7 +771,7 @@
   }
   let nextCall=0;
   function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+12+Math.random()*20;if(now>nextCall){nextCall=now+25+Math.random()*45;if(!sc.env.gas)call()}}
-  return {start,update,purr,thunder,crash,stop,toggle,page,call,maybeCall};
+  return {start,update,purr,thunder,crash,stop,toggle,page,call,maybeCall,ctxRef:()=>ctx,inBusRef:()=>parts&&parts.inBus};
  })();
  /* ───────── input ───────── */
  const joy={x:0,y:0},keys={};let look=null,joyId=null;
@@ -778,6 +780,7 @@
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*RW/r.width,py=(e.clientY-r.top)*RH/r.height;
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
   if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
+   if(hitJuke(px,py)){tapJuke();return}
    if(hitLibrary(px,py)){openShelf();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
    for(const t of S.trophies||[]){if((S.cam.y>ROOM.h+.15)!==true)break;const q=project(S.cam,[t.x,t.y,t.z]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.25)){toast('🦌 '+t.name+' · '+S.env.planet);return}}}
@@ -1243,6 +1246,7 @@
    const L2=v=>va(sh,va(va(vm(rt,v[0]),[0,v[1],0]),vm(fw,v[2])));
    if(pose==='arcade'){el=L2([s*.08,-.2,.2]);ha=L2([s*.06,-.18,.46])}
    else if(P.act==='eat'&&s>0){el=L2([.08,-.25,.12]);ha=L2([.05,-.25+eat*.33,.38-eat*.18])}
+   else if(P.act==='read'){el=L2([s*.13,-.25,.1]);ha=L2([s*.07,-.24,.34])}
    else if(P.act==='jug'&&s>0){el=L2([.12,-.26,.05]);ha=L2([.08,-.33,.3])}
    else if(P.act==='jug'&&s<0){el=L2([-.12,-.26,.06]);ha=L2([-.02,-.3,.3])}
    else if(P.glass&&s>0){el=L2([.1,-.27,.04]);ha=L2([.07,-.2,.3])}
@@ -1257,6 +1261,7 @@
   const hR=arm(1),hL=arm(-1);
   // oggetti in mano
   if(P.glass){const g0=va(hR,[0,.02,0]);prism(L,g0,va(g0,[0,.09,0]),rt,.012,.012,.012,.012,[220,230,235],P);prism(L,va(g0,[0,.09,0]),va(g0,[0,.16,0]),rt,.035,.06,.035,.06,P.glass==='red'?[150,24,40]:[226,200,120],P)}
+  if(P.act==='read'){const b0=vm(va(hR,hL),.5),cv=[[150,40,40],[40,80,130],[60,110,70],[120,70,130]][(P.ph*7|0)%4];prism(L,va(b0,vm(rt,-.11)),va(b0,vm(rt,.11)),fw,.012,.012,.16,.16,[236,228,206],P);prism(L,va(va(b0,vm(rt,-.115)),[0,-.008,0]),va(va(b0,vm(rt,.115)),[0,-.008,0]),fw,.008,.008,.17,.17,cv,P)}
   if(P.act==='jug'){const j0=va(vm(va(hR,hL),.5),[0,-.04,0]);prism(L,j0,va(j0,[0,.17,0]),rt,.09,.07,.09,.07,[40,34,32],P);prism(L,va(j0,[0,.17,0]),va(j0,[0,.2,0]),rt,.06,.05,.06,.05,[70,60,56],P);P.steamAt=va(j0,[0,.22,0])}else P.steamAt=null;
   if(P.blanket==='lap')prism(L,W(0,sr+.12,.05),W(0,sr+.12,.5),rt,.5,.52,.1,.1,[178,128,96],P);
   if(P.blanket==='back')prism(L,W(0,hipY+H*.3,-.05),W(0,.12,-.12),rt,.52,.66,.1,.16,[178,128,96],P);
@@ -1264,17 +1269,19 @@
  }
  /* ── posti alla festa ── */
  function partySlots(){
-  const U=ROOM.h,C=S.chairs||[],yawOf=f=>f==='n'?0:f==='s'?PI:f==='e'?PI/2:-PI/2,list=[];
-  for(const a of ARCADE)list.push({act:'play',pose:'arcade',x:-1.62,y:U,z:a.z,yaw:-PI/2,lvl:1});
-  for(const i of [0,1,4,3]){const ch=C[i];if(ch)list.push({act:'eat',pose:'chair',x:ch[0],y:U,z:ch[1],yaw:yawOf(ch[2]),seat:U+.49,lvl:1})}
-  for(const x of [2.2,1.78,2.64])list.push({act:'talk',pose:'sofa',x,y:U,z:-1.08,yaw:0,seat:U+.42,lvl:1,glass:'red'});
-  list.push({act:'talk',pose:'floor',x:1.57,y:U,z:.97,yaw:PI/2,seat:U+.14,lvl:1,glass:'gold'});
-  list.push({act:'talk',pose:'floor',x:2.22,y:U,z:1.07,yaw:-PI/2,seat:U+.14,lvl:1,glass:'red'});
-  list.push({act:'window',pose:'window',x:-2.3,y:U,z:2.12,yaw:0,lvl:1,glass:'gold'});
-  list.push({act:'window',pose:'window',x:1.3,y:0,z:2.05,yaw:0,lvl:0,glass:'red'});
-  list.push({act:'window',pose:'window',x:2.55,y:0,z:.35,yaw:PI/2,lvl:0});
-  for(const x of [-.7,.55])list.push({act:'talk',pose:'sofa',x,y:0,z:-.3,yaw:0,seat:.42,lvl:0,glass:'gold'});
-  return list;
+  // ogni posto ha un gruppo: chi gioca, chi mangia, chi legge sulle scale, gruppetti da tre a terra, divani, finestre
+  const U=ROOM.h,C=S.chairs||[],yawOf=f=>f==='n'?0:f==='s'?PI:f==='e'?PI/2:-PI/2,L={};
+  L.play=ARCADE.map(a=>({act:'play',pose:'arcade',x:-1.62,y:U,z:a.z,yaw:-PI/2,lvl:1}));
+  L.eat=[0,1,4,2,3].map(i=>C[i]).filter(Boolean).map(ch=>({act:'eat',pose:'chair',x:ch[0],y:U,z:ch[1],yaw:yawOf(ch[2]),seat:U+.49,lvl:1}));
+  L.sofa=[2.2,1.78,2.64].map(x=>({act:'talk',pose:'sofa',x,y:U,z:-1.08,yaw:0,seat:U+.42,lvl:1,glass:'red'}));
+  // sulle scale, seduti a leggere (gradini a metà e in alto)
+  L.stairs=[-1.35,-.15].map(x=>{const fy=stairH(x-.3);return {act:'read',pose:'chair',x,y:fy,z:-2.06,yaw:-PI/2,seat:stairH(x)+.02,lvl:2}});
+  const group=(cx,cz,y,lvl,r,glass)=>[0,1,2].map(k=>{const a=k*TAU/3+.3,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;return {act:'talk',pose:'floor',x,y,z,yaw:Math.atan2(cx-x,cz-z),seat:y+.12,lvl,glass:k===1?null:glass}});
+  L.groupUp=group(1.95,1.0,U,1,.48,'red');
+  L.groupDown=group(.35,1.7,0,0,.5,'gold');
+  L.window=[{act:'window',pose:'window',x:-2.3,y:U,z:2.12,yaw:0,lvl:1,glass:'gold'},{act:'window',pose:'window',x:1.3,y:0,z:2.05,yaw:0,lvl:0,glass:'red'},{act:'window',pose:'window',x:2.55,y:0,z:.35,yaw:PI/2,lvl:0}];
+  L.sofaDown=[-.7,.55].map(x=>({act:'talk',pose:'sofa',x,y:0,z:-.3,yaw:0,seat:.42,lvl:0,glass:'gold'}));
+  return L;
  }
  function guestList(){
   const G=[{id:'lira',name:'Lira Venn',kind:'lira',role:'Pilota'}];
@@ -1288,7 +1295,9 @@
   try{const seen=new Set();for(const sh of state.ships||[])for(const m of sh.crew?.members||[]){if(G.filter(g=>g.kind==='crew').length>=5||seen.has(m.name))continue;seen.add(m.name);
    G.push({id:'cr:'+m.name,name:m.name,kind:'crew',member:m,species:m.species,seed:m.seed,role:m.role,ship:sh.name})}}catch(e){}
   for(const h of (state.helpedPeople||[]).slice(-3))G.push({id:'hp:'+h.name,name:h.name,kind:'helped',species:h.species,seed:h.seed,role:h.role,helped:h});
-  return G.slice(0,13);
+  try{let k=0;const used=new Set(G.map(g=>g.name));while(G.length<18&&k<60){const sd=hash((S&&S.env.seed||7)+k*977+state.day),n=crewGiven[sd%crewGiven.length]+' '+crewFamily[hash(sd+3)%crewFamily.length];k++;if(used.has(n))continue;used.add(n);
+   G.push({id:'fr:'+n,name:n,kind:'friend',species:hash(sd+7)%4===0?hash(sd+9)%(species.length||8):3,seed:sd,role:['Pilota','Ingegnere','Addetto ai sensori','Ufficiale di tiro'][sd%4]})}}catch(e){}
+  return G.slice(0,18);
  }
  /* ── legami e dialoghi ── */
  const bonds=()=>state.fortressBonds??={};
@@ -1336,12 +1345,12 @@
  /* ── stato della festa e di Lira ── */
  const P0=()=>S&&S.party;
  function startParty(){
-  if(!S)return;const G=guestList(),slots=partySlots(),order=[3,4,5,0,1,2,7,8,10,6,9,11,12,13,14];
-  const lira=G[0];const people=[];const used=new Set();
-  const put=(g,si)=>{const s=slots[si];used.add(si);people.push(mkPerson(g,s,0))};
-  put(lira,7);
-  let oi=0;for(const g of G.slice(1)){while(oi<order.length&&used.has(order[oi]))oi++;if(oi>=order.length)break;put(g,order[oi++])}
-  S.party={people,t0:S.time,nextChat:2};S.people=people;state.liraStays=true;
+  if(!S)return;const G=guestList(),L=partySlots(),people=[];
+  // ordine di riempimento: Lira sul divano, poi cabinati, tavola, scale, gruppetti, finestre, altri divani
+  const queue=[].concat(L.play,L.eat.slice(0,3),L.stairs,L.groupUp,L.groupDown,L.sofa.slice(1),L.window,L.eat.slice(3),L.sofaDown);
+  people.push(mkPerson(G[0],L.sofa[0],0));
+  G.slice(1).forEach((g,k)=>{const sl=queue[k];if(sl)people.push(mkPerson(g,sl,0))});
+  S.party={people,t0:S.time,nextChat:2};try{playlistJ(['ritmo','alieno'],true)}catch(e){}S.people=people;state.liraStays=true;
   partyBtn.textContent='🌙 Fine festa';toast('🎉 Sono arrivati '+people.length+' ospiti');
  }
  function mkPerson(g,s,alpha){return {id:g.id,g,look:lookFor(g),x:s.x,y:s.y,z:s.z,yaw:s.yaw,seat:s.seat||s.y,lvl:s.lvl,pose:s.pose,act:s.act,glass:s.glass||null,ph:Math.random()*20,alpha,fade:1,lookYaw:0,lookPitch:0}}
@@ -1369,9 +1378,9 @@
    const tgt=ps.filter(q=>q!==p&&q.lvl===p.lvl&&Math.hypot(q.x-p.x,q.z-p.z)<2.2)[0];
    let ly=Math.sin(S.time*.3+p.ph)*.25;if(tgt&&(p.act==='talk'||p.act==='eat')){let a=Math.atan2(tgt.x-p.x,tgt.z-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));ly=clamp(a,-1,1)}
    if(p.talkUntil){let a=Math.atan2(S.cam.x-p.x,S.cam.z-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));ly=clamp(a,-1.2,1.2)}
-   p.lookYaw+=(ly-p.lookYaw)*Math.min(1,dt*2.5);p.lookPitch=p.pose==='arcade'?-.05:p.act==='jug'?-.08:0;
+   p.lookYaw+=(ly-p.lookYaw)*Math.min(1,dt*2.5);p.lookPitch=p.pose==='arcade'?-.05:p.act==='read'?-.45:p.act==='jug'?-.08:0;
   }
-  for(const p of ps){p.baseExpr=p.act==='play'?'focus':p.act==='eat'?'chew':p.act==='jug'||p.act==='window'?'smile':'smile';p.blush=p.id==='lira'&&!!p.talkUntil;
+  for(const p of ps){p.baseExpr=p.act==='play'?'focus':p.act==='read'?'focus':p.act==='eat'?'chew':p.act==='jug'||p.act==='window'?'smile':'smile';p.blush=p.id==='lira'&&!!p.talkUntil;
    if(S.time>(p.exprT||0)+2&&Math.random()<dt*(p.act==='talk'?.25:p.act==='play'?.12:.06)){p.expr=p.act==='play'?(Math.random()<.5?'surprise':'laugh'):p.act==='window'&&S.weather.flash>.3?'surprise':'laugh';p.exprT=S.time+1.2+Math.random()}
    if(S.weather.flash>.5&&p.act==='window'){p.expr='surprise';p.exprT=S.time+.8}}
   S.people=ps.filter(p=>!p.gone);
@@ -1596,6 +1605,135 @@
   box(sc,x-.35,0,z-.42,x+.35,.62,z-.32,c1,'solid','tnsew');box(sc,x-.35,0,z+.32,x+.35,.62,z+.42,c1,'solid','tnsew');
   box(sc,x-.25,.44,z-.28,x+.15,.5,z+.28,[[200,150,110],[170,120,90]],'solid','tnsew');}
 
+ /* ───────── v6.2 · jukebox anni '90 (piano terra, parete ovest) ─────────
+    Toccato da lontano: suona «Musica del gioco alieno · Ritmo» e poi «Musica del gioco alieno».
+    Da vicino: plancia di selezione con tutte le musiche del gioco e il disco che esce dalla pila e va sul piatto.
+    Alla festa si accende da solo e ripete in loop le due canzoni. */
+ const JUKE_A=null;
+ const SYN_NAMES={map:'Mappa stellare',solaria:'Solaria',meraviglia:'Meraviglia',mistero:'Mistero',lutto:'Lutto',tensione:'Tensione',orbit:'Battaglia in orbita',ground:'Battaglia a terra'};
+ const JT=[{id:'ritmo',name:'Musica del gioco alieno · Ritmo',col:'#ff4fa8',rec:()=>{try{return gameMusicExtra[0]}catch(e){return null}}},{id:'alieno',name:'Musica del gioco alieno',col:'#4fe3ff',rec:()=>safeG(2)},
+  {id:'m1',name:'Brano della mappa I',col:'#ffd54f',rec:()=>safeG(0)},{id:'m2',name:'Brano della mappa II',col:'#9dff6a',rec:()=>safeG(1)}]
+  .concat(Object.keys(SYN_NAMES).map((k,i)=>{const cut=window.MOOD_CUTS&&window.MOOD_CUTS[k];return {id:'s_'+k,name:SYN_NAMES[k]+(cut?'':' (sintetizzata)'),col:['#c38bff','#ff9e4f','#6affc3','#ff6a6a','#8fb4ff','#ffef6a','#ff7ad1','#7affef'][i],syn:cut?null:k,seg:cut||null}}));
+ function segB64(src){try{return src[0]==='x'?gameMusicExtra[+src.slice(1)]:gameMusicData[+src.slice(1)]}catch(e){return null}}
+ function safeG(i){try{return gameMusicData[i]||null}catch(e){return null}}
+ const J={cur:-1,list:null,loop:false,els:{},nodes:{},seq:null,bus:null,lp:null,muted:false};
+ function jBus(){const ctx=Snd.ctxRef(),inb=Snd.inBusRef();if(!ctx||!inb)return null;
+  if(!J.bus||J.bus.context!==ctx||J.inb!==inb){J.inb=inb;J.bus=ctx.createGain();J.bus.gain.value=.9;J.lp=ctx.createBiquadFilter();J.lp.type='lowpass';J.lp.frequency.value=16000;J.bus.connect(J.lp);J.lp.connect(inb);
+   for(const k in J.nodes){try{J.nodes[k].disconnect();J.nodes[k].connect(J.bus)}catch(e){}}}return J.bus}
+ function muteGame(on){try{if(typeof music!=='undefined'&&music&&music.master){if(on){music.master.gain.setTargetAtTime(0,music.ctx.currentTime,.4);if(typeof stopGameTracks==='function')stopGameTracks(false)}else if(typeof syncMusicVolume==='function')syncMusicVolume()}}catch(e){}J.muted=on}
+ function stopJ(keepList){
+  for(const k in J.els){const el=J.els[k];try{el.pause()}catch(e){}}
+  if(J.seq){clearInterval(J.seq.timer);J.seq=null}
+  J.cur=-1;if(!keepList){J.list=null;J.loop=false;muteGame(false)}refreshJ();
+ }
+ function playJ(i){
+  Snd.start();const bus=jBus(),t=JT[i];if(!t)return;stopJ(true);J.cur=i;muteGame(true);
+  if(t.rec||t.seg){const b64=t.seg?segB64(t.seg.src):t.rec();if(!b64){nextJ();return}
+   let el=J.els[t.id];if(!el){el=new Audio('data:audio/ogg;base64,'+b64);el.preload='auto';J.els[t.id]=el;
+    try{if(bus){const src=Snd.ctxRef().createMediaElementSource(el);src.connect(bus);J.nodes[t.id]=src}}catch(e){}
+    el.addEventListener('ended',()=>{if(J.cur===i)nextJ()});
+    if(t.seg)el.addEventListener('timeupdate',()=>{if(J.cur===i&&el.currentTime>=t.seg.to){if(J.list)nextJ();else el.currentTime=t.seg.from}})}
+   el.currentTime=t.seg?t.seg.from:0;el.volume=J.nodes[t.id]?1:.7;const p=el.play();if(p&&p.catch)p.catch(()=>{});
+  }else if(t.syn&&bus){ // le musiche sintetizzate del gioco, suonate dal jukebox
+   const ctx=Snd.ctxRef(),score=(typeof soundtrack!=='undefined'&&soundtrack[t.syn])||null;if(!score){nextJ();return}
+   const calm=!['orbit','ground','tensione'].includes(t.syn),seq={next:ctx.currentTime+.1,beat:0,start:ctx.currentTime};
+   const tone=(note,when,dur,vol,wave='sine',drop=0)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=wave;const hz=440*Math.pow(2,(note-69)/12);o.frequency.value=hz;if(drop)o.frequency.exponentialRampToValueAtTime(hz*drop,when+dur*.42);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(vol*2.2,when+Math.min(.035,dur*.2));g.gain.exponentialRampToValueAtTime(.0001,when+dur);o.connect(g);g.connect(bus);o.start(when);o.stop(when+dur+.01)};
+   seq.timer=setInterval(()=>{const now=ctx.currentTime;if(J.list&&now-seq.start>90){nextJ();return}
+    while(seq.next<now+.25){const k=seq.beat++%score.notes.length,tt=seq.next,n=score.notes[k],bass=score.bass[Math.floor(k/8)];
+     if(n)tone(n,tt,calm?Math.max(.85,score.step*1.6):.23,calm?.1:.09,score.wave);
+     if(k%8===0){tone(bass,tt,calm?3.6:1.15,.115,'triangle');tone(bass+19,tt,calm?2.9:1.05,.032)}
+     if(!calm&&(k%4===0||t.syn==='ground'&&k%8===6))tone(t.syn==='ground'?35:39,tt,.22,.14,'sine',.45);
+     seq.next+=score.step}},75);
+   J.seq=seq;
+  }
+  if(juke.anim==null||juke.anim.i!==i)juke.anim={i,t0:performance.now()};
+  refreshJ();
+ }
+ function nextJ(){if(!J.list){stopJ();return}const pos=J.list.indexOf(J.cur),n=pos+1;if(n<J.list.length)playJ(J.list[n]);else if(J.loop)playJ(J.list[0]);else stopJ()}
+ function playlistJ(ids,loop){J.list=ids.map(id=>JT.findIndex(t=>t.id===id)).filter(i=>i>=0);J.loop=!!loop;playJ(J.list[0])}
+ // il suono arriva dal jukebox: ovattato da fuori, più basso al piano di sopra
+ function stepJ(){if(!J.bus||!S)return;const ctx=Snd.ctxRef();if(!ctx)return;const d=Math.hypot(S.cam.x+2.44,S.cam.z+1.05)+(S.cam.y>ROOM.h+.15?0:2.5);
+  J.lp.frequency.setTargetAtTime(S.outside?700:16000,ctx.currentTime,.3);J.bus.gain.setTargetAtTime((S.outside?.55:1)*Math.max(.35,1/(1+d*.12)),ctx.currentTime,.3)}
+ /* ── geometria: mobile anni '90 con arco, tubi al neon, vetro, griglia dell'altoparlante ── */
+ function buildJukebox(sc){
+  const X=ROOM.x0,U=ROOM.h,za=-1.46,zb=-.64,zc=(za+zb)/2,n0=sc.faces.length,ch=[[196,198,206],[150,152,160]],wd=[[120,26,40],[90,18,30]];
+  box(sc,X,U,za,X+.62,U+.12,zb,ch,'solid','tnsew');
+  box(sc,X,U+.12,za+.04,X+.56,U+1.26,zb-.04,[wd[0],wd[1],dk(wd[0],.85),dk(wd[0],.85),wd[0],wd[0]],'solid','tnsew');
+  quad(sc,[[X+.561,U+.2,zb-.12],[X+.561,U+.2,za+.12],[X+.561,U+.76,za+.12],[X+.561,U+.76,zb-.12]],[34,18,22],'solid',{bias:.04});
+  for(let y=.25;y<.74;y+=.07)box(sc,X+.562,U+y,za+.13,X+.575,U+y+.018,zb-.13,[170,172,180],'solid','tn');
+  quad(sc,[[X+.562,U+.8,zb-.1],[X+.562,U+.8,za+.1],[X+.562,U+1.0,za+.1],[X+.562,U+1.0,zb-.1]],[255,226,170],'jpanel',{bias:.05});
+  quad(sc,[[X+.5,U+1.04,zb-.1],[X+.5,U+1.04,za+.1],[X+.5,U+1.48,za+.1],[X+.5,U+1.48,zb-.1]],[20,24,50],'jglass',{bias:.05});
+  box(sc,X,U+1.26,za+.06,X+.5,U+1.5,zb-.06,[wd[0],wd[1],dk(wd[0],.85),dk(wd[0],.85),wd[1],wd[0]],'solid','tnsw');
+  box(sc,X,U+1.5,za+.16,X+.5,U+1.64,zb-.16,[wd[0],wd[1],dk(wd[0],.8),dk(wd[0],.8),wd[0],wd[0]],'solid','tnsew');
+  box(sc,X,U+1.64,za+.3,X+.48,U+1.72,zb-.3,[ch[0],ch[1],ch[1],ch[1],ch[0],ch[0]],'solid','tnsew');
+  // tubi al neon: colori che scorrono
+  for(const [z,h] of [[za+.02,0],[zb-.06,180]])box(sc,X+.56,U+.14,z,X+.6,U+1.26,z+.04,[255,80,160],'neon','tnsew'),sc.faces.slice(-5).forEach(f=>f.hue=h);
+  box(sc,X+.5,U+1.48,za+.12,X+.54,U+1.52,zb-.12,[80,220,255],'neon','tnsew');sc.faces.slice(-5).forEach(f=>f.hue=90);
+  box(sc,X+.5,U+1.62,za+.2,X+.53,U+1.66,zb-.2,[80,220,255],'neon','tnsew');sc.faces.slice(-5).forEach(f=>f.hue=270);
+  sc.jukeAt=[X+.56,U+.9,zc];for(let k=n0;k<sc.faces.length;k++)sc.faces[k].lvl=1;
+ }
+ function drawJukeFace(c,sc,f,pts){
+  const on=J.cur>=0,t=sc.time;
+  if(f.kind==='neon'){const h=((f.hue||0)+t*(on?60:15))%360;c.fillStyle='hsl('+h+',100%,'+(on?66:46)+'%)';c.fill();return}
+  if(f.kind==='jpanel'){c.fillStyle=on?'rgb(255,232,182)':'rgb(190,160,120)';c.fill();return}
+  // vetro: dietro si vede il disco che gira
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),X0=Math.min(...xs),Y0=Math.min(...ys),W=Math.max(...xs)-X0,H=Math.max(...ys)-Y0;
+  c.save();c.clip();const g=c.createLinearGradient(0,Y0,0,Y0+H);g.addColorStop(0,'#1a1440');g.addColorStop(1,'#3a1030');c.fillStyle=g;c.fillRect(X0,Y0,W,H);
+  const cx=X0+W/2,cy=Y0+H*.62,r=Math.min(W*.32,H*.45),a=on?t*3.4:0;
+  c.fillStyle='#0c0c10';c.beginPath();c.ellipse(cx,cy,r,r*.42,0,0,TAU);c.fill();
+  c.strokeStyle='rgba(255,255,255,.12)';for(let k=.4;k<1;k+=.15){c.beginPath();c.ellipse(cx,cy,r*k,r*.42*k,0,0,TAU);c.stroke()}
+  c.fillStyle=on?JT[J.cur].col:'#555';c.beginPath();c.ellipse(cx,cy,r*.3,r*.13,0,0,TAU);c.fill();
+  c.strokeStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(cx+Math.cos(a)*r*.2,cy+Math.sin(a)*r*.08);c.lineTo(cx+Math.cos(a)*r*.9,cy+Math.sin(a)*r*.38);c.stroke();
+  c.fillStyle='rgba(255,255,255,.08)';c.fillRect(X0+W*.1,Y0,W*.12,H);c.restore();
+ }
+ /* ── plancia di selezione ── */
+ const jcss=document.createElement('style');jcss.textContent=`
+#fzjuke{position:absolute;left:4%;right:4%;bottom:3%;top:16%;display:none;z-index:6;border-radius:120px 120px 14px 14px;padding:14px 12px 12px;
+ background:linear-gradient(180deg,#5a0f22,#2a0712 60%,#16040a);border:4px solid #c9ccd6;box-shadow:0 0 0 3px #ff4fa8,0 0 22px #ff4fa8aa,inset 0 0 30px #000;color:#ffeef8;font:12px monospace;overflow:auto}
+#fzjuke.on{display:block}
+#fzjuke h3{margin:4px 0 6px;text-align:center;font:bold 15px monospace;letter-spacing:3px;color:#fff;text-shadow:0 0 6px #4fe3ff,0 0 14px #4fe3ff}
+#fzjuke canvas{display:block;width:100%;max-width:340px;margin:0 auto 8px;border-radius:90px 90px 8px 8px;border:3px solid #c9ccd6;background:#120c2a}
+#fzjuke .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#fzjuke .sel{all:unset;cursor:pointer;background:linear-gradient(#f7f0dc,#e2d6b4);color:#3a1020;border-radius:6px;padding:6px 7px;font:11px Georgia,serif;box-shadow:0 2px 0 #8a7a5a;display:flex;gap:6px;align-items:center}
+#fzjuke .sel b{font:bold 11px monospace;color:#fff;background:#c2185b;border-radius:4px;padding:2px 4px;min-width:22px;text-align:center}
+#fzjuke .sel.on{outline:2px solid #4fe3ff;box-shadow:0 0 10px #4fe3ff}
+#fzjuke .ctl{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#fortress.photo #fzjuke{display:none!important}`;document.head.appendChild(jcss);
+ const juke=document.createElement('div');juke.id='fzjuke';juke.innerHTML='<h3>✦ JUKEBOX ✦ 1994</h3><canvas width="680" height="300"></canvas><div class="grid"></div><div class="ctl"><button data-a="stop">⏹ Spegni musica</button><button data-a="loop">🔁 Ripeti tutto</button><button data-a="x">✕ Chiudi</button></div>';root.appendChild(juke);
+ juke.addEventListener('pointerdown',e=>e.stopPropagation());
+ juke.anim=null;
+ function refreshJ(){const g=juke.querySelector('.grid');if(!g.childElementCount){JT.forEach((t,i)=>{const b=document.createElement('button');b.className='sel';b.innerHTML='<b>'+'AB'[Math.floor(i/6)]+(i%6+1)+'</b>'+t.name;b.onclick=e=>{e.stopPropagation();J.list=null;J.loop=false;playJ(i)};g.appendChild(b)})}
+  g.querySelectorAll('.sel').forEach((b,i)=>b.classList.toggle('on',i===J.cur));juke.querySelector('[data-a=loop]').textContent=J.loop?'🔁 Ripeti: sì':'🔁 Ripeti tutto'}
+ juke.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;e.stopPropagation();
+  if(a==='x')juke.classList.remove('on');else if(a==='stop')stopJ();else if(a==='loop'){if(J.loop){J.loop=false;J.list=null}else{J.list=JT.map((t,i)=>i);J.loop=true;if(J.cur<0)playJ(0)}refreshJ()}});
+ // il vetro della plancia: pila di dischi, il disco scelto esce e scivola al centro sul piatto, poi gira
+ function drawPanel(){
+  if(!juke.classList.contains('on'))return;requestAnimationFrame(drawPanel);
+  const cv=juke.querySelector('canvas'),c=cv.getContext('2d'),W=cv.width,H=cv.height,t=performance.now()/1000;
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#24123e');g.addColorStop(1,'#0c0618');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,79,168,.18)';for(let i=0;i<7;i++){c.fillRect(0,40+i*36,W,1)}
+  const slot=i=>({x:60+i*(W-120)/(JT.length-1),y:70}),deck={x:W/2,y:H-78};
+  // pila verticale dei dischi (di taglio)
+  JT.forEach((tk,i)=>{if(juke.anim&&juke.anim.i===i&&J.cur===i)return;const p=slot(i);c.fillStyle='#0b0b0e';c.fillRect(p.x-5,p.y-44,10,88);c.fillStyle=tk.col;c.fillRect(p.x-5,p.y-12,10,24);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(p.x-5,p.y-44,2,88)});
+  // piatto
+  c.fillStyle='#8a8f9c';c.beginPath();c.ellipse(deck.x,deck.y+10,150,40,0,0,TAU);c.fill();c.fillStyle='#2a2d36';c.beginPath();c.ellipse(deck.x,deck.y,140,36,0,0,TAU);c.fill();
+  if(J.cur>=0){const tk=JT[J.cur],a=juke.anim&&juke.anim.i===J.cur?Math.min(1,(performance.now()-juke.anim.t0)/1400):1,e=a<.5?2*a*a:1-Math.pow(-2*a+2,2)/2,p=slot(J.cur);
+   const x=p.x+(deck.x-p.x)*e,y=p.y+(deck.y-6-p.y)*e,flat=Math.max(0,(e-.55)/.45),rx=10+(124-10)*flat,ry=44-(44-32)*flat,rot=flat>=1?t*3:0;
+   c.save();c.translate(x,y);c.fillStyle='#08080b';c.beginPath();c.ellipse(0,0,rx,ry,0,0,TAU);c.fill();
+   if(flat>.5){c.strokeStyle='rgba(255,255,255,.1)';for(let k=.45;k<1;k+=.12){c.beginPath();c.ellipse(0,0,rx*k,ry*k,0,0,TAU);c.stroke()}
+    c.fillStyle=tk.col;c.beginPath();c.ellipse(0,0,rx*.32,ry*.32,0,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(Math.cos(rot)*rx*.62,Math.sin(rot)*ry*.62,rx*.06,ry*.06,0,0,TAU);c.fill()}
+   c.restore();
+   // braccio della puntina
+   const arm=flat>=1?.35:0;c.strokeStyle='#d8dbe4';c.lineWidth=6;c.beginPath();c.moveTo(deck.x+170,deck.y-60);c.lineTo(deck.x+170-Math.cos(arm)*90,deck.y-60+Math.sin(arm)*70+20);c.stroke();
+   c.fillStyle='#fff';c.font='bold 22px monospace';c.textAlign='center';c.shadowColor=tk.col;c.shadowBlur=12;c.fillText(tk.name,W/2,H-12);c.shadowBlur=0;
+  }else{c.fillStyle='#ffd9ef';c.font='20px monospace';c.textAlign='center';c.fillText('Scegli un disco',W/2,H-12)}
+ }
+ function openJuke(){refreshJ();juke.classList.add('on');requestAnimationFrame(drawPanel)}
+ // telecomando: il jukebox si comanda da qualunque punto della casa (anche da fuori)
+ root.querySelector('#fzmusic').addEventListener('click',e=>{e.stopPropagation();if(juke.classList.contains('on'))juke.classList.remove('on');else openJuke()});
+ function hitJuke(px,py){if(!S||!S.jukeAt||S.cam.y<ROOM.h+.15)return false;for(const dy of [-.5,0,.45]){const q=project(S.cam,[S.jukeAt[0],S.jukeAt[1]+dy,S.jukeAt[2]]);if(q&&q.z<9&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.3))return true}return false}
+ function tapJuke(){const d=Math.hypot(S.cam.x-S.jukeAt[0],S.cam.z-S.jukeAt[2]);if(d<2.3){openJuke();return}if(J.cur>=0)stopJ();else playlistJ(['ritmo','alieno'],false)}
+
  partyBtn.addEventListener('click',e=>{e.stopPropagation();if(!S)return;if(S.party)endParty();else startParty()});
  /* ───────── ciclo ───────── */
  let last=0;
@@ -1606,7 +1744,7 @@
   S.time+=dt;S.day+=dt*S.dayRate*(S.fast?24:1);
   stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
-  stepPeople(dt);try{Snd.maybeCall(S)}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
+  stepPeople(dt);try{Snd.maybeCall(S);stepJ()}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
@@ -1625,7 +1763,7 @@
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;try{talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;
 })();
 
