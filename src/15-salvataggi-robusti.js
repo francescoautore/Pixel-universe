@@ -382,3 +382,28 @@ body.battle-live #battleSOS{display:block}
 `;
 document.head.appendChild(css);
 })();
+/* ═══ v6.1 · Salvataggi più leggeri ═══
+   Il salvataggio non contiene la galassia (si rigenera dal seme: solo le differenze), quindi togliere sistemi
+   alleggerirebbe pochissimo. Pesano invece i numeri con troppi decimali (posizioni, nubi di rottami, contatori)
+   e le cronache che crescono senza fine. Qui: arrotondamento intelligente dei decimali, cronache tagliate,
+   compressione al massimo livello. Il contenuto di gioco non cambia. */
+(function(){
+ if(typeof snapshot!=='function')return;
+ const rnd=v=>{if(!Number.isFinite(v)||Number.isInteger(v))return v;const a=Math.abs(v);return a>=1000?Math.round(v):a>=100?Math.round(v*10)/10:a>=1?Math.round(v*1000)/1000:Math.round(v*1e5)/1e5};
+ function walk(o){if(Array.isArray(o)){for(let i=0;i<o.length;i++){const v=o[i];if(typeof v==='number')o[i]=rnd(v);else if(v&&typeof v==='object')walk(v)}return}
+  for(const k in o){const v=o[k];if(typeof v==='number')o[k]=rnd(v);else if(v&&typeof v==='object')walk(v)}}
+ const CAP={migrationLog:30,crewComms:30,groundExperience:40,journal:40,battleLog:30};
+ const _snap=snapshot;
+ snapshot=function(){
+  const json=_snap.apply(this,arguments);
+  try{const d=JSON.parse(json);
+   for(const c of d.civs||[])if(Array.isArray(c.history)&&c.history.length>10)c.history=c.history.slice(0,10);
+   const st=d.state||{};for(const k in CAP)if(Array.isArray(st[k])&&st[k].length>CAP[k])st[k]=st[k].slice(-CAP[k]);
+   walk(d);return JSON.stringify(d)}catch(e){return json}
+ };
+ if(typeof encodeGameSave==='function'&&typeof pako!=='undefined'){
+  encodeGameSave=function(json){const bytes=pako.deflate(json,{level:9,memLevel:9});let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return SAVE_PREFIX+btoa(binary)};
+ }
+ // per curiosità: window.saveReport() mostra in console cosa pesa di più nel salvataggio
+ window.saveReport=function(){try{const d=JSON.parse(snapshot()),out={};for(const k in d.state)out['state.'+k]=JSON.stringify(d.state[k]).length;for(const k in d)if(k!=='state')out[k]=JSON.stringify(d[k]).length;return Object.entries(out).sort((a,b)=>b[1]-a[1]).slice(0,20)}catch(e){return String(e)}};
+})();
