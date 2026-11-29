@@ -133,7 +133,7 @@
  const sysBattle=b=>b&&b.view==='system'&&b.anchor;
  const toWorld=(b,u)=>({x:b.anchor.x-combatWidth/2+u.x,y:b.anchor.y-combatHeight/2+u.y});
  function spawn(b,at,kind,n,o={}){
-  if(live.length>520)live.splice(0,live.length-520);
+  if(live.length>260)live.splice(0,live.length-260);
   for(let i=0;i<n;i++){
    const a=Math.random()*TAU,sp=(o.speed||40)*(.4+Math.random());
    const jk=!o.tag&&o.species==null,spr=jk?28:8,sp2=jk?sp*(.6+Math.random()*1.4):sp,vk=jk?.25:1;
@@ -151,9 +151,9 @@
   try{
    if(sysBattle(b)&&!ship.drone&&state.mode==='system'&&b.system===state.system){
     const at=toWorld(b,ship),centre=b.anchor,col=ship.hostile?(b.color||'#9a8a8a'):'#7fa6c8';
-    if(ship.hull<before)spawn(b,at,junkKind,1+(Math.random()<.5?1:0),{color:col,cx:centre.x,cy:centre.y,speed:30,vx:Math.cos(shot.angle||0)*20,vy:Math.sin(shot.angle||0)*20,zone:260});
+    if(ship.hull<before&&Math.random()<.75)spawn(b,at,junkKind,1,{color:col,cx:centre.x,cy:centre.y,speed:30,vx:Math.cos(shot.angle||0)*20,vy:Math.sin(shot.angle||0)*20,zone:260});
     if(before>0&&ship.hull<=0){
-     spawn(b,at,junkKind,10+((Math.random()*6)|0),{color:col,cx:centre.x,cy:centre.y,speed:70,zone:280});
+     spawn(b,at,junkKind,5+((Math.random()*3)|0),{color:col,cx:centre.x,cy:centre.y,speed:70,zone:280});
      const spId=ship.hostile?(b.enemy!=null&&typeof civs!=='undefined'&&civs[b.enemy]?civs[b.enemy].speciesId:(hash(b.seed||7)%(typeof species!=='undefined'?species.length:8))):(typeof raceChoice==='function'?raceChoice()?.id??3:3);
      spawn(b,at,'body',1+((Math.random()*3)|0),{cx:centre.x,cy:centre.y,speed:45,zone:280,s:.8,species:spId});
      let wr=10;try{const e2=toWorld(b,{x:ship.x+(ship.size||40)*.5,y:ship.y});wr=Math.max(4,Math.hypot(e2.x-at.x,e2.y-at.y))}catch(e){}

@@ -1892,13 +1892,13 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
  const UP={base:52,amp:22,len:58,oy:-6,ph:0,fk:1,a:1},MID={base:16,amp:16,len:54,oy:2,ph:1.1,fk:.92,a:.9},LOW={base:-20,amp:13,len:44,oy:10,ph:2.2,fk:.8,a:.82};
  const wings=()=>{for(const o of [LOW,MID,UP]){wing(-1,o);wing(1,o)}}; // tre paia: sei ali
  // alone morbido delle ali (copia sfocata sotto), poi le ali vere
- if('filter' in c){c.save();c.filter='blur('+Math.max(1,4*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
+ if('filter' in c&&!opts.noFilter){c.save();c.filter='blur('+Math.max(1,4*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
  wings();
  // al centro un occhio azzurro, sfumato (niente più testa di colomba)
  c.save();c.globalCompositeOperation='lighter';
  const eg=c.createRadialGradient(0,0,0,0,0,34*s);eg.addColorStop(0,'rgba(120,200,255,'+(.55*dim).toFixed(2)+')');eg.addColorStop(.5,'rgba(90,170,255,'+(.18*dim).toFixed(2)+')');eg.addColorStop(1,'rgba(80,160,255,0)');
  c.fillStyle=eg;c.beginPath();c.arc(0,0,34*s,0,TAU);c.fill();c.restore();
- c.save();if('filter' in c)c.filter='blur('+Math.max(.6,1.1*s).toFixed(1)+'px)';
+ c.save();if('filter' in c&&!opts.noFilter)c.filter='blur('+Math.max(.6,1.1*s).toFixed(1)+'px)';
  c.beginPath();c.moveTo(-17*s,0);c.quadraticCurveTo(0,-13*s,17*s,0);c.quadraticCurveTo(0,13*s,-17*s,0);c.closePath();
  c.fillStyle='rgba(246,250,255,.95)';c.fill();c.clip();
  const look=Math.sin(t*.23)*2.5*s,ir=c.createRadialGradient(look,0,0,look,0,8*s);ir.addColorStop(0,'#bfeaff');ir.addColorStop(.45,'#4fb2ff');ir.addColorStop(1,'#1653b8');
@@ -1917,13 +1917,14 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
 const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');const walkerBlur={cv:document.createElement('canvas'),at:0};
 function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
  const bl=h*.0185;
- if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,opts);
+ if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,{...opts,noFilter:true});
  if(opts.cone!==false)drawWalkerRaw(c,x,y,h,t,alpha,{...opts,figure:false});
- const k=Math.min(1,320/h),W=Math.ceil(h*3.4*k),by=W*.72;
- if(walkerOff.width<W||walkerOff.width>W*2){walkerOff.width=walkerOff.height=W}else walkerOffC.clearRect(0,0,walkerOff.width,walkerOff.height);
+ // velo sfocato: tanto è sfumato, quindi lo disegno a bassa risoluzione (max 256 px), senza i filtri interni, e lo aggiorno 6 volte al secondo
+ const k=Math.min(.6,75/h),W=Math.ceil(h*3.4*k);
+ if(walkerOff.width<W||walkerOff.width>W*2)walkerOff.width=walkerOff.height=W;
  const Wc=walkerOff.width,nowW=performance.now();
- if(!walkerBlur.at||nowW-walkerBlur.at>90||walkerBlur.cv.width!==Wc){walkerBlur.at=nowW;drawWalkerRaw(walkerOffC,Wc/2,Wc*.72,h*k,t,1,{...opts,cone:false});walkerBlur.cv.width=walkerBlur.cv.height=Wc;const bc=walkerBlur.cv.getContext('2d');bc.filter='blur('+(bl*k).toFixed(1)+'px)';bc.drawImage(walkerOff,0,0)}
- c.save();c.globalAlpha=alpha*.88;c.drawImage(walkerBlur.cv,0,0,Wc,Wc,x-Wc/2/k,y-Wc*.72/k,Wc/k,Wc/k);c.restore();
+ if(!walkerBlur.at||nowW-walkerBlur.at>160||walkerBlur.cv.width!==Wc){walkerBlur.at=nowW;walkerOffC.clearRect(0,0,Wc,Wc);drawWalkerRaw(walkerOffC,Wc/2,Wc*.72,h*k,t,1,{...opts,cone:false,noFilter:true});if(walkerBlur.cv.width!==Wc){walkerBlur.cv.width=walkerBlur.cv.height=Wc;walkerBlur.bc=walkerBlur.cv.getContext('2d')}const bc=walkerBlur.bc||(walkerBlur.bc=walkerBlur.cv.getContext('2d'));bc.clearRect(0,0,Wc,Wc);bc.filter='blur('+Math.max(.8,bl*k).toFixed(1)+'px)';bc.drawImage(walkerOff,0,0);bc.filter='none'}
+ c.save();c.globalAlpha=alpha*.88;c.imageSmoothingEnabled=true;c.drawImage(walkerBlur.cv,0,0,Wc,Wc,x-Wc/2/k,y-Wc*.72/k,Wc/k,Wc/k);c.restore();
  c.save();c.globalCompositeOperation='lighter';const cy=y-h*.6,dim=1-Math.max(0,Math.min(.6,opts.dim||0));
  const g=c.createRadialGradient(x,cy,0,x,cy,h*.62);g.addColorStop(0,'rgba(255,250,235,'+(.16*alpha*dim).toFixed(3)+')');g.addColorStop(.4,'rgba(255,248,230,'+(.12*alpha*dim).toFixed(3)+')');g.addColorStop(1,'rgba(255,245,225,0)');c.fillStyle=g;c.beginPath();c.arc(x,cy,h*.62,0,Math.PI*2);c.fill();
  const e=c.createRadialGradient(x,cy,0,x,cy,h*.11);e.addColorStop(0,'rgba(120,190,255,'+(.8*alpha*dim).toFixed(3)+')');e.addColorStop(1,'rgba(120,190,255,0)');c.fillStyle=e;c.beginPath();c.arc(x,cy,h*.11,0,Math.PI*2);c.fill();
