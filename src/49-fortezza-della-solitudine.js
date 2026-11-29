@@ -205,9 +205,12 @@
   quad(sc,[[x1,0,z1],[x0,0,z1],[x0,h,z1],[x1,h,z1]],[170,200,215],'glass',{wall:'n'});
   quad(sc,[[x1,0,z0],[x1,0,z1],[x1,h,z1],[x1,h,z0]],[170,200,215],'glass',{wall:'e'});
   // palafitte esterne e terrazzino (visibili guardando in basso)
-  for(const [px,pz] of [[x1+.3,z1+.3],[x0+.3,z1+.3],[x1+.3,z0+.3]])box(sc,px-.12,-3,pz-.12,px+.12,-.02,pz+.12,[[70,60,52],[56,48,42]],'outside','nsew');
+  if(wood)for(const [px,pz] of [[x1+.3,z1+.3],[x0+.3,z1+.3],[x1+.3,z0+.3]])box(sc,px-.12,-3,pz-.12,px+.12,-.02,pz+.12,[[70,60,52],[56,48,42]],'outside','nsew');
+  else box(sc,x0+.3,-3.05,z0+.2,x0+2.7,-.7,z1-1.6,[[112,110,104],[96,94,90]],'outside','nsew'); // nucleo in cemento: la casa sta a sbalzo sul vuoto
+  const nT0=sc.faces.length;
   box(sc,x0,-.25,z1+.05,x1+.5,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tnew');
   box(sc,x1+.05,-.25,z0,x1+.7,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tns');
+  for(let i=nT0;i<sc.faces.length;i++)sc.faces[i].terrace=true;
  }
  /* ───────── proiezione ───────── */
  function toCam(c,p){
@@ -640,6 +643,7 @@
      for(let s=0;s<4;s++){const p=q[s],p2=q[(s+1)%4];faceTo(L,[p,p2,[x,yt,z]],dk(col,.86+s*.05),'tree',[(p[0]+p2[0])/2-x,.25,(p[2]+p2[2])/2-z])}});
    }
   }
+  if(e.style==='brutal'){buildBrutal(sc,L,boxL);return}
   // pavimento sospeso
   boxL(x0-.12,-.36,z0-.12,x1+.06,-.02,z1+.06,[C.fascia,dk(C.fascia,.7),dk(C.fascia,.95),dk(C.fascia,.85),C.fascia,C.fascia],'shell','bnsew');
   // pareti esterne a doghe (ovest e sud)
@@ -680,6 +684,43 @@
   for(let z=z0;z<=z1+.7;z+=1.1)boxL(x1+.63,-.02,z-.03,x1+.69,.95,z+.03,rc,'rail','nsew');
   boxL(x0,.92,z1+.62,x1+.7,.98,z1+.7,rc,'rail','tnsew');
   boxL(x1+.62,.92,z0,x1+.7,.98,z1+.7,rc,'rail','tew');
+  sc.shadowPts=[[x0-.9,-.36,z0-.6],[x1+.7,-.36,z0-.6],[x0-.9,-.36,z1+.7],[x1+.7,-.36,z1+.7],[ex0,ye,zs],[ex1,ye,zs],[ex0,ye,zn],[ex1,ye,zn],[ex0,rh,zm],[ex1,rh,zm],sc.chimTop];
+ }
+ /* ── stile brutalista (solo alcune fortezze: quelle con env.style==='brutal'). Vedi docs/art-direction-fortezza.md
+    Masse ortogonali in cemento a vista, lastra del tetto spessa e molto sporgente, casa a sbalzo su un unico nucleo,
+    setti verticali profondi davanti ai vetri, parapetto pieno, ciminiera a torre, porta in acciaio corten. ── */
+ function buildBrutal(sc,L,boxL){
+  const e=sc.env,{x0,x1,z0,z1,h}=ROOM,K=[[160,156,148],[151,147,139]],Kd=[112,108,102],kc=f=>dk(K[0],f);
+  const W=x0-.32,S=z0-.32,XN=x1+.72,ZN=z1+.72; // filo esterno di pareti e lastra
+  // lastra del pavimento a sbalzo: fianchi e intradosso; in alto solo le parti fuori dalle vetrate (il terrazzino)
+  boxL(W,-.72,S,XN,-.02,ZN,[K[0],dk(Kd,.75),kc(.9),kc(.84),kc(.94),kc(.86)],'shell','bnsew');
+  faceTo(L,[[W,-.02,z1+.06],[XN,-.02,z1+.06],[XN,-.02,ZN],[W,-.02,ZN]],kc(.97),'shell',[0,1,0]);
+  faceTo(L,[[x1+.06,-.02,S],[XN,-.02,S],[XN,-.02,z1+.06],[x1+.06,-.02,z1+.06]],kc(.95),'shell',[0,1,0]);
+  // pareti cieche in cemento a vista: casseri orizzontali, colature più scure verso il basso
+  const strips=11;
+  for(let i=0;i<strips;i++){const ya=-.02+(h+.1)*i/strips,yb=-.02+(h+.1)*(i+1)/strips,col=dk(K[i%2],.84+.16*Math.min(1,i/5));
+   faceTo(L,[[W,ya,S],[W,ya,z1+.06],[W,yb,z1+.06],[W,yb,S]],col,'shell',[-1,0,0]);
+   faceTo(L,[[W,ya,S],[x1+.06,ya,S],[x1+.06,yb,S],[W,yb,S]],dk(col,.97),'shell',[0,0,-1]);}
+  faceTo(L,[[W,-.02,z1+.06],[x0,-.02,z1+.06],[x0,h+.08,z1+.06],[W,h+.08,z1+.06]],kc(.88),'shell',[0,0,1]);
+  faceTo(L,[[x1+.06,-.02,S],[x1+.06,-.02,z0],[x1+.06,h+.08,z0],[x1+.06,h+.08,S]],kc(.9),'shell',[1,0,0]);
+  // setti verticali profondi davanti alle vetrate (allineati ai montanti); l'angolo nord-est resta libero
+  for(const x of [-1.5,1.5])boxL(x-.1,-.02,z1+.06,x+.1,h+.1,ZN,[kc(.95),kc(.7),kc(.92),kc(.86),kc(.9),kc(.84)],'shell','nsew');
+  for(const z of [-1.25,1.25])boxL(x1+.06,-.02,z-.1,XN,h+.1,z+.1,[kc(.95),kc(.7),kc(.92),kc(.86),kc(.9),kc(.84)],'shell','nsew');
+  // parapetto pieno al posto della ringhiera
+  boxL(W,-.02,ZN-.16,XN,.62,ZN,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
+  boxL(XN-.16,-.02,S,XN,.62,ZN-.16,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
+  // lastra del tetto: spessa, piatta, molto sporgente sopra le vetrate
+  boxL(W-.15,h+.1,S-.15,XN+.35,h+.66,ZN+.35,[e.cold?[226,232,242]:kc(.92),dk(Kd,.68),kc(.95),kc(.86),kc(.93),kc(.84)],'roof','tbnsew');
+  // ciminiera a torre
+  const cx0=W-.78,cx1=W,cz0=-.55,cz1=.45;
+  boxL(cx0,-.72,cz0,cx1,h+2.5,cz1,[kc(.9),Kd,kc(.92),kc(.82),kc(.95),kc(.85)],'shell','tnsew');
+  sc.chimTop=[(cx0+cx1)/2,h+2.55,(cz0+cz1)/2];
+  // ingresso: porta in corten, lama di luce sopra; finestra a nastro sul lato sud
+  faceTo(L,[[1.2,0,S-.01],[2.1,0,S-.01],[2.1,2.2,S-.01],[1.2,2.2,S-.01]],[128,66,40],'door',[0,0,-1],{bias:.6});
+  boxL(1.05,2.34,S-.07,2.25,2.4,S-.01,[255,214,150],'lantern','tnsew');
+  faceTo(L,[[-2.6,1.55,S-.01],[-.3,1.55,S-.01],[-.3,1.85,S-.01],[-2.6,1.85,S-.01]],[170,200,215],'win',[0,0,-1],{bias:.6});
+  sc.lantern=[1.65,2.37,S-.1];sc.smallWin=[-1.45,1.7,S-.02];
+  sc.shadowPts=[[W,-.72,S],[XN,-.72,S],[W,-.72,ZN],[XN,-.72,ZN],[W-.15,h+.66,S-.15],[XN+.35,h+.66,S-.15],[W-.15,h+.66,ZN+.35],[XN+.35,h+.66,ZN+.35],[cx0,h+2.5,cz0],[cx1,h+2.5,cz1]];
  }
  /* ── luce esterna: sole (con caldo al tramonto), cielo, luna, lampi e il calore che esce dai vetri ── */
  function sunDir(sun){return [Math.sin(sun.az)*Math.cos(sun.el),Math.sin(sun.el),Math.cos(sun.az)*Math.cos(sun.el)]}
@@ -688,7 +729,7 @@
   const sunK=clamp(sun.el*4,0,1)*(1-st*.85)*(1-w.fog*.5);
   const scol=mix([1,.96,.88],[1,.6,.36],sun.dusk);
   const dif=Math.max(0,n[0]*sd[0]+n[1]*sd[1]+n[2]*sd[2])*sunK*1.15;
-  const ambK=(.09+.42*day)*(.62+.38*n[1])*(1-st*.2);
+  const ambK=((.09+.42*day)*(.62+.38*n[1])+day*.16*(1-Math.max(0,n[1])))*(1-st*.2); // + luce riflessa dal suolo sulle pareti in ombra
   const acol=mix(mix([.3,.36,.62],[.6,.68,.86],day),[.55,.56,.6],st*.6);
   const moonK=(1-day)*.24*(1-st*.8)*Math.max(0,-(n[0]*sd[0]+n[1]*sd[1]+n[2]*sd[2]));
   let warm=0;const {x0,x1,z0,z1}=ROOM;
@@ -762,7 +803,7 @@
   for(const f of sc.ext){const it=prep(sc,f,true);if(!it)continue;(f.kind==='ground'||f.kind==='rock'?ground:items).push(it)}
   for(const f of sc.faces){
    if(f.kind==='glass'){const it=prep(sc,f,true,true);if(it){it.glass=true;glass.push(it);items.push(it)}}
-   else if(f.kind==='outside'||f.shell){const it=prep(sc,f,true);if(it)items.push(it)}
+   else if(f.kind==='outside'||f.shell){if(f.terrace&&sc.env.style==='brutal')continue;const it=prep(sc,f,true);if(it)items.push(it)}
   }
   ground.sort((a,b)=>b.depth-a.depth);for(const it of ground)drawFace(c,sc,sun,it,fogC);
   // ombra della casa sul pianoro e pozza di luce calda davanti alle vetrate di notte
@@ -770,7 +811,7 @@
   if(plateauClip(c,sc)){
    const sk=clamp(sun.el*3,0,1)*(1-w.storm*.85)*(1-w.fog*.7);
    if(sun.el>.04&&sk>.04){const d=sunDir(sun),{x0,x1,z0,z1,h}=ROOM,yg=-2.95,sp=[];
-    const pts=[[x0-.9,-.36,z0-.6],[x1+.7,-.36,z0-.6],[x0-.9,-.36,z1+.7],[x1+.7,-.36,z1+.7],[x0-.14,h+.12,z0-.62],[x1+.55,h+.12,z0-.62],[x0-.14,h+.12,z1+.62],[x1+.55,h+.12,z1+.62],[x0-.14,h+1.45,0],[x1+.55,h+1.45,0],[x0-.5,h+2.1,0]];
+    const pts=sc.shadowPts||[];
     for(const p of pts){const t=(p[1]-yg)/d[1],q=project(cam,[p[0]-d[0]*t,yg,p[2]-d[2]*t]);if(q)sp.push([q.x,q.y])}
     if(sp.length>2){pathPts(c,hull(sp));c.fillStyle='rgba(12,14,24,'+(.42*sk).toFixed(3)+')';c.fill()}}
    if(day<.8){c.globalCompositeOperation='lighter';const k=(.8-day)*(1-w.fog*.4);
