@@ -136,7 +136,8 @@
   if(live.length>520)live.splice(0,live.length-520);
   for(let i=0;i<n;i++){
    const a=Math.random()*TAU,sp=(o.speed||40)*(.4+Math.random());
-   live.push({sys:b?b.system:state.system,x:at.x+(Math.random()-.5)*8,y:at.y+(Math.random()-.5)*8,vx:Math.cos(a)*sp+(o.vx||0),vy:Math.sin(a)*sp+(o.vy||0),
+   const jk=!o.tag&&o.species==null,spr=jk?28:8,sp2=jk?sp*(.6+Math.random()*1.4):sp,vk=jk?.25:1;
+   live.push({sys:b?b.system:state.system,x:at.x+(Math.random()-.5)*spr,y:at.y+(Math.random()-.5)*spr,vx:Math.cos(a)*sp2+(o.vx||0)*vk,vy:Math.sin(a)*sp2+(o.vy||0)*vk,
     rot:Math.random()*TAU,vr:(Math.random()-.5)*5,kind:typeof kind==='function'?kind():kind,color:o.color,tag:o.tag||null,
     cx:o.cx??at.x,cy:o.cy??at.y,zone:o.zone||300,species:o.species,s:(o.s||(.8+Math.random()*.5))*(o.tag?.3:1),ph:Math.random()*TAU,born:performance.now(),pull:0});
   }
@@ -291,7 +292,10 @@
   }
   for(const p of live){
    if(p.sys!==state.system)continue;
-   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z)*(p.shrink||1),p.color,(p.ph*1000)|0,p.species);ctx.restore();
+   // rottami degli scafi: piccoli e scuri come quelli della nube, da sprite in cache
+   if(!p.tag&&(p.kind==='plate'||p.kind==='strut'||p.kind==='crate')){const k=Math.max(p.s*.5,.65/z)*(p.shrink||1)/3,spr=darkSprite(p.kind,(p.ph*1000|0)%5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(spr,-20*k,-20*k,40*k,40*k);ctx.restore();if(Math.sin(p.rot*2+p.ph)>.985)glint(ctx,p.x,p.y,Math.max(.5,.6/z));continue}
+   const bk=p.kind==='body'?1.3:1;
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z)*(p.shrink||1)*bk,p.color,(p.ph*1000)|0,p.species);ctx.restore();
    if(Math.sin(p.rot*2+p.ph)>.97)glint(ctx,p.x,p.y,Math.max(.7,1/z)*(p.tag?.4:1));
   }
   drawBooms(ctx,z);
