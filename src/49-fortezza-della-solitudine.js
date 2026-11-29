@@ -504,7 +504,7 @@
    if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();continue}
    if(f.kind==='screen'){drawScreen(c,sc,f,pts);continue}
    if(f.kind==='marquee'){c.fillStyle=rgb(mix(f.col,[255,255,255],.15));c.fill();continue}
-   if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();drawFire(c,sc);continue}
+   if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();c.save();c.clip();drawFire(c,sc);c.restore();continue}
    let L=(f.lvl===1)?lightUp(sc,sun,f,it.cen):lightAt(sc,sun,f,it.cen);
    if(f.kind==='outside'){const d=sun.dayL*(1-sc.weather.storm*.5);L=[.15+d*.7+sc.weather.flash,.15+d*.7+sc.weather.flash,.18+d*.75+sc.weather.flash]}
    const col=[f.col[0]*Math.min(1.35,L[0]),f.col[1]*Math.min(1.35,L[1]),f.col[2]*Math.min(1.35,L[2])];
@@ -548,22 +548,46 @@
   }
   if(Math.random()<dt*w.storm*6){const k=Math.floor(Math.random()*sc.drops.length);sc.drops[k]=newDrop(sc,Math.random()<.5?'n':'e',true)}
  }
+ /* fuoco realistico: brace pulsante, ciocchi carbonizzati con crepe incandescenti, lingue di fiamma a strati
+    (nucleo quasi bianco, corpo arancio, punte rosse che si staccano), base azzurrina, scintille che salgono a spirale */
  function drawFire(c,sc){
   const q=project(sc.cam,[-2.45,.3,0]);if(!q)return;
-  const s=F/q.z,t=sc.time;
-  // braci
-  c.fillStyle='rgba(120,30,10,1)';c.fillRect(q.x-.45*s,q.y-.02*s,.9*s,.05*s);
-  for(let i=0;i<8;i++){c.fillStyle='rgba(255,'+(90+((i*37+((t*8)|0))%80))+',30,.9)';c.fillRect(q.x+(-.4+i*.11)*s,q.y-.03*s,.06*s,.03*s)}
-  // tronchi
-  c.fillStyle='#3a2416';c.save();c.translate(q.x,q.y-.05*s);c.rotate(-.12);c.fillRect(-.38*s,-.05*s,.76*s,.1*s);c.rotate(.26);c.fillRect(-.36*s,-.12*s,.72*s,.09*s);c.restore();
+  const s=F/q.z,t=sc.time,X=q.x,Y=q.y,N=(i,a,b,k)=>Math.sin(t*a+i*1.7)*.5+Math.sin(t*b+i*3.1+1)*.3+Math.sin(t*k+i*.7)*.2;
+  // fondo del focolare annerito, scaldato dal fuoco
+  const bg=c.createRadialGradient(X,Y-.15*s,0,X,Y-.15*s,.75*s);bg.addColorStop(0,'rgba(120,48,16,.9)');bg.addColorStop(.6,'rgba(40,16,8,.9)');bg.addColorStop(1,'rgba(10,6,4,1)');c.fillStyle=bg;c.fillRect(X-s,Y-1.2*s,2*s,1.4*s);
+  // letto di brace
   c.save();c.globalCompositeOperation='lighter';
-  if(sc.fire.length<70)for(let k=0;k<4;k++)sc.fire.push({x:(Math.random()-.5)*.7,y:0,vy:.25+Math.random()*.35,life:0,max:.5+Math.random()*.6,w:.05+Math.random()*.08});
-  for(let i=sc.fire.length-1;i>=0;i--){const p=sc.fire[i];p.life+=1/60;p.y+=p.vy/60;p.x*=.985;p.x+=Math.sin(t*9+i)*.002;if(p.life>p.max){sc.fire.splice(i,1);continue}
-   const k=p.life/p.max,col=k<.3?[255,240,170]:k<.6?[255,160,60]:[220,70,30],a=(1-k)*.55;
-   c.fillStyle=rgb(col,a.toFixed(2));c.beginPath();c.ellipse(q.x+p.x*s,q.y-(p.y+.05)*s,p.w*s*(1-k*.5),p.w*s*(1.8-k),0,0,TAU);c.fill()}
-  const gl=c.createRadialGradient(q.x,q.y-.2*s,0,q.x,q.y-.2*s,.9*s);gl.addColorStop(0,'rgba(255,150,60,.35)');gl.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=gl;c.fillRect(q.x-s,q.y-1.1*s,2*s,1.6*s);
-  // scintille
-  for(let i=0;i<5;i++){const k=((t*.7+i*.21)%1),px=q.x+Math.sin(i*3+t)*.2*s,py=q.y-(.1+k*.6)*s;c.fillStyle='rgba(255,200,120,'+(1-k).toFixed(2)+')';c.fillRect(px,py,1,1)}
+  for(let i=0;i<36;i++){const u=((i*.618)%1-.5)*.86,v=(i*.37)%1*.05,b=.55+.45*N(i,3.1,5.7,1.3),r=(.012+(i%5)*.004)*s;
+   c.fillStyle='rgba(255,'+(70+b*120|0)+','+(10+b*30|0)+','+(.35+.5*b).toFixed(2)+')';c.beginPath();c.arc(X+u*s,Y+(.01-v)*s,r,0,TAU);c.fill()}
+  c.restore();
+  // ciocchi: legno carbonizzato con crepe che pulsano
+  const log=(cx,cy,len,th,rot,k)=>{c.save();c.translate(X+cx*s,Y+cy*s);c.rotate(rot);
+   const g=c.createLinearGradient(0,-th*s/2,0,th*s/2);g.addColorStop(0,'#5a3a26');g.addColorStop(.5,'#2a1810');g.addColorStop(1,'#120a06');c.fillStyle=g;
+   c.beginPath();c.ellipse(0,0,len*s/2,th*s/2,0,0,TAU);c.fill();
+   c.fillStyle='#6a4a30';c.beginPath();c.ellipse(len*s/2-.01*s,0,.012*s+th*s*.18,th*s/2,0,0,TAU);c.fill();
+   c.globalCompositeOperation='lighter';for(let j=0;j<5;j++){const b=.5+.5*N(j+k*7,4.3,2.1,7.7),x0=(-.4+j*.18)*len*s;c.strokeStyle='rgba(255,'+(90+b*110|0)+',30,'+(.25+.6*b).toFixed(2)+')';c.lineWidth=Math.max(.6,.008*s);c.beginPath();c.moveTo(x0,-th*s*.1);c.lineTo(x0+.05*len*s,th*s*.25);c.lineTo(x0+.02*len*s,th*s*.4);c.stroke()}
+   c.restore()};
+  log(-.04,-.04,.78,.11,-.1,0);log(.03,-.1,.72,.1,.16,1);log(0,-.16,.5,.085,-.04,2);
+  // fiamme
+  c.save();c.globalCompositeOperation='lighter';
+  const tongue=(x0,w,h,i,cols,al)=>{const sw=N(i,6.3,9.1,2.7)*.06*s,top=Y-.12*s-h*s,mid=Y-.12*s-h*s*.45;
+   const g=c.createLinearGradient(0,Y-.08*s,0,top);g.addColorStop(0,cols[0]);g.addColorStop(.35,cols[1]);g.addColorStop(.75,cols[2]);g.addColorStop(1,'rgba(160,30,10,0)');
+   c.globalAlpha=al;c.fillStyle=g;c.beginPath();const bx=X+x0*s;c.moveTo(bx-w*s/2,Y-.06*s);
+   c.bezierCurveTo(bx-w*s*.75,mid,bx+sw*.4-w*s*.15,top+h*s*.25,bx+sw,top);
+   c.bezierCurveTo(bx+sw*.4+w*s*.15,top+h*s*.25,bx+w*s*.75,mid,bx+w*s/2,Y-.06*s);c.closePath();c.fill()};
+  for(let i=0;i<9;i++){const x0=(-.34+i*.085)+N(i,1.3,2.2,.7)*.02,h=(.32+.26*(1-Math.abs(x0)*1.8))*(.75+.35*N(i,7.3,4.1,11.3));
+   tongue(x0,.15,h,i,['rgba(255,170,60,.9)','rgba(255,110,25,.7)','rgba(200,50,15,.4)'],.55);
+   tongue(x0,.08,h*.72,i+20,['rgba(255,250,220,.95)','rgba(255,215,120,.8)','rgba(255,140,40,.4)'],.7);}
+  // punte che si staccano e salgono
+  if(sc.fire.length<40&&Math.random()<.5)sc.fire.push({x:(Math.random()-.5)*.5,y:.25+Math.random()*.15,vy:.35+Math.random()*.3,life:0,max:.35+Math.random()*.3,w:.025+Math.random()*.03});
+  for(let i=sc.fire.length-1;i>=0;i--){const p=sc.fire[i];p.life+=1/60;p.y+=p.vy/60;p.x+=Math.sin(t*7+i)*.002;if(p.life>p.max){sc.fire.splice(i,1);continue}
+   const k=p.life/p.max;c.globalAlpha=(1-k)*.5;c.fillStyle=k<.4?'#ffb050':'#e04a18';c.beginPath();c.ellipse(X+p.x*s,Y-(p.y+.1)*s,p.w*s*(1-k*.6),p.w*s*2*(1-k*.4),0,0,TAU);c.fill()}
+  c.globalAlpha=1;
+  // base azzurrina dove il gas brucia meglio
+  for(let i=0;i<4;i++){const x0=-.25+i*.17;c.fillStyle='rgba(90,140,255,'+(.12+.08*N(i,5,3,8)).toFixed(2)+')';c.beginPath();c.ellipse(X+x0*s,Y-.12*s,.06*s,.025*s,0,0,TAU);c.fill()}
+  // bagliore e scintille a spirale
+  const gl=c.createRadialGradient(X,Y-.25*s,0,X,Y-.25*s,.95*s);const fl=.8+.2*N(0,9,13,5);gl.addColorStop(0,'rgba(255,150,60,'+(.32*fl).toFixed(2)+')');gl.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=gl;c.fillRect(X-s,Y-1.2*s,2*s,1.7*s);
+  for(let i=0;i<9;i++){const k=((t*.55+i*.137)%1),px=X+(Math.sin(i*3+t*2+k*6)*.12+((i*.29)%1-.5)*.4)*s,py=Y-(.12+k*.75)*s;c.fillStyle='rgba(255,'+(170+k*60|0)+',110,'+(1-k).toFixed(2)+')';c.fillRect(px,py,Math.max(1,.006*s),Math.max(1,.006*s))}
   c.restore();
  }
  function drawSteam(c,sc){
@@ -1379,12 +1403,17 @@
   const add=(title,author,col,pages)=>{pages=pages.filter(Boolean);if(pages.length)B.push({title,author,col,pages})};
   const SP=safe(()=>species,[]),CIV=safe(()=>civs,[]),INV=safe(()=>inventedSpecies,[]),SYS=safe(()=>systems,[]),disc=safe(()=>state.discovered.length,0);
   const pct=v=>Math.round(v)+'/100';
+  // illustrazioni tratte dal gioco: disegnate solo quando apri la pagina, nulla viene salvato
+  const IMG=(cv,c,x,y,w,h)=>{if(typeof cv==='string'){const im=new Image();im.onload=()=>{c.imageSmoothingEnabled=false;c.drawImage(im,x,y,w,h)};im.src=cv}else if(cv&&cv.width)c.drawImage(cv,x,y,w,h)};
+  const port=sp=>{try{return speciesPortrait(sp)}catch(e){return null}};
+  const figPortraits=list=>(c,W,H)=>{const n=list.length,w=Math.min(H-10,W/n-10);list.forEach((sp,i)=>{const x=W/2+(i-(n-1)/2)*(w+10)-w/2;c.fillStyle='rgba(60,40,20,.12)';c.fillRect(x-3,2,w+6,w+6);c.imageSmoothingEnabled=false;IMG(port(sp),c,x,5,w,w)})};
+  const figPlanets=(si,list)=>(c,W,H)=>{const n=list.length,r=Math.min(H/2-8,W/n/2-8);list.forEach((p,i)=>{try{paintPlanet(c,si,p,W/2+(i-(n-1)/2)*(r*2+14),H/2,r,0,-.6)}catch(e){}})};
   // 1 · atlante delle razze
   {const known=SP.slice(0,96).filter(Boolean);const pages=['Questo atlante raccoglie '+known.length+' specie censite nel braccio. Per ognuna: forma del corpo, ambiente, cultura e indole. I numeri sono misurati dagli osservatori della Repubblica, da 0 a 100.'];
-   for(let i=0;i<known.length&&pages.length<14;i+=3)pages.push(known.slice(i,i+3).map(x=>'• '+x.name+' — '+(x.body||'?')+', '+(x.habitat||'?')+', cultura '+(x.culture||'?')+'. Aggressività '+pct(x.aggression||0)+', commercio '+pct(x.trade||0)+', scienza '+pct(x.science||0)+'.').join('\n\n'));
+   for(let i=0;i<known.length&&pages.length<14;i+=3)pages.push({fig:figPortraits(known.slice(i,i+3)),x:known.slice(i,i+3).map(x=>'• '+x.name+' — '+(x.body||'?')+', '+(x.habitat||'?')+', cultura '+(x.culture||'?')+'. Aggressività '+pct(x.aggression||0)+', commercio '+pct(x.trade||0)+', scienza '+pct(x.science||0)+'.').join('\n\n')});
    add('Atlante delle razze','Osservatorio della Repubblica',[120,40,40],pages)}
   // 2 · specie leggendarie (una per libro, con il loro segreto)
-  for(const x of INV.slice(0,6))add((/^[AEIOU]/i.test(x.name)?'Gli ':'I ')+x.name,'Raccolta di testimonianze',[90,70,130],[x.name+'. Corpo: '+x.body+'. Ambiente: '+x.habitat+'. Cultura: '+x.culture+'.',x.lore,'Le loro navi: '+(x.ships||'mai viste da vicino')+'. Le loro città: '+(x.architecture||'nessuno le ha mai descritte')+'.','Ciò che non dicono:\n\n'+(x.secret||'…')]);
+  for(const x of INV.slice(0,6))add((/^[AEIOU]/i.test(x.name)?'Gli ':'I ')+x.name,'Raccolta di testimonianze',[90,70,130],[{fig:figPortraits([SP[x.id]||x])},x.name+'. Corpo: '+x.body+'. Ambiente: '+x.habitat+'. Cultura: '+x.culture+'.',x.lore,'Le loro navi: '+(x.ships||'mai viste da vicino')+'. Le loro città: '+(x.architecture||'nessuno le ha mai descritte')+'.','Ciò che non dicono:\n\n'+(x.secret||'…')]);
   // 3 · le civiltà
   {const pages=['Le grandi civiltà del braccio, come appaiono oggi, giorno '+safe(()=>state.day,0)+'.'];for(const c of CIV.slice(0,10))pages.push(c.name+'\n\nStato: '+(c.state||'?')+'. Flotta: '+(c.fleetStrength|0)+'. Ricchezza: '+(c.wealth|0)+'. Aggressività '+pct(c.aggression||0)+', commercio '+pct(c.trade||0)+'.\n\n'+((c.history||[]).slice(0,4).join('\n')||'Nessun evento registrato di recente.'));
    add('Cronache delle civiltà','Archivio di Concordia',[40,80,130],pages)}
@@ -1404,7 +1433,7 @@
   // 6 · registro navale (navi davvero esistenti nel gioco)
   {const fam=safe(()=>catalogueFamilies,[]),pages=['Registro navale. Modelli in produzione, cinque per categoria, dal più piccolo al più potente.'];
    for(const f of fam)pages.push(f[0]+' (stile '+f[1]+')\n\n'+(f[4]||[]).map((n,i)=>(i+1)+'. '+n).join('\n'));
-   const mine=safe(()=>state.ships,[]);if(mine.length)pages.push('La tua flotta oggi:\n\n'+mine.map(s=>'• '+s.name+' — '+(s.type!=null&&safe(()=>shipTypes[s.type].name,'')||'scafo')+(s.crew?' · '+s.crew.members.length+' persone':'')).join('\n'));
+   const mine=safe(()=>state.ships,[]);if(mine.length)pages.push({h:120,fig:(c,W,H)=>{const m=mine.slice(0,3);m.forEach((sh,i)=>{try{paintModularShip(c,sh,W/2+(i-(m.length-1)/2)*W/3.2,H/2,-Math.PI/2,1.6,state.ships.indexOf(sh),0)}catch(e){}})},x:'La tua flotta oggi:\n\n'+mine.map(s=>'• '+s.name+' — '+(s.type!=null&&safe(()=>shipTypes[s.type].name,'')||'scafo')+(s.crew?' · '+s.crew.members.length+' persone':'')).join('\n')});
    add('Registro navale','Cantieri della Repubblica',[60,90,110],pages)}
   // 7 · manufatti
   {const R=safe(()=>relicTech,{}),pages=['Catalogo dei manufatti recuperati dai relitti e dalle rovine. Ognuno funziona davvero: lo sanno i ricettatori.'];
@@ -1413,7 +1442,7 @@
    add('Manufatti e reliquie','Gilda dei Recuperatori',[180,150,70],pages)}
   // 8 · misteri
   add('Misteri del braccio','Collettivo degli Insonni',[50,20,60],[
-   'I. La Piega. Una creatura che dice di averti aspettato. Gli insonni giurano che conta quante volte qualcuno ricarica il mondo.',
+   {h:130,fig:(c,W,H)=>{try{c.fillStyle='#05030c';c.fillRect(0,0,W,H);paintYlem(c,W/2,H/2,H*.38,performance.now())}catch(e){}},x:'I. La Piega. Una creatura che dice di averti aspettato. Gli insonni giurano che conta quante volte qualcuno ricarica il mondo.'},
    'II. I Camminatori del Vuoto. Viaggiano da un sistema all’altro lasciando eco. Raccolte sette eco, il canto diventa intero. Ne hai sentite '+safe(()=>state.walker.echoes||0,0)+'.',
    'III. Le sagome nere. Una nave che passa davanti al disco di una stella diventa nera come l’inchiostro. Non è un guasto: è la luce.',
    'IV. Le nubi eterne. Dopo ogni battaglia resta una nube di rottami che gira intorno alla stella per sempre. Contale, e saprai quanto si è combattuto in un sistema.',
@@ -1428,13 +1457,13 @@
   if(safe(()=>localStorage.getItem('pu_story1_done')==='1',false)){const E=window.__piegaExplain||{},pages=['La Piega di Solaria. Il diario di un pilota che cercava suo padre e trovò il tempo.'];for(const k in E)pages.push(k+'\n\n'+E[k]);add('La Piega di Solaria','Dal diario di bordo',[200,170,110],pages)}
   if(safe(()=>localStorage.getItem('pu_story2_done')==='1',false)&&typeof forestChapters!=='undefined'){const pages=['La Foresta Nera. Cronaca della pioggia d’argento e di ciò che venne dopo.'];for(const ch of forestChapters){const l=ch.intro&&ch.intro[0];pages.push((ch.act?ch.act+'\n':'')+ch.title+(l?'\n\n'+l.text:''))}add('La Foresta Nera','Cronache di Solaria',[30,60,40],pages)}
   // 11 · il canto dei Camminatori
-  add('Il canto intero','Trascrizione delle eco',[230,230,240],safe(()=>SONG.map((l,i)=>(i+1)+'.\n\n'+l),[]));
+  add('Il canto intero','Trascrizione delle eco',[230,230,240],[{h:150,fig:(c,W,H)=>{c.fillStyle='#070912';c.fillRect(0,0,W,H);try{window.drawWalkerFigure(c,W/2,H*.95,H*.6,performance.now()/1000,1,{cone:false})}catch(e){}},x:'Ciò che i Camminatori portano, eco dopo eco.'}].concat(safe(()=>SONG.map((l,i)=>(i+1)+'.\n\n'+l),[])));
   // 12 · questo pianeta
-  {const p=S&&S.env;add('Guida al luogo: '+(p?p.name:'?'),'Ufficio dei luoghi remoti',[70,110,90],[p?'Pianeta '+p.planet+', sistema '+p.sys+'. La fortezza sorge in un luogo chiamato «'+p.name+'».':'',
+  {const p=S&&S.env;add('Guida al luogo: '+(p?p.name:'?'),'Ufficio dei luoghi remoti',[70,110,90],[S&&S.si!=null?{h:120,fig:figPlanets(S.si,[SYS[S.si]?.planets?.[S.pi]].filter(Boolean)),x:''}:null,p?'Pianeta '+p.planet+', sistema '+p.sys+'. La fortezza sorge in un luogo chiamato «'+p.name+'».':'',
    p&&p.seaStack?'La fortezza poggia su uno scoglio in mare aperto. Le onde la cercano a ogni burrasca; non l’hanno mai presa.':p&&p.cold?'Qui fa freddo quasi sempre. Il ghiaccio canta di notte, quando si assesta.':'Il vento qui ha un nome per ogni stagione.',
    'Gli animali del luogo hanno un verso che sembra venire dal cielo. Qualcuno li chiama «gli eterei». Ascoltali dalla terrazza, al crepuscolo.']);}
   // 13 · i diari dell'equipaggio
-  for(const sh of safe(()=>state.ships,[]).slice(0,2))for(const m of (sh.crew?.members||[]).slice(0,3))add('Diario di '+m.name,m.role+' della '+sh.name,[60+RD(m.seed)*80|0,60,80],[
+  for(const sh of safe(()=>state.ships,[]).slice(0,2))for(const m of (sh.crew?.members||[]).slice(0,3))add('Diario di '+m.name,m.role+' della '+sh.name,[60+RD(m.seed)*80|0,60,80],[{h:100,fig:(c,W,H)=>{try{const pc=crewPortrait(m);c.imageSmoothingEnabled=false;IMG(pc,c,W/2-45,5,90,90)}catch(e){}},x:''},
    'Giorno '+safe(()=>state.day,0)+'. Sono '+m.role.toLowerCase()+' sulla '+sh.name+'. '+(m.battles?'Ho visto '+m.battles+' battaglie. Le ricordo tutte.':'Non ho ancora visto una battaglia. Spero di non doverla mai raccontare.'),
    'Il comandante parla poco. Ma quando la nave trema, la sua voce è la prima che sento.','Abilità registrata: '+m.skill+'. Esperienza: '+(m.xp|0)+'. I numeri non dicono che a volte, di notte, canto.']);
   // 14 · i manuali dei cabinati
@@ -1462,7 +1491,7 @@
   // il libro di ogni merce
   const GV=safe(()=>commodityValues,[]);safe(()=>goods,[]).forEach((g,i)=>{if(B.length>=50)return;add('Il libro dei '+g,'Gilda dei Mercanti',[[120,100,80],[90,140,70],[60,90,140],[200,120,40],[220,220,210],[140,160,190]][i%6],[g+'. Valore di base: '+(GV[i]||'?')+' crediti per unità.','Si compra dove si produce, si vende dove manca. Chi lo trasporta tra i sistemi giusti si arricchisce in fretta.','Proverbio di bordo: «Una stiva di '+g.toLowerCase()+' vuota pesa più di una piena.»'])});
   // guide ai sistemi che hai visitato
-  for(const id of safe(()=>state.discovered.slice(-4),[])){if(B.length>=50)break;const sy=SYS[id];if(!sy)continue;add('Guida a '+sy.name,'Cartografi di Concordia',[50,70,120],[sy.name+'. '+(sy.planets?sy.planets.length+' pianeti':'')+'.',(sy.planets||[]).slice(0,8).map(p=>'• '+p.name+(p.population?' · '+p.population+' abitanti':' · disabitato')).join('\n')||'Nessun pianeta noto.'])}
+  for(const id of safe(()=>state.discovered.slice(-4),[])){if(B.length>=50)break;const sy=SYS[id];if(!sy)continue;add('Guida a '+sy.name,'Cartografi di Concordia',[50,70,120],[{h:110,fig:figPlanets(id,(sy.planets||[]).filter(p=>!p.gone).slice(0,3)),x:''},sy.name+'. '+(sy.planets?sy.planets.length+' pianeti':'')+'.',(sy.planets||[]).slice(0,8).map(p=>'• '+p.name+(p.population?' · '+p.population+' abitanti':' · disabitato')).join('\n')||'Nessun pianeta noto.'])}
   if(state.liraStays&&B.length<50)add('Taccuino di volo','Lira Venn',[30,72,86],['Qui le notti sono lunghe. Il caffè aiuta, la coperta di più.','Ho ricominciato a contare le stelle dal vetro. Arrivo sempre a sette.','(Ultima pagina, a matita) Grazie per avermi lasciata restare.']);
   let n=1;while(B.length<50){add('Taccuino senza titolo n. '+n,'—',[120,110,100],['Pagine bianche. Qualcuno, un giorno, le riempirà.']);n++}
   return B.slice(0,50);
@@ -1482,6 +1511,7 @@
 #fzbook .pg.l{background:linear-gradient(90deg,#e8d9bb 0%,#f6ecd6 40%,#efe3c8 92%,#d8c6a2 100%)}
 #fzbook .pg.r{box-shadow:inset 14px 0 18px -10px rgba(60,40,20,.45)}
 #fzbook .pg .n{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#7a6650}
+#fzbook canvas.fig{display:block;width:100%;height:auto;margin:0 0 8px;border-radius:2px}
 #fzbook .pg .t{font:bold 15px Georgia,serif;margin-bottom:8px;color:#5a2a18}
 #fzbook .edge{position:absolute;right:-2px;top:12px;bottom:14px;width:6px;background:repeating-linear-gradient(#f3e8d0 0 2px,#d9c8a6 2px 3px);border-radius:0 3px 3px 0}
 #fzbook .turn{animation:fzturn .35s ease-in-out}@keyframes fzturn{0%{transform:rotateY(0)}50%{transform:rotateY(-18deg) scaleX(.94)}100%{transform:rotateY(0)}}
@@ -1489,7 +1519,7 @@
 #fortress.photo #fzshelf,#fortress.photo #fzbook{display:none!important}
 #fortress.reading #fzjoy,#fortress.reading #fzhint{display:none}`;document.head.appendChild(lcss);
  const shelfEl=document.createElement('div');shelfEl.id='fzshelf';root.appendChild(shelfEl);
- const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
+ const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
  let BOOKS=null,open=null;
  function openShelf(){
   BOOKS=buildBooks();shelfEl.innerHTML='<h3>📚 Libreria sotto la scala · '+BOOKS.length+' libri <button style="float:right" data-a="x">✕</button></h3>';
@@ -1498,19 +1528,24 @@
   shelfEl.querySelector('[data-a=x]').onclick=e=>{e.stopPropagation();shelfEl.classList.remove('on')};
   shelfEl.classList.add('on');
  }
- function paginate(b){const out=[{t:b.title,x:'di '+b.author}];for(const p of b.pages){let rest=String(p);while(rest.length>520){let cut=rest.lastIndexOf(' ',520);if(cut<200)cut=520;out.push({x:rest.slice(0,cut)});rest=rest.slice(cut+1)}out.push({x:rest})}return out}
+ function paginate(b){const out=[{t:b.title,x:'di '+b.author}];for(const p0 of b.pages){const isO=p0&&typeof p0==='object',fig=isO?p0.fig:null;let rest=String(isO?p0.x||'':p0),lim=fig?330:520,first=true;while(rest.length>lim){let cut=rest.lastIndexOf(' ',lim);if(cut<150)cut=lim;out.push({x:rest.slice(0,cut),fig:first?fig:null,h:p0.h});first=false;lim=520;rest=rest.slice(cut+1)}out.push({x:rest,fig:first?fig:null,h:isO?p0.h:0})}return out}
  function openBook(i){
   shelfEl.classList.remove('on');const b=BOOKS[i];open={b,pages:paginate(b),at:0};root.classList.add('reading');
-  bookEl.querySelector('.bk').style.background=rgb(dk(b.col,.55));renderBook(false);bookEl.classList.add('on');
+  bookEl.querySelector('.bk').style.background=rgb(dk(b.col,.55));setTilt(0,false);renderBook(false);bookEl.classList.add('on');
  }
  function renderBook(anim){
   const two=innerWidth>=620,P=open.pages,el=bookEl.querySelector('.pages');
-  const cell=(k,cls)=>{const p=P[k];if(!p)return '<div class="pg '+cls+'"></div>';return '<div class="pg '+cls+'">'+(p.t?'<div class="t">'+p.t+'</div>':'')+(p.x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<div class="n">'+(k+1)+' / '+P.length+'</div></div>'};
+  const cell=(k,cls)=>{const p=P[k];if(!p)return '<div class="pg '+cls+'"></div>';return '<div class="pg '+cls+'">'+(p.t?'<div class="t">'+p.t+'</div>':'')+(p.fig?'<canvas class="fig" data-k="'+k+'" width="300" height="'+(p.h||110)+'"></canvas>':'')+(p.x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<div class="n">'+(k+1)+' / '+P.length+'</div></div>'};
   el.innerHTML=two?cell(open.at,'l')+cell(open.at+1,'r'):cell(open.at,'r');
+  el.querySelectorAll('canvas.fig').forEach(cv=>{const p=P[+cv.dataset.k];try{const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);p.fig(c,cv.width,cv.height)}catch(e){}});
   if(anim){el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
  }
- bookEl.addEventListener('pointerdown',e=>e.stopPropagation());
- bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}
+ let drag=null,tilt=0;
+ const setTilt=(v,anim)=>{tilt=clamp(v,0,1);const bk=bookEl.querySelector('.bk');bk.style.transition=anim?'transform .35s ease-out':'none';bk.style.transform='translateY('+(tilt*68).toFixed(1)+'%) rotateX('+(14+tilt*52).toFixed(1)+'deg)'};
+ bookEl.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.dataset&&e.target.dataset.a)return;drag={y:e.clientY,t:tilt,moved:false,id:e.pointerId};try{bookEl.setPointerCapture(e.pointerId)}catch(_){}});
+ bookEl.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved)setTilt(drag.t+dy/(innerHeight*.45),false)});
+ bookEl.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.moved){setTilt(tilt>.45?1:0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}else if(tilt>.5){setTilt(0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}});
+ bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}if(bookEl.dataset.moved||tilt>.5)return;
   const r=bookEl.getBoundingClientRect(),step=innerWidth>=620?2:1;
   if(e.clientX>r.left+r.width/2){if(open.at+step<open.pages.length){open.at+=step;renderBook(true);try{Snd.page()}catch(_){}}}
   else if(open.at>0){open.at=Math.max(0,open.at-step);renderBook(true);try{Snd.page()}catch(_){}}});
@@ -1583,7 +1618,7 @@
  }
  function openFortress(si,pi){
   const site=siteFor(si,pi);if(!site)return;
-  S=makeScene(site);resize();
+  S=makeScene(site);S.si=si;S.pi=pi;resize();
   S.orb={yaw:-2.45,el:site.env.seaStack?.2:.15,dist:site.env.seaStack?16:14,idle:99,t:0};S.ocam={x:0,y:0,z:0,yaw:0,pitch:0};
   root.querySelector('#fztitle').innerHTML='🏔️ Fortezza della solitudine<small></small>';
   root.classList.add('on');setOutside(true);
