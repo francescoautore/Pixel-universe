@@ -1,0 +1,7 @@
+
+.command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+#panel .command-grid button{min-height:59px;text-align:left;padding:11px;overflow-wrap:anywhere;font-size:12px!important}
+#panel .command-home button{min-height:83px;border-left:4px solid #75cbbd;background:#193446}
+.command-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid #426074;padding-top:12px}
+#panel .command-footer button{min-height:44px}
+@media(max-width:360px){.command-grid{gap:6px}#panel .command-grid button{font-size:10px!important}}

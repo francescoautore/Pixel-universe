@@ -1,0 +1,61 @@
+# Pixel Universe — guida per Claude
+
+Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttura, `python3 build.py` ricompone `dist/pixel-universe.html` (identico all'originale).
+
+## Regole per risparmiare token
+- Non leggere mai interi i file grandi: usa grep per trovare la funzione, poi leggi solo quelle righe.
+- I file 12 e 14 contengono dati/suoni in base64: non leggerli, cerca solo il codice che serve.
+- Modifica solo il modulo interessato, poi esegui `python3 build.py` per verificare.
+
+## Mappa dei file
+
+- `src/01-style.css` (9 KB)
+- `src/02-style.css` (0 KB)
+- `src/03-style.css` (0 KB)
+- `src/04-style.css` (0 KB)
+- `src/05-style.css` (0 KB)
+- `src/06-style.css` (0 KB)
+- `src/07-style.css` (26 KB)
+- `src/08-style.css` (2 KB)
+- `src/09-pako-0.js` (45 KB)
+- `src/10-style.css` (5 KB)
+- `src/11-style.css` (9 KB)
+- `src/12-nelle-anteprime-protette.js` (7917 KB)
+- `src/13-globo.js` (228 KB)
+- `src/14-storia-2-la-foresta-nera.js` (2143 KB)
+- `src/15-salvataggi-robusti.js` (23 KB)
+- `src/16-portacaccia-interstellare.js` (10 KB)
+- `src/17-salto-iperspaziale-animato.js` (5 KB)
+- `src/18-stelle-vive-e-fenomeni-spettac.js` (12 KB)
+- `src/19-effetti-sonori-sintetizzati.js` (15 KB)
+- `src/20-script.js` (2 KB)
+- `src/21-esportazione-automatica-nella-.js` (5 KB)
+- `src/22-protezione-della-cassa.js` (2 KB)
+- `src/23-le-navi-puntano-sempre-la-prua.js` (1 KB)
+- `src/24-la-piega-di-solaria.js` (6 KB)
+- `src/25-repubblica-solare.js` (8 KB)
+- `src/26-mondi-d-acqua.js` (11 KB)
+- `src/27-script.js` (7 KB)
+- `src/28-style.css` (1 KB)
+- `src/29-script.js` (27 KB)
+- `src/30-script.js` (5 KB)
+- `src/31-fazione-dominante-del-sistema-.js` (6 KB)
+- `src/32-style.css` (0 KB)
+- `src/33-script.js` (21 KB)
+- `src/34-script.js` (2 KB)
+- `src/35-script.js` (18 KB)
+- `src/36-script.js` (20 KB)
+- `src/37-script.js` (7 KB)
+- `src/38-script.js` (1 KB)
+- `src/39-script.js` (16 KB)
+- `src/40-css.js` (30 KB)
+- `src/41-script.js` (48 KB)
+- `src/42-1-unit-5-soldati.js` (17 KB)
+- `src/43-script.js` (63 KB)
+- `src/44-animali-catturati-col-fucile.js` (0 KB)
+- `src/45-tutorial-guidato-interattivo.js` (10 KB)
+- `src/46-navi-in-controluce.js` (2 KB)
+- `src/47-detriti-di-battaglia.js` (15 KB)
+- `src/48-storia-2.js` (2 KB)
+- `src/49-fortezza-della-solitudine.js` (48 KB)
+- `src/50-i-camminatori.js` (11 KB)

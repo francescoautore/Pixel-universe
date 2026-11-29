@@ -1,0 +1,9 @@
+
+
+#overlay{z-index:40}#toast{z-index:60}body.surf-open #overlay{inset:0}body.surf-open #toast{top:60px}
+#overlay{padding:0 14px 14px}
+#overlayNav{position:sticky;top:0;z-index:12;display:flex;justify-content:flex-end;padding:8px 0;background:#191a30;border-bottom:1px solid #685571;margin-bottom:9px}
+.esc-map-button{background:#6a486b;border:2px solid #f1c79e;color:#fff4dd;box-shadow:2px 3px #181629;padding:7px 12px;font-weight:800;touch-action:manipulation;white-space:nowrap}
+#encControls{padding-right:0;align-items:center}
+#surfaceTop .esc-map-button{flex-shrink:0}
+

@@ -1,0 +1,7 @@
+
+#titleBg{position:fixed;inset:0;z-index:39;display:none;background:#04050d}
+body.title-bg #titleBg{display:block}
+body.title-bg #overlay{background:rgba(4,6,16,.42)!important}
+#titleBg canvas{width:100%;height:100%;display:block}
+@keyframes titleDrift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.09) translate(-1.2%,.8%)}}
+.hub-status{font-size:12px;opacity:.85;margin:4px 0 8px;min-height:16px}

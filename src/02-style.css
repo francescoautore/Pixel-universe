@@ -1,0 +1,2 @@
+
+#surfaceView{display:none;position:fixed;inset:0;z-index:30;background:#15172a;color:#ffead3;flex-direction:column;font-family:monospace}#surfaceView.active{display:flex}#surfaceTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px;background:#34304b;border-bottom:3px solid #9b829b}#surfaceTop strong{flex:1}#surfaceMap{flex:1;min-height:0;width:100%;image-rendering:pixelated;touch-action:none}#surfaceInfo{padding:7px;background:#29263f;font-size:12px;max-height:27vh;overflow-y:auto}#surfaceInfo button{margin:3px;padding:7px}

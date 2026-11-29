@@ -1,0 +1,140 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pixel Universe 5.0 — Galassie, sbarchi e la Foresta Nera</title><style>
+<!--@include src/01-style.css-->
+</style><style>
+<!--@include src/02-style.css-->
+</style><style>
+<!--@include src/03-style.css-->
+</style><style>
+<!--@include src/04-style.css-->
+</style><style id="menu-organization-v3">
+<!--@include src/05-style.css-->
+</style><style id="immersiveFullscreen">
+<!--@include src/06-style.css-->
+</style><style id="pixel-art-ui">
+<!--@include src/07-style.css-->
+</style><style>
+<!--@include src/08-style.css-->
+</style><script>
+<!--@include src/09-pako-0.js-->
+</script><style id="commandMenuClarity">
+<!--@include src/10-style.css-->
+</style><style id="globeWarfareCss">
+<!--@include src/11-style.css-->
+</style></head><body><header id="top"><div><b>✦ PIXEL UNIVERSE 5.8</b><div style="font-size:10px;color:#a7badb" id="place">Sistema iniziale</div></div><button id="fullScreenBtn" type="button" title="Attiva schermo intero" aria-label="Schermo intero">⛶</button><div id="stats"></div></header><canvas id="game"></canvas><button id="phenomenaBtn" type="button" style="position:fixed;right:8px;top:115px;z-index:3;background:#14283c;border-color:#517b94">🔭 Scoperte</button><button id="mapCenter" type="button" title="Centra la nave o il sistema attuale">Centra nave</button><div id="mapQuick"><button id="quickAuto" title="Pilota automatico" aria-label="Pilota automatico"><span id="quickCaptain" aria-hidden="true"></span></button><button id="quickDrone" title="Lancia minidroni" aria-label="Lancia minidroni"><span class="drone-symbol">✣</span></button><button id="quickMission" title="Obiettivo della missione" aria-label="Obiettivo della missione"><span class="mission-symbol">🎯</span></button><button id="quickNovel" title="Storia" aria-label="Storia"><span class="mission-symbol">📖</span></button><button id="quickMarket" title="Mercato del sistema" aria-label="Mercato del sistema"><span class="mission-symbol">💱</span></button></div><div id="gameLoading" role="status" hidden>Caricamento partita…</div><div id="hint">Scorri per spostare la mappa · Tocca per interagire • <span id="autolabel"></span><br><b id="novelHint"></b></div><div id="toast" role="status" aria-live="polite"></div><div id="encounter"><canvas id="encCanvas"></canvas><div id="encInfo"></div><div id="encControls"><button id="encAction">Interagisci</button><button id="encLeave">← Torna al sistema</button></div></div><div id="battleHud" role="region" aria-label="Comandi di battaglia" hidden></div><section id="overlay"><div id="overlayNav"><button id="menuFullScreenBtn" type="button" aria-label="Attiva schermo intero">⛶ Schermo intero</button><button id="escOverlay" class="esc-map-button" type="button">✕ ESC · MAPPA</button></div><div id="panel"></div></section><footer id="bottom"><div id="pad"><span></span><button data-dir="up">▲</button><span></span><button data-dir="left">◀</button><button id="stop">■</button><button data-dir="right">▶</button><span></span><button data-dir="down">▼</button><span></span></div><div class="action"><button id="menuBtn" title="Vista del sistema stellare e centro di comando">Sistema stellare</button><button id="nearBtn">🪐 Pianeti</button><button id="fleetBtn">🚀 Flotta</button><button id="mapBtn">🌌 Galassia</button><button id="autoBtn">✦ Pilota auto</button><button id="saveBtn">💾 Salvataggi</button></div></footer><div id="surfaceView"><div id="surfaceTop"><strong id="surfaceTitle">🪐 Superficie</strong><button id="surfaceBack">← Decolla</button><button id="surfacePause">⏸ Pausa</button></div><canvas id="surfaceMap"></canvas><div id="surfaceInfo"></div></div><script>
+<!--@include src/12-nelle-anteprime-protette.js-->
+</script><script id="globeWarfare">
+<!--@include src/13-globo.js-->
+</script><script id="forestaNera">
+<!--@include src/14-storia-2-la-foresta-nera.js-->
+</script><script id="fleetTools">
+<!--@include src/15-salvataggi-robusti.js-->
+</script><script id="carrierCfg">
+<!--@include src/16-portacaccia-interstellare.js-->
+</script><script id="warpModule">
+<!--@include src/17-salto-iperspaziale-animato.js-->
+</script><script id="skyFx">
+<!--@include src/18-stelle-vive-e-fenomeni-spettac.js-->
+</script><script id="sfxModule">
+<!--@include src/19-effetti-sonori-sintetizzati.js-->
+</script><script id="fullscreenSupport">
+<!--@include src/20-script.js-->
+</script><script>
+<!--@include src/21-esportazione-automatica-nella-.js-->
+</script>
+<script>
+<!--@include src/22-protezione-della-cassa.js-->
+</script>
+<script>
+<!--@include src/23-le-navi-puntano-sempre-la-prua.js-->
+</script>
+<script>
+<!--@include src/24-la-piega-di-solaria.js-->
+</script>
+<script id="republicVote">
+<!--@include src/25-repubblica-solare.js-->
+</script>
+<script id="exoticWorlds">
+<!--@include src/26-mondi-d-acqua.js-->
+</script>
+<script id="exploreReasons">
+<!--@include src/27-script.js-->
+</script>
+<style id="yardCss">
+<!--@include src/28-style.css-->
+</style>
+<script id="shipyardWorks">
+<!--@include src/29-script.js-->
+</script>
+<script id="warpDrive">
+<!--@include src/30-script.js-->
+</script>
+<script id="usedMarketYards">
+<!--@include src/31-fazione-dominante-del-sistema-.js-->
+</script>
+<style id="hubCss">
+<!--@include src/32-style.css-->
+</style>
+<script id="saveHubTitle">
+<!--@include src/33-script.js-->
+</script>
+<script id="civExpansion">
+<!--@include src/34-script.js-->
+</script>
+<script id="relicTech">
+<!--@include src/35-script.js-->
+</script>
+
+<script id="beltsVirusLab">
+<!--@include src/36-script.js-->
+</script>
+
+<script id="mineFlow">
+<!--@include src/37-script.js-->
+</script>
+
+<script id="tacticsWiki">
+<!--@include src/38-script.js-->
+</script>
+<script id="cockpitView">
+<!--@include src/39-script.js-->
+</script>
+
+<script id="v50">
+<!--@include src/40-css.js-->
+</script>
+
+<script id="v51walk">
+<!--@include src/41-script.js-->
+</script>
+
+<script id="v54mil">
+<!--@include src/42-1-unit-5-soldati.js-->
+</script>
+
+<script id="v55surf3d">
+<!--@include src/43-script.js-->
+</script>
+
+<script id="faunaCreatures">
+<!--@include src/44-animali-catturati-col-fucile.js-->
+</script>
+<script id="tutorialeGuidato">
+<!--@include src/45-tutorial-guidato-interattivo.js-->
+</script>
+
+<script id="v56_visual">
+<!--@include src/46-navi-in-controluce.js-->
+</script>
+<script id="v56_debris">
+<!--@include src/47-detriti-di-battaglia.js-->
+</script>
+<script id="v56_story">
+<!--@include src/48-storia-2.js-->
+</script>
+<script id="v56_fortress">
+<!--@include src/49-fortezza-della-solitudine.js-->
+</script>
+<script id="v56_walkers">
+<!--@include src/50-i-camminatori.js-->
+</script>
+</body></html>

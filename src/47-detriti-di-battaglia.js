@@ -1,0 +1,236 @@
+
+/* ═══ v5.6 · Detriti di battaglia: schegge ai colpi, carichi riconoscibili, risucchio nel portellone, nubi eterne ═══ */
+(function(){
+ const TAU=Math.PI*2;
+ const live=[];            // detriti in movimento (sessione)
+ let lastT=performance.now();
+ // forma dei carichi: indice merce → tipo di detrito
+ const GOOD_KIND=['ore','food','tech','fuel','meds','alloy'];
+ const KIND_COLOR={plate:'#7d8794',strut:'#5d6672',body:'#e9e4da',crate:'#b97a3e',ore:'#8a7258',food:'#7fbf6a',tech:'#3a4a5c',fuel:'#e08a3a',meds:'#f2f2ee',alloy:'#9fb7cf',credits:'#ffd35a',relic:'#c79bff'};
+ const rnd=(k)=>rand(k);
+ function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));return 'rgb('+r+','+g+','+b+')'}
+ /* ── disegno di un singolo pezzo (coordinate locali, già ruotate) ── */
+ function paintPiece(c,kind,s,color,seed){
+  const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x*s,y*s,w*s,h*s)};
+  switch(kind){
+   case 'plate':{c.fillStyle=shade(color||KIND_COLOR.plate,1);c.beginPath();const k=seed%5;c.moveTo(-4*s,-3*s);c.lineTo((3+k*.3)*s,-4*s);c.lineTo(4*s,(1+k*.4)*s);c.lineTo(-1*s,3.5*s);c.lineTo(-4.5*s,1*s);c.closePath();c.fill();
+    R(-3,-1,5,1,shade(color||KIND_COLOR.plate,.6));R(1,1,2,1,'#2a2f38');break}
+   case 'strut':R(-5,-.8,10,1.6,KIND_COLOR.strut);R(-5,-.8,10,.6,'#8b95a3');R(-1,-1.4,1.2,2.8,'#444b55');break;
+   case 'body':{ // superstite caduto in tuta: casco, busto, arti scomposti
+    c.fillStyle='#d8d2c6';c.beginPath();c.arc(0,-3.4*s,1.5*s,0,TAU);c.fill();
+    R(-.9,-3.9,1.8,.9,'#5a7a92');R(-1.3,-2,2.6,3.4,'#cfc8ba');R(-1.3,-.6,2.6,.6,'#9a3b32');
+    c.strokeStyle='#bdb6a8';c.lineWidth=.9*s;c.lineCap='round';c.beginPath();
+    c.moveTo(-1.2*s,-1.6*s);c.lineTo(-3*s,-.2*s);c.moveTo(1.2*s,-1.6*s);c.lineTo(2.8*s,-2.8*s);
+    c.moveTo(-.7*s,1.4*s);c.lineTo(-1.6*s,4*s);c.moveTo(.7*s,1.4*s);c.lineTo(2*s,3.4*s);c.stroke();break}
+   case 'crate':R(-3,-3,6,6,KIND_COLOR.crate);R(-3,-.4,6,.8,'#6b4422');R(-.4,-3,.8,6,'#6b4422');R(-3,-3,6,.8,'#d9a067');break;
+   case 'ore':{c.fillStyle=KIND_COLOR.ore;c.beginPath();c.moveTo(-3*s,-2*s);c.lineTo(0,-3.4*s);c.lineTo(3.2*s,-1*s);c.lineTo(2.4*s,2.6*s);c.lineTo(-1.4*s,3*s);c.lineTo(-3.4*s,.6*s);c.closePath();c.fill();
+    R(-1.6,-1.6,1.2,1.2,'#c9b48c');R(1,.4,1,1,'#e8d9a8');R(-.6,1.2,1,.8,'#5b4a3a');break}
+   case 'food':R(-1.8,-3.2,3.6,6.4,KIND_COLOR.food);R(-1.8,-3.2,3.6,1,'#c8d6c2');R(-1.8,2.2,3.6,1,'#c8d6c2');R(-1.8,-.6,3.6,1.4,'#f1e59a');break;
+   case 'tech':R(-3,-3,6,6,KIND_COLOR.tech);for(let i=-2;i<=2;i+=2){R(i-.3,-4,.6,1,'#e2c35a');R(i-.3,3,.6,1,'#e2c35a');R(-4,i-.3,1,.6,'#e2c35a');R(3,i-.3,1,.6,'#e2c35a')}R(-1.2,-1.2,2.4,2.4,'#6fe7ff');break;
+   case 'fuel':R(-1.9,-3.6,3.8,7.2,KIND_COLOR.fuel);R(-1,-4.4,2,.9,'#5b5b5b');R(-1.9,-.4,3.8,.7,'#2b2b2b');R(-1.9,.6,3.8,.7,'#f3d35b');R(-1.2,-3.2,.7,6,'#ffb877');break;
+   case 'meds':R(-3,-2.4,6,4.8,KIND_COLOR.meds);R(-.6,-1.8,1.2,3.6,'#d8343a');R(-1.8,-.6,3.6,1.2,'#d8343a');R(-3,1.8,6,.6,'#bdbdb8');break;
+   case 'alloy':{c.fillStyle=KIND_COLOR.alloy;c.beginPath();c.moveTo(-3.6*s,1.6*s);c.lineTo(-2.4*s,-1.6*s);c.lineTo(2.4*s,-1.6*s);c.lineTo(3.6*s,1.6*s);c.closePath();c.fill();R(-2.2,-1.6,4.4,.7,'#e4f0ff');break}
+   case 'credits':{c.fillStyle=KIND_COLOR.credits;c.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;c.lineTo(Math.cos(a)*2.4*s,Math.sin(a)*2.4*s)}c.closePath();c.fill();R(-.5,-1.2,1,2.4,'#9a7414');break}
+   case 'relic':{c.fillStyle=KIND_COLOR.relic;c.beginPath();c.moveTo(0,-4*s);c.lineTo(1.6*s,0);c.lineTo(0,4*s);c.lineTo(-1.6*s,0);c.closePath();c.fill();R(-.4,-2,.8,4,'#f4e9ff');break}
+   default:R(-1,-1,2,2,'#aab4c0');
+  }
+ }
+ function glint(c,x,y,sz){c.fillStyle='rgba(255,255,240,.95)';c.fillRect(x-sz*1.6,y-sz*.25,sz*3.2,sz*.5);c.fillRect(x-sz*.25,y-sz*1.6,sz*.5,sz*3.2)}
+ window.paintDebrisPiece=paintPiece;
+ /* ── fasce e nubi: arco tangenziale alla stella ── */
+ const bandCache=new Map();
+ function bandPieces(o){
+  let list=bandCache.get(o.key);if(list&&list.n===o.n)return list;
+  list=[];list.n=o.n;
+  for(let k=0;k<o.n;k++){
+   const q=o.seed*13+k*7;
+   const g=(rnd(q)+rnd(q+1)+rnd(q+2))/3-.5;               // densità maggiore al centro
+   const v=((rnd(q+3)+rnd(q+4))/2-.5)*o.T;
+   const big=k<o.corpses||rnd(q+5)<(o.junk?.16:.3);
+   let kind='dust';
+   if(big){const r=rnd(q+6);kind=k<o.corpses?'body':r<.45?'plate':r<.7?'strut':r<.82?'crate':r<.9?'ore':'alloy'}
+   list.push({u:g*o.L,v,kind,big,s:big?(.7+rnd(q+8)*.6):1+rnd(q+9)*1.8,rot:rnd(q+10)*TAU,vr:(rnd(q+11)-.5)*1.4,ph:rnd(q+12)*TAU,drift:(rnd(q+13)-.5)*6,warm:k%7===0});
+  }
+  bandCache.set(o.key,list);return list;
+ }
+ function paintDebrisBand(c,o,t,z){
+  const list=bandPieces(o),R0=Math.max(1,o.R0);
+  // alone tenue (−79%) allungato lungo l'orbita
+  c.save();
+  if(o.halo>0){
+   const steps=6;
+   for(let i=0;i<steps;i++){
+    const u=(i/(steps-1)-.5)*o.L*.8,a=o.A0+u/R0,x=Math.cos(a)*R0,y=Math.sin(a)*R0,rr=o.T*1.25;
+    const g=c.createRadialGradient(x,y,0,x,y,rr);
+    const col=o.color||'#9fb4c8',n=parseInt(col.slice(1),16),rgb=(n>>16)+','+((n>>8)&255)+','+(n&255);
+    g.addColorStop(0,'rgba('+rgb+','+o.halo.toFixed(3)+')');g.addColorStop(1,'rgba('+rgb+',0)');
+    c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,TAU);c.fill();
+   }
+  }
+  const minS=1.3/z;
+  for(const p of list){
+   const u=p.u+Math.sin(t*.05+p.ph)*p.drift,a=o.A0+u/R0,rr=R0+p.v,x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+   const rot=p.rot+t*p.vr;
+   if(p.big){
+    const sc=Math.max(p.s,minS*.5);
+    c.save();c.translate(x,y);c.rotate(rot);paintPiece(c,p.kind,sc,null,p.ph*1000|0);c.restore();
+    // lampeggio: una faccia che ruotando prende la luce della stella
+    const f=Math.sin(rot*2+p.ph);if(f>.985)glint(c,x,y,Math.max(.6,minS*.9));
+   }else{
+    const sz=Math.max(p.s*.9,minS),tw=.35+.35*Math.sin(t*1.3+p.ph);
+    c.fillStyle=p.warm?'rgba(255,214,150,'+(tw+.15).toFixed(2)+')':'rgba(190,205,225,'+tw.toFixed(2)+')';
+    c.save();c.translate(x,y);c.rotate(rot);c.fillRect(-sz,-sz*.35,sz*2,sz*.7);c.restore();
+    if(Math.sin(rot*3+p.ph)>.993)glint(c,x,y,Math.max(.5,minS*.8));
+   }
+  }
+  c.restore();
+ }
+ window.paintDebrisBand=paintDebrisBand;
+ /* ── nubi permanenti lasciate dalle battaglie ── */
+ const clouds=()=>state.debrisClouds??={};
+ function addCloud(sys,x,y,wrecks,color){
+  const list=clouds()[sys]??=[];
+  const near=list.find(c=>Math.hypot(c.x-x,c.y-y)<600);
+  if(near){near.n=Math.min(260,near.n+30+wrecks*14);near.c=Math.min(18,(near.c||0)+wrecks*2);bandCache.delete('dc'+sys+':'+near.seed);return near}
+  const c={x:Math.round(x),y:Math.round(y),seed:(Math.random()*1e6)|0,n:60+wrecks*22,c:Math.min(14,2+wrecks*2),day:state.day,col:color||'#9fb4c8'};
+  list.push(c);while(list.length>14)list.shift();return c;
+ }
+ function cloudOpts(sys,c){const R0=Math.max(300,Math.hypot(c.x,c.y));return {key:'dc'+sys+':'+c.seed,seed:c.seed,R0,A0:Math.atan2(c.y,c.x),L:Math.min(1400,320+c.n*3.2),T:60+Math.min(90,c.n*.25),n:c.n,color:c.col,halo:.17*.21,corpses:c.c,junk:true}}
+ /* ── detriti vivi ── */
+ const sysBattle=b=>b&&b.view==='system'&&b.anchor;
+ const toWorld=(b,u)=>({x:b.anchor.x-combatWidth/2+u.x,y:b.anchor.y-combatHeight/2+u.y});
+ function spawn(b,at,kind,n,o={}){
+  if(live.length>520)live.splice(0,live.length-520);
+  for(let i=0;i<n;i++){
+   const a=Math.random()*TAU,sp=(o.speed||40)*(.4+Math.random());
+   live.push({sys:b?b.system:state.system,x:at.x+(Math.random()-.5)*8,y:at.y+(Math.random()-.5)*8,vx:Math.cos(a)*sp+(o.vx||0),vy:Math.sin(a)*sp+(o.vy||0),
+    rot:Math.random()*TAU,vr:(Math.random()-.5)*5,kind:typeof kind==='function'?kind():kind,color:o.color,tag:o.tag||null,
+    cx:o.cx??at.x,cy:o.cy??at.y,zone:o.zone||300,s:(o.s||(.8+Math.random()*.5))*(o.tag?.3:1),ph:Math.random()*TAU,born:performance.now(),pull:0});
+  }
+ }
+ const junkKind=()=>{const r=Math.random();return r<.55?'plate':r<.85?'strut':'crate'};
+ // colpi: schegge dallo scafo; distruzione: esplosione di rottami ed equipaggio
+ const _dmg=damageCombatShip;
+ damageCombatShip=function(b,ship,shot){
+  const before=ship.hull;
+  const r=_dmg.apply(this,arguments);
+  try{
+   if(sysBattle(b)&&!ship.drone&&state.mode==='system'&&b.system===state.system){
+    const at=toWorld(b,ship),centre=b.anchor,col=ship.hostile?(b.color||'#9a8a8a'):'#7fa6c8';
+    if(ship.hull<before)spawn(b,at,junkKind,1+(Math.random()<.5?1:0),{color:col,cx:centre.x,cy:centre.y,speed:30,vx:Math.cos(shot.angle||0)*20,vy:Math.sin(shot.angle||0)*20,zone:260});
+    if(before>0&&ship.hull<=0){
+     spawn(b,at,junkKind,10+((Math.random()*6)|0),{color:col,cx:centre.x,cy:centre.y,speed:70,zone:280});
+     spawn(b,at,'body',1+((Math.random()*3)|0),{cx:centre.x,cy:centre.y,speed:45,zone:280,s:.8});
+     if(ship.hostile){b.debrisAt??=[];b.debrisAt.push(at)}
+    }
+   }
+  }catch(e){}
+  return r;
+ };
+ // fine battaglia: i carichi delle stive nemiche si spargono con la loro forma, poi la nube resta per sempre
+ const _finish=finishBattle;
+ finishBattle=function(outcome){
+  const b=battle,sys=b?.system;
+  const before=(state.wreckFields?.[sys]?.cargo||[]).slice(),scrap0=state.wreckFields?.[sys]?.scrap||0,cr0=state.wreckFields?.[sys]?.credits||0;
+  const r=_finish.apply(this,arguments);
+  try{
+   if(b&&sysBattle(b)){
+    const f=state.wreckFields?.[sys],centre=b.anchor,pts=b.debrisAt?.length?b.debrisAt:[centre];
+    const pick=()=>pts[(Math.random()*pts.length)|0];
+    if(f&&outcome==='victory'){
+     f.cargo.forEach((q,g)=>{const add=q-(before[g]||0);if(add>0)spawn(b,pick(),GOOD_KIND[g]||'crate',Math.min(8,Math.ceil(add/2)),{tag:'cargo',cx:centre.x,cy:centre.y,speed:35,zone:240,s:1})});
+     if(f.scrap>scrap0)spawn(b,pick(),'ore',Math.min(7,Math.ceil((f.scrap-scrap0)/4)),{tag:'scrap',cx:centre.x,cy:centre.y,speed:30,zone:240});
+     if(f.credits>cr0)spawn(b,pick(),'credits',Math.min(6,Math.ceil((f.credits-cr0)/20)),{tag:'scrap',cx:centre.x,cy:centre.y,speed:30,zone:240});
+     if(b.wreckCount)spawn(b,pick(),'relic',Math.min(3,b.wreckCount),{tag:'relic',cx:centre.x,cy:centre.y,speed:25,zone:220,s:.9});
+    }
+    const lost=(b.enemies||[]).filter(u=>u.hull<=0).length+(b.allies||[]).filter(u=>u.hull<=0&&!u.drone).length;
+    if(lost>0){addCloud(sys,centre.x,centre.y,lost,b.color);save(0,false)}
+   }
+  }catch(e){console.error(e)}
+  return r;
+ };
+ /* ── raccolta: risucchio verso il portellone della nave ammiraglia ── */
+ let tractor=null; // {until, tags:Set, sys}
+ function hatch(){const a=state.heading||0,k=systemShipScale||1;return {x:state.x-Math.sin(a)*9*k,y:state.y+Math.cos(a)*9*k,a}}
+ function startTractor(tags,sys=state.system){
+  if(state.mode!=='system'||sys!==state.system)return;
+  let have=live.filter(p=>p.sys===sys&&tags.has(p.tag));
+  if(!have.length){ // relitti lontani o dopo un caricamento: estrai i pezzi dalla nube più vicina
+   const list=clouds()[sys]||[];const c=list.slice().sort((a,b)=>Math.hypot(a.x-state.x,a.y-state.y)-Math.hypot(b.x-state.x,b.y-state.y))[0];
+   const at=c?{x:c.x,y:c.y}:{x:state.x+Math.cos(state.playtime)*220,y:state.y+Math.sin(state.playtime)*220};
+   const kinds=tags.has('cargo')?['crate','tech','food','fuel','meds','alloy']:tags.has('relic')?['relic']:['ore','credits','plate'];
+   for(let i=0;i<9;i++)spawn(null,at,kinds[i%kinds.length],1,{tag:[...tags][0],cx:at.x,cy:at.y,speed:25,zone:200});
+   have=live.filter(p=>p.sys===sys&&tags.has(p.tag));
+  }
+  have.forEach((p,i)=>{p.pull=performance.now()+i*90});
+  tractor={until:performance.now()+5200,tags,sys};
+  if(typeof playSfx==='function')try{playSfx('chime')}catch(e){}
+ }
+ window.debrisTractor=tags=>startTractor(new Set(tags));
+ const _recover=recoverWrecks;
+ recoverWrecks=function(action){
+  const sys=state.system;const f=state.wreckFields?.[sys];
+  const had=f?{c:f.cargo.reduce((a,b)=>a+b,0),s:f.scrap,cr:f.credits}:null;
+  const r=_recover.apply(this,arguments);
+  try{const g=state.wreckFields?.[sys];const took=!had?false:!g?true:(action==='cargo'?g.cargo.reduce((a,b)=>a+b,0)<had.c:(g.scrap<had.s||g.credits<had.cr));
+   if(took)startTractor(new Set(action==='cargo'?['cargo']:['scrap']),sys)}catch(e){}
+  return r;
+ };
+ if(typeof window.relicSearch==='function'){const _rs=window.relicSearch;window.relicSearch=function(src){const r=_rs.apply(this,arguments);try{if(src==='wreck')startTractor(new Set(['relic']))}catch(e){}return r}}
+ /* ── fisica e disegno ── */
+ function step(dt){
+  const nowP=performance.now(),h=hatch();
+  for(let i=live.length-1;i>=0;i--){
+   const p=live[i];
+   if(p.pull&&nowP>=p.pull&&p.sys===state.system&&tractor){
+    const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1,acc=380+Math.min(2600,(nowP-p.pull)*1.3);
+    p.vx=(p.vx+dx/d*acc*dt)*.9;p.vy=(p.vy+dy/d*acc*dt)*.9;p.vr*=1.02;
+    if(d<10){live.splice(i,1);continue}
+   }else{
+    // zona contenuta: attrito e richiamo dolce verso il centro dello scontro
+    const dx=p.x-p.cx,dy=p.y-p.cy,d=Math.hypot(dx,dy);
+    const drag=Math.pow(.55,dt);p.vx*=drag;p.vy*=drag;
+    if(d>p.zone){p.vx-=dx/d*(d-p.zone)*.8*dt;p.vy-=dy/d*(d-p.zone)*.8*dt}
+    // deriva lungo l'orbita (le nubi si allungano tangenzialmente alla stella)
+    const R=Math.hypot(p.x,p.y)||1;p.vx+=(-p.y/R)*4*dt;p.vy+=(p.x/R)*4*dt;
+   }
+   p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+  }
+  if(tractor&&nowP>tractor.until&&!live.some(p=>p.pull&&p.sys===state.system))tractor=null;
+ }
+ function drawTractor(c,z){
+  if(!tractor||tractor.sys!==state.system)return;
+  const h=hatch(),nowP=performance.now(),pulled=live.filter(p=>p.pull&&nowP>=p.pull&&p.sys===state.system);
+  c.save();c.globalCompositeOperation='lighter';
+  // cono del raggio traente che si apre dal portellone
+  for(const p of pulled){
+   const g=c.createLinearGradient(h.x,h.y,p.x,p.y);g.addColorStop(0,'rgba(140,255,235,.26)');g.addColorStop(1,'rgba(140,255,235,0)');
+   const a=Math.atan2(p.y-h.y,p.x-h.x),w=Math.max(2,Math.hypot(p.x-h.x,p.y-h.y)*.05);
+   c.fillStyle=g;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(p.x+Math.cos(a+1.57)*w,p.y+Math.sin(a+1.57)*w);c.lineTo(p.x+Math.cos(a-1.57)*w,p.y+Math.sin(a-1.57)*w);c.closePath();c.fill();
+  }
+  // portellone aperto e anelli di risucchio
+  const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.7*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
+  c.restore();
+  c.save();c.translate(h.x,h.y);c.rotate(h.a);c.fillStyle='#0d1a20';c.fillRect(-4,-2,8,4);c.fillStyle='rgba(160,255,240,.9)';c.fillRect(-3.4,-1.2,6.8,2.4);c.restore();
+ }
+ function drawLayer(){
+  if(state.mode!=='system')return;
+  const now=performance.now(),dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(!reducedBattleMotion.matches)step(dt);
+  const z=state.zoom,t=state.playtime/1000,cam=systemCameraCenter();
+  for(const c of clouds()[state.system]||[]){
+   if(Math.abs(c.x-cam.x)>W/2/z+1500||Math.abs(c.y-cam.y)>H/2/z+1500)continue;
+   paintDebrisBand(ctx,cloudOpts(state.system,c),t,z);
+  }
+  for(const p of live){
+   if(p.sys!==state.system)continue;
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z),p.color,(p.ph*1000)|0);ctx.restore();
+   if(Math.sin(p.rot*2+p.ph)>.97)glint(ctx,p.x,p.y,Math.max(.7,1/z)*(p.tag?.4:1));
+  }
+  drawTractor(ctx,z);
+ }
+ const _dsb=drawSystemBattle;
+ drawSystemBattle=function(){const r=_dsb.apply(this,arguments);try{drawLayer()}catch(e){console.error(e)}return r};
+ window.__debris={live,clouds,addCloud,startTractor};
+})();
+

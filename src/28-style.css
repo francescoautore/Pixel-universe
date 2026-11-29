@@ -1,0 +1,16 @@
+
+#yardOverlay{position:fixed;inset:0;z-index:45;background:#0b1220;color:#e6efff;display:flex;flex-direction:column;font:13px system-ui,Arial}
+#yardOverlay header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#18233a;border-bottom:1px solid #35507a}
+#yardOverlay header b{flex:1;font-size:14px}
+#yardOverlay canvas{width:100%;image-rendering:pixelated;background:#0b1220;display:block}
+#yardTabs{display:flex;gap:4px;padding:4px 6px;background:#101a2c}
+#yardTabs button{flex:1;padding:6px 2px;font-size:12px}
+#yardTabs button.on{background:#2d5f8f;border-color:#7fc4ff}
+#yardBody{flex:1;overflow:auto;padding:8px 10px 24px}
+#yardBody .row{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+#yardBody .row>span{flex:1;min-width:120px}
+#yardBody small{opacity:.72;display:block}
+#yardBody .card{border:1px solid #35507a;background:#101a2ccc;padding:6px 8px;margin:6px 0}
+#yardBody input[type=text]{background:#0b1220;color:#e6efff;border:1px solid #35507a;padding:4px;width:100%}
+#yardBody .sw{display:inline-block;width:26px;height:26px;border:2px solid #345;margin:2px;vertical-align:middle}
+#yardBody .sw.on{border-color:#fff}

@@ -1,0 +1,106 @@
+#globeWrap{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;background:#0b0f1a}
+#globeWrap #surfaceMap{position:absolute;inset:0;width:100%;height:100%;flex:none;image-rendering:pixelated;touch-action:none;cursor:grab}
+#globeTools{position:absolute;right:calc(6px + var(--safe-right,0px));top:8px;display:flex;flex-direction:column;gap:5px;z-index:2}
+#globeTools button{width:36px;height:36px;min-height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px!important;background:#11202bdd;border:2px solid #527c91;color:#e5ffed;border-radius:8px}
+#globeTools button::before{display:none!important}
+#globeTools button:active{transform:scale(.92);background:#315d71}
+#globeTools button[aria-pressed="true"]{border-color:#ffc896;background:#364050}
+body.gw-street #globeTools button:not([data-gt="street"]):not([data-gt="panel"]){opacity:.45}
+body.gw-panel-min #surfaceInfo{max-height:74px!important;overflow:hidden}
+#surfaceInfo .gw-box{display:flex;flex-direction:column;gap:5px;margin-bottom:6px;border-bottom:1px solid #2f4c5e;padding-bottom:6px}
+#surfaceInfo .gw-landing,#surfaceInfo .gw-city,#surfaceInfo .gw-tool{background:#0c1824;border:1px solid #33576a;padding:5px 7px;line-height:1.45}
+#surfaceInfo .gw-tool{border-color:#c48a5a;color:#ffd9b0}
+#surfaceInfo .gw-warn{color:#ffd28f}
+#surfaceInfo .gw-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+#surfaceInfo .gw-row button{margin:0;min-height:32px;padding:4px 7px;font-size:11px}
+#surfaceInfo .gw-row select{background:#13273a;color:#e3f1fb;border:1px solid #527c91;min-height:30px;max-width:58%;font:inherit;font-size:11px}
+#surfaceInfo .gw-mods{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:3px;font-size:11px}
+#surfaceInfo .gw-mod{white-space:nowrap}
+#surfaceInfo .gw-hint{font-size:10px;color:#9fb8c6}
+#surfaceInfo .gw-bio{background:#1a0f22;border:1px solid #6a3f7a;padding:4px 7px}
+#surfaceInfo .gw-bio summary{cursor:pointer;color:#ffb0d8;font-size:11px;line-height:1.5}
+#surfaceInfo .gw-bio small{display:block;color:#c7b3d6;margin-top:3px}
+#panel .gw-form{display:grid;gap:6px;margin:6px 0}
+#panel .gw-form label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#panel .gw-form input[type=range]{flex:1;min-width:120px}
+#panel .gw-form input:not([type]),#panel .gw-form select{background:#13273a;color:#e3f1fb;border:1px solid #527c91;padding:4px;font:inherit}
+#panel #gwPreview{width:150px;height:74px;image-rendering:pixelated;border:1px solid #33576a}
+#panel .gw-artillery{margin-top:10px;border-top:1px solid #33576a;padding-top:4px}
+/* Battaglie navali: comandi sovrapposti alla mappa, nessuna finestra */
+#battleHud{background:linear-gradient(#08131f00,#08131fd0 22px)!important;border-top:0!important;padding-top:20px!important;max-height:38dvh!important;pointer-events:none}
+#battleHud>*{pointer-events:auto}
+#battleHud .bh-title{background:#08131fcc;padding:3px 6px;border-radius:6px;align-items:center}
+#battleHud .bh-fold{min-height:26px!important;padding:2px 8px!important;margin-left:auto;flex:none}
+#battleHud .combat-stat{display:inline-grid!important;width:calc(50% - 4px);grid-template-columns:38px minmax(0,1fr) 58px!important}
+#battleHud .bh-actions,#battleHud .bh-targets{display:flex!important;overflow-x:auto;gap:4px;scrollbar-width:none;padding-bottom:2px}
+#battleHud .bh-actions button,#battleHud .bh-targets button{flex:0 0 auto;min-width:70px;background:#1d374ad8}
+#battleHud.bh-min .bh-actions,#battleHud.bh-min .bh-targets,#battleHud.bh-min details,#battleHud.bh-min .muted,#battleHud.bh-min .combat-intent{display:none!important}
+#battleHud .bh-board canvas{width:100%;height:auto;max-height:120px;image-rendering:pixelated}
+#battleHud .bh-board .chips{display:flex;overflow-x:auto;gap:4px}
+#battleHud .bh-board p{margin:3px 0}
+#battleHud #combat-roster{display:block}
+#surfaceInfo{max-height:34dvh!important}
+body.gw-panel-min #surfaceInfo{max-height:66px!important}
+#surfaceInfo .gw-mod{background:#13273a;border:1px solid #2f4c5e;padding:1px 5px;border-radius:4px}
+@media (orientation:landscape) and (min-aspect-ratio:4/3){
+ #surfaceView.active{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(260px,36vw);grid-template-rows:auto minmax(0,1fr)}
+ #surfaceTop{grid-column:1 / -1}
+ #globeWrap{grid-column:1;grid-row:2;min-height:0;height:100%}
+ #surfaceInfo{grid-column:2;grid-row:2;max-height:none!important;height:auto;min-height:0;overflow-y:auto;border-top:0!important;border-left:2px solid #4d737c}
+ body.gw-panel-min #surfaceView.active{grid-template-columns:minmax(0,1fr) 0}
+ body.gw-panel-min #surfaceInfo{max-height:none!important;padding:0!important;overflow:hidden;border:0!important}
+}
+#surfaceInfo .front-sectors{display:none!important}
+#darkHud{position:fixed;left:calc(8px + var(--safe-left,0px));top:calc(96px + var(--safe-top,0px));z-index:4;background:#120d22e6;border:2px solid #5e4f8f;color:#e6dcff;font-size:11px!important;padding:4px 8px;min-height:30px;border-radius:8px}
+#darkHud::before{display:none!important}
+#darkHud.alarm{border-color:#ff7a7a;animation:dhPulse 1.4s infinite}
+#darkHud .warn{color:#ffb0a0}
+@keyframes dhPulse{50%{box-shadow:0 0 12px #ff5a5a}}
+body:has(#overlay.show) #darkHud,body:has(#surfaceView.active) #darkHud{display:none}
+#mapQuick #quickWalker .mission-symbol{color:#ffe9a8;text-shadow:0 0 6px #ffd27a}
+#panel .gw-progress{height:10px;background:#1a2433;border:1px solid #3d5870;margin:6px 0}
+#panel .gw-progress span{display:block;height:100%;background:linear-gradient(90deg,#6fd6ff,#b98cff)}
+#panel .gw-progress.danger span{background:linear-gradient(90deg,#7a6aff,#ff6a6a)}
+#panel .dark-race small{line-height:1.45}
+#mapQuick button[hidden]{display:none!important}
+#codexChirp{position:fixed;left:calc(8px + var(--safe-left,0px));bottom:calc(var(--game-bottom,126px) + var(--safe-bottom,0px) + 14px);z-index:4;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#0d1a26e0;border:2px solid #4f8197;font-size:16px!important;display:flex;align-items:center;justify-content:center}
+#codexChirp[hidden]{display:none!important}
+#codexChirp::before{display:none!important}
+#codexChirp b{position:absolute;right:-4px;top:-4px;background:#ffcf6a;color:#1a1408;font-size:9px;border-radius:8px;padding:0 4px;min-width:12px}
+#codexChirp b:empty{display:none}
+#codexChirp.ping{animation:chirpPing 1.2s 3}
+@keyframes chirpPing{30%{transform:scale(1.25);box-shadow:0 0 10px #9cf5e7}}
+body:has(#overlay.show) #codexChirp,body:has(#surfaceView.active) #codexChirp{display:none!important}
+#panel .codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-top:8px}
+#panel .codex-grid button{padding:4px;min-height:96px;display:block;width:100%}
+#panel .codex-grid button::before{display:none!important}
+#panel .ct{display:flex;flex-direction:column;align-items:center;gap:3px}
+#panel .ct img{width:44px;height:auto;image-rendering:pixelated}
+#panel .ct-sil{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#5d7a8c;border:1px dashed #3d5870}
+#panel .ct-name{font-size:9px;line-height:1.2;text-align:center}
+#panel .ct-dots{font-size:9px;color:#9cf5e7;letter-spacing:1px}
+#panel .ct.empty{opacity:.55}
+#panel .ct.full .ct-name{color:#ffe0ad}
+#panel .codex-part{border:1px solid #33576a;padding:5px 8px;margin:6px 0;background:#0c1824}
+#panel .codex-part.missing{opacity:.6;border-style:dashed}
+#panel .codex-part small{color:#9fb8c6}
+#cloneBtn{position:fixed;z-index:6;transform:translateX(-50%);min-height:44px;padding:8px 22px;font-size:16px!important;background:#2a1a3a;border:2px solid #ffe9b0;color:#ffe9b0;border-radius:10px;box-shadow:0 0 18px #ffd27a88;animation:clonePulse 1.6s infinite}
+#cloneBtn[hidden]{display:none!important}
+#cloneBtn::before{display:none!important}
+@keyframes clonePulse{50%{box-shadow:0 0 30px #ffd27acc}}
+body:has(#overlay.show) #cloneBtn{display:none!important}
+
+#ejectBtn{position:fixed;z-index:7;right:10px;top:205px;min-height:44px;padding:8px 14px;font-size:15px!important;background:#3a1418;border:2px solid #ff8a6a;color:#ffd9c8;border-radius:10px}
+#ejectBtn.urgent{animation:ejectBlink .5s infinite alternate}
+@keyframes ejectBlink{from{box-shadow:0 0 4px #ff3030}to{box-shadow:0 0 22px #ff3030;background:#6a1418}}
+#ejectBtn[hidden],#rescueBtn[hidden],#adriftVeil[hidden]{display:none!important}
+#ejectBtn::before,#rescueBtn::before{display:none!important}
+body.adrift>*:not(#game):not(#adriftVeil):not(#rescueBtn):not(#heroQuip){visibility:hidden!important;pointer-events:none!important}
+#adriftVeil{position:fixed;inset:0;z-index:40;background:transparent}
+#rescueBtn{position:fixed;z-index:41;left:50%;bottom:16%;transform:translateX(-50%);min-height:52px;padding:10px 26px;font-size:18px!important;background:#10263a;border:2px solid #7fe0ff;color:#d8f6ff;border-radius:12px;box-shadow:0 0 18px #4fc8ff88;animation:clonePulse 1.6s infinite;visibility:visible!important}
+#heroQuip{position:fixed;z-index:42;left:50%;top:118px;transform:translateX(-50%);max-width:88%;width:max-content;background:#0e1c2ae8;border:1px solid #63e0b4;border-radius:12px 12px 12px 3px;color:#e6fff6;padding:8px 12px;font-size:13px;line-height:1.4;pointer-events:none;box-shadow:0 4px 14px #0008}
+#heroQuip b{color:#63e0b4;margin-right:4px}
+#heroQuip.show{animation:quipIn .35s ease-out}
+#heroQuip[hidden]{display:none!important}
+@keyframes quipIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+body.adrift #heroQuip{visibility:visible!important}

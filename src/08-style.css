@@ -1,0 +1,26 @@
+
+#bottom #menuBtn{white-space:normal;line-height:1.1;min-width:0}
+#panel button,.biohazard button{transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
+#panel img:not(.fleet-portrait),#panel canvas{animation:texture-in .32s ease-out both}
+#panel .flag-preview{display:block;max-width:128px;height:auto;image-rendering:pixelated;animation:flag-breathe 3.2s ease-in-out infinite}
+.voice-avatar[data-creature]{animation:alien-idle 3.8s ease-in-out var(--idle-delay) infinite}
+.voice-avatar[data-creature="plasma"]{animation:plasma-idle 2.3s ease-in-out var(--idle-delay) infinite}
+.voice-avatar[data-mouth]:not([data-creature="plasma"]){animation:none}
+.voice-avatar[data-anatomy]{animation:none}
+.voice-avatar[data-anatomy] canvas{display:block}
+.voice-avatar[data-creature="plasma"]:is([data-mouth="open"],[data-mouth="small"],[data-mouth="round"]) img{filter:brightness(1.4)}
+.voice-avatar[data-creature="aliena"]:is([data-mouth="open"],[data-mouth="round"]) img{filter:brightness(1.22) contrast(1.05)}
+.voice-avatar[data-creature="aliena"][data-mouth="small"] img{filter:brightness(1.1)}
+#quickCaptain .fleet-portrait{width:28px;height:auto;border:0}
+
+.voice-idle{position:absolute;pointer-events:none;inset:0;background:linear-gradient(125deg,transparent 38%,#b4f9fa28 49%,transparent 62%);opacity:0;animation:alien-reflection 4.7s ease-in-out var(--idle-delay) infinite}
+.voice-avatar[data-mouth] .voice-idle{animation:none}
+.biohazard{border:1px solid #98687a;background:#302138;padding:7px;margin:5px 0;color:#ffddc5}
+.biohazard p{margin:5px 0}
+@keyframes texture-in{from{filter:brightness(.79)}to{filter:brightness(1)}}
+@keyframes flag-breathe{0%,72%,100%{filter:brightness(1);transform:skewY(0)}85%{filter:brightness(1.09);transform:skewY(-1.7deg)}}
+@keyframes alien-idle{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1px) scaleY(1.025)}}
+.voice-avatar[data-creature="umana"]{animation-duration:5s;transform-origin:50% 100%}
+@keyframes plasma-idle{0%,100%{transform:translateY(0) scale(1);filter:brightness(1)}50%{transform:translateY(-2px) scale(.98,1.04);filter:brightness(1.14)}}
+@keyframes alien-reflection{0%,78%,100%{opacity:0}85%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#panel img,#panel canvas,.voice-avatar[data-creature],.voice-idle{animation:none!important}}

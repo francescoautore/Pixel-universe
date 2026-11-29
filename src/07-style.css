@@ -1,0 +1,207 @@
+
+@font-face{font-family:"PixelUniverse";src:url(data:font/woff;base64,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) format("woff");font-display:block}
+html body,body button,body select,body input,body textarea,body #surfaceView,body #surfaceInfo{font-family:"PixelUniverse",monospace!important;font-weight:400!important;letter-spacing:normal!important}
+body{font-size:12px!important}h2{font-size:17px!important;line-height:1.55}h3{font-size:14px!important;line-height:1.5}button,select{font-size:11px;line-height:1.5;border-radius:0!important;box-shadow:inset 2px 2px #87728f,3px 3px #171326!important}button:active{box-shadow:inset 2px 2px #191326!important}#overlay,#panel,.alien-card,.line,#toast,#hint,#surfaceInfo,#surfaceTop{border-radius:0!important}.alien-card{border:3px solid #87748f;box-shadow:4px 4px #151324;background:#28263e}.alien-card img,#panel img,#panel canvas,#surfaceInfo img{image-rendering:pixelated!important;image-rendering:crisp-edges!important;border-radius:0!important;object-fit:contain}.alien-card img{background:#24253c;box-shadow:3px 3px #121426}#shipPreview{border:3px solid #a58a9c!important;border-radius:0!important}#overlayNav{border-bottom:3px solid #7b6685}.line{border-bottom:2px dashed #685571}.chips button,.trade-actions button{border-radius:0!important}#top b{font-size:12px}#stats{font-size:10px!important}#place,#hint{font-size:10px!important}.action button{font-size:9px!important;line-height:1.35}#panel small,.alien-card small{font-size:10px!important;line-height:1.7!important}#panel p{line-height:1.65}#surfaceTop button{font-size:10px!important}
+
+#panel,#overlayNav,#surfaceInfo{color:#ecebf9}
+#panel h2,#surfaceInfo b{color:#ffe0ad}
+#panel h2,#panel h3{margin:.55em 0}
+#panel p,#surfaceInfo{line-height:1.6}
+#panel,#panel *,#overlayNav,#overlayNav *,#surfaceInfo,#surfaceInfo *,#bottom button{letter-spacing:0!important}
+#panel .line{background:#282840;border:1px solid #504765;border-left:3px solid #74668e;margin:6px 0;padding:8px;gap:6px}
+#panel button,#surfaceInfo button,#overlayNav button{min-height:36px;padding:6px 8px;white-space:normal;border-color:#9a88ad;background:#484267}
+#panel button:active,#surfaceInfo button:active,#overlayNav button:active{background:#73648d}
+#panel button:focus-visible,#surfaceInfo button:focus-visible,#overlayNav button:focus-visible{outline:2px solid #f7d59e;outline-offset:2px}
+#panel .chips{gap:6px}
+.mission-active{display:inline-block;padding:8px;color:#a4f4dd}
+#panel .fleet-types,#panel .trade-scope{gap:5px;margin:8px 0}
+#panel .fleet-types button,#panel .trade-scope button{min-height:40px}
+#panel .fleet-types button[aria-pressed="true"],#panel .trade-scope button[aria-pressed="true"]{background:#214b52;border-color:#8bf0d9;color:#effff2}
+#panel .fleet-group{color:#a4e1dc;border-bottom:1px solid #426475;padding:0 0 6px;margin:13px 0 5px}
+.panel-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#panelBalance{color:#ffe0ad;white-space:normal;text-align:right;font-size:11px}
+#toast{pointer-events:none;position:fixed;top:auto!important;bottom:14px;width:max-content;max-width:90vw}
+#panel .district-line{justify-content:flex-start}
+#panel .district-line span{flex:1;min-width:100px}
+#panel .district-line img{background:#39364f;border:1px solid #625778}
+#panel .planet-card{display:flex;align-items:center;gap:10px;padding:5px 8px;background:#24243b;border:2px solid #655575}
+#panel .planet-card img{width:104px;max-width:36%;height:auto;flex-shrink:0}
+#panel .planet-card p{margin:4px 0}
+
+#overlay{background:#080f1a}
+#overlayNav{background:#101b2a;border-color:#315064}
+#top,#bottom,#surfaceTop,#surfaceInfo{background:#111e2d!important;border-color:#355369}
+#panel h2,#surfaceInfo b,#top b{color:#96ebdf}
+#panel h2{font-size:21px!important}
+#panel p,#surfaceInfo{color:#d4dfeb}
+#panel .line{background:#121f30;border-color:#304356;border-left-color:#558499}
+#panel button,#surfaceInfo button,#overlayNav button{background:#1d374a;border-color:#527c91;box-shadow:inset 0 2px #315467,2px 2px #070b14!important}
+#panel button:active,#surfaceInfo button:active,#overlayNav button:active{background:#315d71}
+#panel .planet-card{background:#0a1423;border-color:#315064;padding:8px 12px;gap:14px}
+#panel .planet-card img{width:132px;image-rendering:pixelated!important}
+#panel .district-line img{background:#0d1827;border-color:#355c70}
+#panel .infra-energy-summary{background:#121f30;border:1px solid #355369;padding:8px 12px;margin-bottom:12px}
+#panel .infra-energy-summary h3,#panel .infra-energy-summary p{margin:0 0 4px}
+#panel .infra-energy-summary small{color:#bccad8}
+#panel .district-line .infra-energy-detail{color:#abdfef;margin-top:4px}
+#panel .district-line .infra-energy-forecast{margin-top:4px}
+#panel .energy-shortage{color:#ffad9e}
+#panel .energy-surplus{color:#a1edcf}
+#surfaceInfo{max-height:38dvh;flex:none;border-top:2px solid #4d737c;padding:7px 9px}
+#surfaceInfo .front-title{line-height:1.55;color:#becee0}
+#surfaceInfo .front-status{display:flex;gap:6px 12px;flex-wrap:wrap;color:#b9d3da;font-size:10px}
+#surfaceInfo .front-orders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0 2px}
+#surfaceInfo .front-orders button{margin:0;min-height:39px;padding:4px 2px;font-size:10px}
+#surfaceInfo .front-sectors{display:flex;gap:4px;margin-top:3px}
+#surfaceInfo .front-sectors button{margin:0;flex:1;padding:4px;font-size:10px}
+#surfaceInfo button[aria-pressed="true"]{background:#395965;border-color:#e4c489}
+#frontLive{display:block;margin-top:3px;color:#bce2dc}
+#surfaceInfo .front-orders small{display:block;color:#c5d4e2;font-size:8px;margin-top:2px}
+#surfaceInfo .front-options{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap}
+#surfaceInfo .front-options span{font-size:9px;color:#aec6cf}
+#surfReport{color:#b8e6c6;font-size:10px}
+@media(max-height:450px){#surfaceInfo{max-height:44dvh}.front-orders small{display:none!important}}
+.surf-open #toast{z-index:45}
+#panel .personnel-card{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:9px}
+#panel .personnel-card img{width:56px;height:56px;image-rendering:pixelated;border:1px solid #648b9e;background:#091522}
+#panel .personnel-card span{min-width:0;overflow-wrap:anywhere}
+#panel .personnel-card small{line-height:1.45}
+#mapCenter{position:absolute;right:8px;top:53px;z-index:2;min-height:32px;background:#14283c;border-color:#517b94}
+#hint{max-width:calc(100% - 132px)}
+#gameLoading{position:fixed;inset:0;z-index:60;background:#081323e8;display:grid;place-items:center;color:#d6f6ef;font-family:monospace;font-size:19px}
+#gameLoading[hidden]{display:none}
+@media(max-height:650px){#mapCenter{top:45px}}
+@media(max-width:360px){#panel .personnel-card{grid-template-columns:47px minmax(0,1fr) auto}#panel .personnel-card img{width:47px;height:47px}}
+#identityPreview{display:block;width:min(100%,260px);height:auto;margin:8px auto;background:#0e1c2e;border:1px solid #476b7c;image-rendering:pixelated}
+.identity-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:9px;margin:10px 0 13px}
+.identity-form label{min-width:0;display:grid;gap:5px;font-size:10px;color:#c8dfeb}
+.identity-form input,.identity-form select{min-width:0;width:100%;min-height:39px;padding:6px;background:#102238;color:#e6fbff;border:1px solid #53798b}
+.identity-form input[type=color]{min-height:39px;padding:3px;cursor:pointer}
+#panel .captain-contact{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;background:#102635;border:1px solid #4c7887;padding:7px;margin:8px 0}
+.captain-contact small{display:block;color:#b6dcd9;line-height:1.5;margin:4px 0}
+.captain-screen{width:64px;height:64px;overflow:hidden;position:relative;background:#092031}
+.captain-screen>.captain-scan{position:absolute;left:0;right:0;top:0;height:1px;background:#a8f7f2aa;animation:captain-scan 4s linear infinite}
+@keyframes captain-scan{0%{transform:translateY(0)}100%{transform:translateY(63px)}}
+@media(prefers-reduced-motion:reduce){.captain-screen>.captain-scan{animation:none}}
+.deck-map{position:relative;width:100%;max-width:680px;margin:8px auto}
+#interiorDeck,#battleDeck{display:block;width:100%;height:auto;image-rendering:pixelated;background:#080f20}
+#panel .deck-map button{position:absolute;display:block;padding:0;min-height:0;color:transparent;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer}
+#panel .deck-map button:focus-visible{outline:2px solid #95efd0;outline-offset:-2px}
+#panel .deck-details{padding:8px 10px;border:1px solid #466778;background:#122337}
+#panel .deck-details h3{margin:2px 0 6px}
+.battle-deck{margin:8px 0;padding:5px 7px;background:#0d1b2d;border:1px solid #3c566a}
+.battle-deck header{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.battle-deck select{max-width:100%;min-height:28px;padding:3px 7px}
+#battleDeck{max-width:355px;margin:auto}
+#battleDeckStatus{display:block;color:#b7d5df;font-size:10px;margin-top:4px}
+#miningProgress{display:block;width:100%;height:22px;margin:12px 0;accent-color:#72d6b3}
+#toast{background:#173c46;color:#ddfff4;border-color:#72cbb9}
+
+.career-locked{background:#222831!important;border-color:#414954!important;color:#bac2cc!important}
+.career-locked canvas{filter:grayscale(1);opacity:.7}
+.career-locked button,button:disabled{background:#303741;color:#bec6cf;border-color:#58616d;cursor:default}
+.ship-model canvas{width:48px;height:56px;flex:none;image-rendering:pixelated;background:#080e1b;border:1px solid #414d5e}
+.ship-model span{flex:1;min-width:130px}
+.ship-order{padding:10px 12px;margin:10px 0;border:1px solid #597a83;background:#152638}
+.ship-order input{width:84px;margin-left:8px}
+.market-signal{display:block;margin-top:4px;font-weight:bold}
+.market-favourable{color:#a4efc2!important}.market-neutral{color:#f1d49d!important}.market-unfavourable{color:#f2afad!important}
+
+#panel .personnel-card{grid-template-columns:68px minmax(0,1fr) auto;column-gap:12px}
+#panel .personnel-card .fleet-portrait{width:68px;height:auto;border:1px solid #51778a}
+.fleet-portrait{display:block;image-rendering:pixelated;background:#102235;border:1px solid #51778a;object-fit:contain}
+.fleet-captain{display:flex;flex:1 1 100%;min-width:0;align-items:center;gap:11px}
+.fleet-captain .fleet-portrait{width:50px;height:auto;flex:none}
+.fleet-captain span{min-width:0;overflow-wrap:anywhere}
+#panel .captain-contact{grid-template-columns:72px minmax(0,1fr)}
+.captain-screen{width:72px;height:80px}
+.captain-screen .fleet-portrait{border:0}
+@keyframes captain-scan{0%{transform:translateY(0)}100%{transform:translateY(79px)}}
+#panel:has(.deck-viewport){max-width:962px}
+.deck-toolbar{display:flex;justify-content:flex-end;margin-bottom:7px}
+.deck-viewport{width:100%;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;border:1px solid #4f6f89;background:#080f20;scrollbar-color:#597d92 #122233}
+.deck-viewport .deck-map{width:100%;max-width:none;margin:0}
+.deck-viewport .deck-map.enlarged{width:max(560px,135%)}
+#battleDeck{max-height:190px;width:auto;max-width:100%;margin:0 auto}
+.deck-viewport:focus-visible{outline:2px solid #a7e7d9;outline-offset:2px}
+@media(max-width:370px){
+ #panel .personnel-card{grid-template-columns:58px minmax(0,1fr);gap:8px}
+ #panel .personnel-card .fleet-portrait{width:58px}
+ #panel .personnel-card>button{grid-column:2;justify-self:start}
+}
+
+.scan-display{margin:14px 0;padding:12px;color:#aef1d9;background:#112a39;border:1px solid #538b91}
+.scan-display small{display:block;margin-top:4px}
+.scan-grid{height:96px;position:relative;overflow:hidden;margin-bottom:10px;color:#84f3d0;background:repeating-linear-gradient(0deg,transparent 0 11px,#4e9b9b43 11px 12px),repeating-linear-gradient(90deg,#153349 0 11px,#26576b 11px 12px)}
+.scan-grid::before,.scan-grid::after{content:"";position:absolute;left:50%;top:50%;width:56px;height:56px;border:1px solid #a6f3d4;transform:translate(-50%,-50%)}
+.scan-grid::after{width:34px;height:34px;border-style:dashed}
+.scan-grid i{position:absolute;inset:0 0 auto;height:2px;background:#b3ffee;box-shadow:0 -6px 12px #7fffe4;animation:planet-sweep var(--scan-time) linear both}
+@keyframes planet-sweep{from{transform:translateY(0)}to{transform:translateY(94px)}}
+@media(prefers-reduced-motion:reduce){.scan-grid i{animation:none;transform:translateY(47px)}}
+.planet-scan-results{margin-top:14px;padding:1px 12px 12px;background:#102333;border:1px solid #436d80}
+
+:root{
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-right:env(safe-area-inset-right,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+ --safe-left:env(safe-area-inset-left,0px);
+ --game-top:46px;
+ --game-bottom:102px;
+}
+html:fullscreen{background:#080f1a}
+#top{height:calc(var(--game-top) + var(--safe-top));padding-top:calc(5px + var(--safe-top));padding-left:calc(10px + var(--safe-left));padding-right:calc(10px + var(--safe-right))}
+#bottom{height:calc(var(--game-bottom) + var(--safe-bottom));padding-bottom:calc(4px + var(--safe-bottom));padding-left:calc(4px + var(--safe-left));padding-right:calc(4px + var(--safe-right))}
+#hint{top:calc(var(--game-top) + 3px + var(--safe-top));left:calc(8px + var(--safe-left));max-width:calc(100% - 132px - var(--safe-left) - var(--safe-right))}
+#mapCenter{top:calc(var(--game-top) + 6px + var(--safe-top));right:calc(8px + var(--safe-right))}
+#encInfo{top:calc(var(--game-top) + 6px + var(--safe-top));left:calc(8px + var(--safe-left));right:calc(8px + var(--safe-right))}
+#encControls{bottom:calc(var(--game-bottom) + 6px + var(--safe-bottom));left:calc(8px + var(--safe-left));right:calc(8px + var(--safe-right))}
+#overlay{padding:0 calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left))}
+#overlayNav{justify-content:space-between;align-items:center;gap:6px;padding-top:calc(8px + var(--safe-top))}
+#overlayNav #menuFullScreenBtn{font-size:10px}
+#surfaceTop{padding-top:calc(7px + var(--safe-top));padding-left:calc(7px + var(--safe-left));padding-right:calc(7px + var(--safe-right))}
+#surfaceInfo{padding-bottom:calc(7px + var(--safe-bottom));padding-left:calc(9px + var(--safe-left));padding-right:calc(9px + var(--safe-right))}
+#toast{bottom:calc(var(--game-bottom) + var(--safe-bottom) + 58px)}
+body:has(#overlay.show) #toast,body.surf-open #toast{bottom:calc(14px + var(--safe-bottom))}
+body.battle-live #toast{bottom:calc(var(--game-bottom) + var(--safe-bottom) + 46dvh)}
+@media(max-height:650px){:root{--game-top:40px;--game-bottom:88px}}
+
+#panel,#surfaceInfo{font-size:13px!important}
+#panel h2{font-size:22px!important}
+#panel h3,#surfaceInfo h3{font-size:15px!important}
+#panel button,#bottom button,#surfaceTop button,#surfaceInfo button,#overlayNav button,#encControls button{font-size:12px!important}
+#panel .line small,#panel .captain-contact small{font-size:11px!important}
+button[data-pixel-art]::before{
+ content:"";display:inline-block;width:14px;height:14px;margin-right:.48em;vertical-align:-3px;
+ background:center/contain no-repeat var(--button-art);image-rendering:pixelated;
+}
+#panel .deck-map button::before{display:none}
+#pad button[data-pixel-art],#fullScreenBtn[data-pixel-art]{font-size:0!important}
+#pad button[data-pixel-art]::before,#fullScreenBtn[data-pixel-art]::before{margin:0;vertical-align:middle}
+#pad [data-dir=left]::before{transform:rotate(-90deg)}
+#pad [data-dir=right]::before{transform:rotate(90deg)}
+#pad [data-dir=down]::before{transform:rotate(180deg)}
+#panel button[data-pixel-art]:disabled::before{opacity:.55}
+#bottom button[data-pixel-art]::before,#overlayNav button[data-pixel-art]::before{width:12px;height:12px;margin-right:.3em}
+@media(max-width:440px){
+ #bottom button,#overlayNav button,#surfaceTop button{font-size:10px!important}
+ #panel button,#surfaceInfo button{font-size:11px!important}
+ #panel button[data-pixel-art]::before{width:12px;height:12px;margin-right:.32em}
+}
+
+#panel .mission-map{width:min(100%,420px);margin:12px 0 6px;border:1px solid #527c91;background:#0e1b2b}
+.mission-map-stage{position:relative;isolation:isolate}
+.mission-map canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#panel .mission-map #missionMapTarget{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ display:grid;place-items:center;width:42px;height:42px;padding:0;border:2px solid #ffe19a;
+ color:#fff3bd;background:#594b29a8;box-shadow:0 0 10px #ffcc6b6b!important;touch-action:manipulation;
+}
+#panel #missionMapTarget::before{display:none}
+.mission-map figcaption{padding:8px 10px;color:#f6dfad}
+.mission-map figcaption small{display:block;margin-top:3px;color:#b6c8d7}
+#panel .patron-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:8px 12px;padding:10px}
+.patron-card img{width:64px;height:64px;image-rendering:pixelated;border:1px solid #507b91}
+.patron-profile{min-width:0;overflow-wrap:anywhere}
+#panel .patron-profile p{margin:.35em 0;line-height:1.45}
+.patron-card button{grid-column:2;justify-self:start}
+#mapQuick{position:fixed;right:calc(8px + var(--safe-right));bottom:calc(var(--game-bottom) + var(--safe-bottom) + 12px);z-index:3;display:flex;flex-direction:row;gap:5px;align-items:center;pointer-events:none}#mapQuick button{pointer-events:auto;background:#173449ee;border:2px solid #77a9a9;color:#e5ffed;padding:3px;min-height:35px;min-width:35px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:21px!important;border-radius:8px}#mapQuick button:active{transform:scale(.9);background:#315e6c}#mapQuick img{width:29px;height:29px;object-fit:cover;image-rendering:pixelated;border-radius:4px}#mapQuick .drone-symbol{font-size:22px;color:#9cf5e7}#mapQuick .mission-symbol{font-size:22px;color:#ffdf88}body:has(#overlay.show) #mapQuick,body:has(#surfaceView.active) #mapQuick,body:has(#encounter.show) #mapQuick{display:none}@media(max-width:400px){#mapQuick button{width:34px;height:34px;min-width:34px;min-height:34px}#mapQuick img{width:26px;height:26px}} 

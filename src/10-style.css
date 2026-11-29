@@ -1,0 +1,57 @@
+
+#panel .panel-tools{position:sticky;top:0;z-index:5;background:#0b1b2a;padding:9px 4px;flex-wrap:wrap;border-bottom:2px solid #355e6b}
+#panel .panel-tools button{min-height:36px!important;padding:6px 9px!important}
+#panel .panel-tools #panelBalance{margin-left:auto}
+#panel .command-crumb{color:#8dc7c5;font-size:10px;padding:9px 0 2px}
+#panel #commandFilter{width:100%;padding:11px;margin:5px 0 12px;background:#10283b;color:#e8fff8;border:2px solid #548e95;border-radius:4px;font:inherit}
+#panel .command-grid button{display:flex;align-items:center;min-height:58px!important;line-height:1.5;border-left:3px solid #69b9b3!important}
+#panel .command-grid button[hidden]{display:none!important}
+#panel .command-home button{min-height:78px!important;font-size:13px!important;background:#173748!important}
+#panel .command-footer{margin-top:15px}
+@media(max-width:370px){#panel .panel-tools{gap:4px}#panel .panel-tools button{font-size:10px!important}}
+#battleHud{position:fixed;left:0;right:0;bottom:calc(var(--game-bottom) + var(--safe-bottom));z-index:6;max-height:44dvh;overflow:auto;padding:6px calc(8px + var(--safe-right)) 7px calc(8px + var(--safe-left));background:#08131fef;border-top:2px solid #4f8197;color:#e3f1fb;font-size:11px}
+#battleHud[hidden]{display:none}
+body:has(.novel-scene) #voiceBroadcast{display:none!important}
+#novelHint{color:#ffe7a8;font-weight:normal}#novelHint:empty{display:none}
+.novel-scene{animation:texture-in .4s ease-out both}.novel-heading{color:#ffd777;letter-spacing:.06em!important;font-size:11px;margin:4px 0}
+.novel-sky{display:block;width:100%;height:auto;image-rendering:pixelated;border:1px solid #3d5566;margin:6px 0}
+.novel-line{position:relative;overflow:hidden;display:flex;gap:12px;align-items:flex-start;background:#0d1a28;border:1px solid #3e5d72;padding:10px;min-height:96px}
+.novel-line>*{position:relative;z-index:1}
+.novel-static{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;opacity:.5;
+ background:repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#00000000 0 7px,#7fd6ff06 7px 8px);
+ background-size:100% 3px,9px 100%;animation:novel-scan 1.6s linear infinite}
+.novel-static::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,#9fe8ff14 48%,transparent 56%);background-size:100% 260%;animation:novel-sweep 3.8s linear infinite}
+.novel-narrator .novel-static{opacity:.25;background:repeating-linear-gradient(90deg,#f2e2c008 0 2px,transparent 2px 5px);animation:novel-grain 6s steps(6) infinite}
+.novel-line .fleet-portrait{animation:novel-flicker 4.5s steps(1) infinite}
+body.novel-transmitting .novel-line .fleet-portrait{animation:novel-flicker-live .18s steps(2) infinite}
+body.novel-transmitting .novel-line{box-shadow:0 0 0 1px #7fe3ff55,inset 0 0 18px #7fe3ff18}
+.novel-signal{display:inline-flex;gap:2px;align-items:flex-end;height:11px;margin-left:8px;vertical-align:middle;--level:0}
+.novel-signal i{display:block;width:3px;background:#7fe3d0;height:calc(3px + var(--level)*8px);opacity:.35;transition:height .08s}
+body.novel-transmitting .novel-signal i{opacity:1}.novel-signal i:nth-child(2){height:calc(3px + var(--level)*6px)}.novel-signal i:nth-child(3){height:calc(3px + var(--level)*10px)}
+@keyframes novel-scan{to{background-position:0 3px,9px 0}}
+@keyframes novel-sweep{from{background-position:0 120%}to{background-position:0 -160%}}
+@keyframes novel-grain{to{background-position:30px 0}}
+@keyframes novel-flicker{0%,93%,100%{filter:none}94%{filter:brightness(1.35) contrast(1.2)}96%{filter:brightness(.8)}}
+@keyframes novel-flicker-live{0%{filter:brightness(1.08) contrast(1.06)}50%{filter:brightness(.95)}}
+.novel-diary{background-image:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 22px);animation:novel-paper 9s ease-in-out infinite alternate}
+@keyframes novel-paper{to{background-position:0 22px}}
+@media (prefers-reduced-motion:reduce){.novel-static,.novel-static::after,.novel-line .fleet-portrait,.novel-diary{animation:none!important}}
+.novel-line p{margin:6px 0 0;line-height:1.7!important;font-size:13px}.novel-line b{color:#a6f0e0}
+.novel-lutto .novel-line{border-color:#6b6f8a}.novel-mistero .novel-line{border-color:#7a5aa8}.novel-tensione .novel-line{border-color:#a8524a}.novel-meraviglia .novel-line{border-color:#4f9ab8}.novel-solaria .novel-line{border-color:#a8804e}
+.novel-choices{display:grid;gap:8px;margin-top:10px}.novel-choices button{text-align:left;min-height:48px}
+.novel-diary{background:#16140f;border-left:3px solid #c9a25e;padding:8px 12px;margin:8px 0;color:#efe3c6;font-style:italic}
+.mode-pick{display:grid;gap:10px;margin:8px 0 14px}#panel .mode-pick button{text-align:left;min-height:72px;padding:12px;font-size:13px!important}#panel .mode-pick small{display:block;margin-top:4px;color:#b9cfdc;font-size:11px}
+#battleHud .bh-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#battleHud .bh-title b{color:#ffd9a3;font-size:12px}
+#battleHud .combat-stat{display:grid;grid-template-columns:44px minmax(0,1fr) 70px;align-items:center;gap:6px;font-size:10px;margin:2px 0}
+#battleHud .combat-stat b{text-align:right}
+#battleHud meter{width:100%;height:8px}
+#battleHud .bh-actions,#battleHud .bh-targets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:5px}
+#battleHud button{font-size:10px!important;min-height:32px;padding:3px 4px;white-space:normal;line-height:1.2;background:#1d374a;border-color:#527c91}
+#battleHud button[aria-pressed="true"]{background:#364050;border-color:#ffc896}
+#battleHud .combat-intent{color:#ffcb9e;margin:3px 0}
+#battleHud .combat-result{color:#9cf2d3;font-size:13px;font-weight:bold;margin:4px 0}
+#battleHud .line{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:0;padding:3px 0}
+#battleHud details{margin-top:4px;color:#c8d9ed}#battleHud ul{margin:4px 0 0;padding-left:16px}
+body.battle-live #mapQuick,body.battle-live #hint,body.battle-live #phenomenaBtn{display:none}
+@media(max-width:380px){#battleHud .bh-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
