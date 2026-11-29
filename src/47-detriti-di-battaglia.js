@@ -88,18 +88,28 @@
     c.fillStyle=g;c.beginPath();c.arc(x,y,rr,0,TAU);c.fill();
    }
   }
-  const minS=1.3/z;
+  const minS=1.3/z*.5; // elementi della fascia: metà della grandezza di prima
+  // ombre portate: ogni pezzo grande proietta un'ombra in direzione opposta alla stella (al centro del sistema)
+  c.save();
+  for(const p of list){if(!p.big)continue;
+   const u=p.u+Math.sin(t*.05+p.ph)*p.drift,a=o.A0+u/R0,rr=R0+p.v,x=Math.cos(a)*rr,y=Math.sin(a)*rr,d=Math.hypot(x,y)||1,dx=x/d,dy=y/d;
+   const r=Math.max(p.s*.5,minS*.5)*4.2,len=r*7,nx=-dy*r,ny=dx*r;
+   const g=c.createLinearGradient(x,y,x+dx*len,y+dy*len);g.addColorStop(0,'rgba(2,4,12,.42)');g.addColorStop(1,'rgba(2,4,12,0)');c.fillStyle=g;
+   c.beginPath();c.moveTo(x+nx,y+ny);c.lineTo(x+dx*len+nx*.45,y+dy*len+ny*.45);c.lineTo(x+dx*len-nx*.45,y+dy*len-ny*.45);c.lineTo(x-nx,y-ny);c.closePath();c.fill();
+  }
+  c.restore();
+  const hasFilter='filter' in c;
   for(const p of list){
    const u=p.u+Math.sin(t*.05+p.ph)*p.drift,a=o.A0+u/R0,rr=R0+p.v,x=Math.cos(a)*rr,y=Math.sin(a)*rr;
    const rot=p.rot+t*p.vr;
    if(p.big){
-    const sc=Math.max(p.s,minS*.5);
-    c.save();c.translate(x,y);c.rotate(rot);paintPiece(c,p.kind,sc,null,p.ph*1000|0);c.restore();
+    const sc=Math.max(p.s*.5,minS*.5);
+    c.save();c.translate(x,y);c.rotate(rot);if(hasFilter)c.filter='brightness(.6)';paintPiece(c,p.kind,sc,null,p.ph*1000|0);c.restore(); // 40% più scuri
     // lampeggio: una faccia che ruotando prende la luce della stella
     const f=Math.sin(rot*2+p.ph);if(f>.985)glint(c,x,y,Math.max(.6,minS*.9));
    }else{
-    const sz=Math.max(p.s*.9,minS),tw=.35+.35*Math.sin(t*1.3+p.ph);
-    c.fillStyle=p.warm?'rgba(255,214,150,'+(tw+.15).toFixed(2)+')':'rgba(190,205,225,'+tw.toFixed(2)+')';
+    const sz=Math.max(p.s*.45,minS),tw=.35+.35*Math.sin(t*1.3+p.ph);
+    c.fillStyle=p.warm?'rgba(153,128,90,'+(tw+.15).toFixed(2)+')':'rgba(114,123,135,'+tw.toFixed(2)+')';
     c.save();c.translate(x,y);c.rotate(rot);c.fillRect(-sz,-sz*.35,sz*2,sz*.7);c.restore();
     if(Math.sin(rot*3+p.ph)>.993)glint(c,x,y,Math.max(.5,minS*.8));
    }

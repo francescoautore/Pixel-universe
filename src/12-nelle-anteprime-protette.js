@@ -2636,7 +2636,7 @@ function draw(){
  const tracked=followedContact()||(state.target?.kind==='traffic'?traffic[state.target.id]:null);
  const aimed=tracked?npcPosition(tracked):state.target?.kind==='planet'&&system.planets[state.target.id]?planetPos(system.planets[state.target.id]):state.target;
  if(aimed){
-  ctx.setLineDash([6,8]);ctx.strokeStyle='#7fffe1';ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(aimed.x,aimed.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.setLineDash([6,8]);ctx.strokeStyle='rgba(127,255,225,.5)';ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(aimed.x,aimed.y);ctx.stroke();ctx.setLineDash([]);
  }
  drawWaypoint(state.target);drawLocalConvoys(convoys);drawExhaustPuffs();if(!battleOnMap())formation.forEach(drawSystemShip);
  drawTraffic(contacts);drawCareerPoints();drawDrones();drawPlanetRay();drawYlem();drawNovelMarker();drawSystemBattle();
