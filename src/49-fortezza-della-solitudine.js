@@ -28,8 +28,9 @@
   if(!best){const lat=.35+R(seed)*.4,lon=R(seed+1)*TAU-PI;best={lat,lon,name:p.world==='gas'?'Mare di nubi':'Faraglione',coast:true}}
   const st=window.__globeStyle?.(si,pi),abs=Math.abs(best.lat);
   const cold=/Ghiacci|Calotta/.test(best.name)||!!st?.v?.ice||(p.type!==3&&(abs>.95||(best.name==='Picchi'&&abs>.5)));
-  const env={lavaCol:st?.v?.crack||'#ff6e28',type:p.type,world:p.world||'',cold,coast:best.coast||p.world==='ocean',gas:p.world==='gas',lava:p.type===3,desert:p.type===1&&!cold,forest:p.type===2,
-   style:cold||R(seed+9)<.5?(R(seed+11)<.55?'wood':'brutal'):(R(seed+12)<.5?'wood':'brutal'),catCoat:Math.floor(R(seed+13)*4),seed,name:best.name,planet:p.name,sys:systems[si].name,
+  const seaStack=p.world!=='gas'&&p.type!==3&&(p.world==='ocean'||R(seed+21)<.3);
+  const env={seaStack,lavaCol:st?.v?.crack||'#ff6e28',type:p.type,world:p.world||'',cold,coast:seaStack||best.coast||p.world==='ocean',gas:p.world==='gas',lava:p.type===3,desert:p.type===1&&!cold,forest:p.type===2,
+   style:seaStack?'brutal':cold||R(seed+9)<.5?(R(seed+11)<.55?'wood':'brutal'):(R(seed+12)<.5?'wood':'brutal'),catCoat:Math.floor(R(seed+13)*4),seed,name:best.name,planet:p.name,sys:systems[si].name,
    sky2:(systems[si].planets.filter(q=>q!==p&&!q.gone)[0]||null)};
   const out={lat:best.lat,lon:best.lon,v:vec(best.lat,best.lon),env};
   siteCache.set(key,out);return out;
@@ -126,7 +127,7 @@
    stars:Array.from({length:180},(_,i)=>({az:R(sd+i*7)*TAU,el:Math.asin(R(sd+i*7+1))*.95+.02,m:R(sd+i*7+2)})),
    clouds:Array.from({length:26},(_,i)=>({az:R(sd+i*11)*TAU,el:.05+R(sd+i*11+1)*.42,w:.18+R(sd+i*11+2)*.35,h:.03+R(sd+i*11+3)*.06,d:R(sd+i*11+4)})),
    ridges:[0,1,2,3].map(L=>({amp:[.34,.22,.13,.07][L]*(e.cold||e.desert?1.25:1)*(e.gas?.15:1)*(e.desert&&L<2?.6:1),base:[-.01,-.015,-.03,-.06][L],seed:sd+L*97,dist:[1,.7,.45,.2][L]})),
-   trees:e.forest||e.cold?Array.from({length:60},(_,i)=>({az:R(sd+i*13)*TAU,el:-.03-R(sd+i*13+1)*.12,h:.03+R(sd+i*13+2)*.05,ph:R(sd+i*13+3)*TAU})):[],
+   trees:(e.forest||e.cold)&&!e.seaStack?Array.from({length:60},(_,i)=>({az:R(sd+i*13)*TAU,el:-.03-R(sd+i*13+1)*.12,h:.03+R(sd+i*13+2)*.05,ph:R(sd+i*13+3)*TAU})):[],
    coastAz:R(sd+77)*TAU};
   buildRoom(sc);
   for(let i=0;i<70;i++)sc.drops.push(newDrop(sc,i<35?'n':'e',true));
@@ -243,7 +244,7 @@
   w.next-=dt;
   if(w.next<=0){
    const r=Math.random();
-   w.target=r<.45?.75+Math.random()*.25:r<.75?.35+Math.random()*.3:.05+Math.random()*.2;
+   w.target=r<(sc.env.seaStack?.72:.45)?.75+Math.random()*.25:r<.75?.35+Math.random()*.3:.05+Math.random()*.2;
    w.fogT=Math.random()<.35?.4+Math.random()*.5:0;
    w.next=40+Math.random()*70;
   }
@@ -308,7 +309,7 @@
   const landBase=sc.env.cold?[230,236,244]:sc.env.desert?[196,140,90]:sc.env.lava?[44,36,36]:sc.env.forest?[52,84,56]:sc.env.gas?[230,190,160]:[96,100,92];
   // mare sotto l'orizzonte
   if(sc.env.coast||sc.env.world==='ocean'||sc.env.gas){
-   const sea=sc.env.gas?mix([150,110,120],fogC,.3):mix(mix([8,16,30],[40,90,130],sun.dayL),fogC,.25+w.fog*.4);
+   const sea=sc.env.gas?mix([150,110,120],fogC,.3):sc.env.seaStack?fogC:mix(mix([8,16,30],[40,90,130],sun.dayL),fogC,.25+w.fog*.4);
    c.fillStyle=rgb(sea);c.fillRect(0,Math.max(0,yH),RW,RH);
    c.fillStyle=rgb(mix(sea,[230,240,250],.35),.5);
    for(let i=0;i<70;i++){const el=-.01-Math.pow(R(i*5),2)*.6,az=cam.yaw+(R(i*5+1)-.5)*2.6+Math.sin(sc.time*.8+i)*.01,q=P(az,el);if(!q)continue;c.fillRect(q[0],q[1],2+R(i)*6,1)}
@@ -317,7 +318,7 @@
   // catene montuose, dalla più lontana
   const ridgePath=(r,L,fn)=>{const pts=[];for(let a=-1.55;a<=1.55;a+=.025){const az=cam.yaw+a;let h=ridgeH(r,az);if(fn)h=fn(az,h);const q=P(az,h);if(q)pts.push(q)}return pts};
   sc.ridges.forEach((r,L)=>{
-   if(sc.env.gas)return;
+   if(sc.env.gas||sc.env.seaStack)return;
    const far=r.dist,col=mix(dk(landBase,.22+.7*sun.dayL+(sc.env.cold?.06:0)+w.flash*.5),fogC,clamp(far*.42+w.storm*.12+w.fog*.6*(far+.3),0,.92));
    const coastCut=(az,h)=>(sc.env.coast&&L>=1&&L<3&&Math.cos(az-sc.coastAz)>.25)?-.03-L*.015:h;
    const pts=ridgePath(r,L,coastCut);if(pts.length<2)return;
@@ -503,61 +504,102 @@
   const moving=Math.hypot(nx-cam.x,nz-cam.z)>1e-4;cam.x=nx;cam.z=nz;
   sc.bob=(sc.bob||0)+(moving?dt*7:0);cam.y=1.62+(moving?Math.sin(sc.bob)*.02:0);
  }
- /* ───────── audio sintetizzato ───────── */
+ /* ───────── audio sintetizzato (v5.8: stereo, riverbero, mare, interno ovattato) ─────────
+    Tutto generato al volo con Web Audio, nessun file. Due bus: "fuori" (vento, pioggia, mare, tuoni)
+    che da dentro passa da un filtro passa-basso come attraverso i vetri, e "dentro" (fuoco, fusa, gocce
+    sui vetri). Riverbero a convoluzione con risposta all'impulso generata, compressore finale. */
  const Snd=(()=>{
   let ctx=null,master=null,parts=null,muted=false,timer=0;
-  function noiseBuf(){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;d[i]=w;}return b}
-  function brownBuf(){const b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}return b}
-  function src(buf){const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.start(ctx.currentTime+Math.random()*.5);return s}
+  const VOL=.9;
+  function stereoBuf(sec,gen){const b=ctx.createBuffer(2,ctx.sampleRate*sec,ctx.sampleRate);for(let ch=0;ch<2;ch++)gen(b.getChannelData(ch));return b}
+  const white=d=>{for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
+  const pink=d=>{let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}};
+  const brown=d=>{let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}};
+  // le code dei buffer in loop sfumano nell'inizio, così il loop non "clicca"
+  function seam(b){const n=Math.floor(ctx.sampleRate*.05);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch),L=d.length;for(let i=0;i<n;i++){const k=i/n;d[L-n+i]=d[L-n+i]*(1-k)+d[i]*k}}return b}
+  function impulse(sec,decay){return stereoBuf(sec,d=>{for(let i=0;i<d.length;i++){const t=i/d.length;d[i]=(Math.random()*2-1)*Math.pow(1-t,decay)*(i<ctx.sampleRate*.01?i/(ctx.sampleRate*.01):1)}})}
+  function src(buf,rate){const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;if(rate)s.playbackRate.value=rate;s.start(ctx.currentTime,Math.random()*(buf.duration-.1));return s}
   function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]}
+  const mk=(type,f,q)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q!=null)b.Q.value=q;return b};
+  const g=v=>{const x=ctx.createGain();x.gain.value=v;return x};
+  const pan=v=>{const p=ctx.createStereoPanner?ctx.createStereoPanner():null;if(p)p.pan.value=v;return p||g(1)};
   function start(){
    try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx=ctx||new C();if(ctx.state==='suspended')ctx.resume()}catch(e){return}
    if(parts)return;
-   master=ctx.createGain();master.gain.value=muted?0:.9;master.connect(ctx.destination);
-   const wn=noiseBuf(),bn=brownBuf();
-   const mk=(type,f,q)=>{const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b};
-   const g=v=>{const x=ctx.createGain();x.gain.value=v;return x};
-   // vento: rumore marrone filtrato, raffiche e sibilo
-   const wind=g(0),windF=mk('bandpass',400,.8);chain(src(bn),windF,wind,master);
-   const howl=g(0),howlF=mk('bandpass',900,14);chain(src(wn),howlF,howl,master);
-   // pioggia sul vetro e sul tetto
-   const rain=g(0);chain(src(wn),mk('highpass',900),mk('lowpass',7000),rain,master);
-   const roof=g(0);chain(src(bn),mk('lowpass',500),roof,master);
-   // camino: rombo morbido
-   const fire=g(0);chain(src(bn),mk('lowpass',260),fire,master);
+   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.01;comp.release.value=.3;
+   master=g(muted?0:VOL);chain(master,comp,ctx.destination);
+   const verb=ctx.createConvolver();verb.buffer=impulse(3.2,3.2);const verbOut=g(.5);chain(verb,verbOut,master);
+   const room=ctx.createConvolver();room.buffer=impulse(.9,4);const roomOut=g(.35);chain(room,roomOut,master);
+   const WN=seam(stereoBuf(3,white)),PN=seam(stereoBuf(4,pink)),BN=seam(stereoBuf(5,brown));
+   // bus "fuori": da dentro è ovattato dai vetri
+   const outBus=g(1),outLP=mk('lowpass',16000,.5);chain(outBus,outLP,master);const outSend=g(.25);outLP.connect(outSend);outSend.connect(verb);
+   const inBus=g(1);inBus.connect(master);const inSend=g(.3);inBus.connect(inSend);inSend.connect(room);
+   // vento: due strati di rumore marrone con risonanza mobile e panorama che deriva
+   const wind=g(0),windF=mk('bandpass',380,.7),windP=pan(0);chain(src(BN,.9),windF,windP,wind,outBus);
+   const wind2=g(0),wind2F=mk('bandpass',900,1.2),wind2P=pan(0);chain(src(PN,1.1),wind2F,wind2P,wind2,outBus);
+   const howl=g(0),howlF=mk('bandpass',900,18),howlP=pan(0);chain(src(WN),howlF,howlP,howl,outBus);
+   // pioggia: letto di rumore rosa + scrosci sul tetto
+   const rain=g(0);chain(src(PN,1.3),mk('highpass',700,.5),mk('peaking',4200,1),mk('lowpass',11000),rain,outBus);
+   const roof=g(0);chain(src(BN,1.6),mk('bandpass',420,.6),roof,outBus);
+   // mare: risacca profonda + fruscio della schiuma, modulati dall'onda
+   const sea=g(0);chain(src(BN,.7),mk('lowpass',380,.6),sea,outBus);
+   const surf=g(0),surfF=mk('bandpass',1300,.5);chain(src(PN,.85),surfF,surf,outBus);
+   // camino: rombo morbido che pulsa
+   const fire=g(0),fireF=mk('lowpass',240,.8);chain(src(BN,1.2),fireF,fire,inBus);
    // fusa: rumore in banda bassa modulato a ~25 Hz
-   const purr=g(0),purrAM=g(0),lfo=ctx.createOscillator();lfo.frequency.value=25;lfo.type='sine';const lfoG=g(.5);lfo.connect(lfoG);lfoG.connect(purrAM.gain);lfo.start();
-   purrAM.gain.value=.5;chain(src(bn),mk('lowpass',180),mk('highpass',40),purrAM,purr,master);
-   parts={wind,windF,howl,howlF,rain,roof,fire,purr,wn,bn};
-   timer=setInterval(crackles,70);
+   const purr=g(0),purrAM=g(.5),lfo=ctx.createOscillator();lfo.frequency.value=25;lfo.type='sine';const lfoG=g(.5);lfo.connect(lfoG);lfoG.connect(purrAM.gain);lfo.start();
+   chain(src(BN),mk('lowpass',170),mk('highpass',38),purrAM,purr,inBus);
+   parts={wind,windF,windP,wind2,wind2F,wind2P,howl,howlF,howlP,rain,roof,sea,surf,surfF,fire,fireF,purr,outLP,outBus,inBus,verb,room,WN,PN,BN};
+   timer=setInterval(grains,60);
   }
-  function crackles(){
+  // grani brevi: scoppiettii, ciocchi, gocce sui vetri
+  function burst(buf,bus,f,q,a,dec,p,lp){const t=ctx.currentTime,s=ctx.createBufferSource();s.buffer=buf;const fl=mk(lp?'lowpass':'bandpass',f,q),gg=ctx.createGain(),pp=pan(p||0);gg.gain.setValueAtTime(a,t);gg.gain.exponentialRampToValueAtTime(.0001,t+dec);chain(s,fl,gg,pp,bus);s.start(t,Math.random()*(buf.duration-.3));s.stop(t+dec+.05)}
+  function grains(){
    if(!ctx||!parts||!S)return;
-   const t=ctx.currentTime,dF=Math.hypot(S.cam.x+2.4,S.cam.z),vol=.5/(1+dF*dF*.15);
-   if(Math.random()<.45){const s=ctx.createBufferSource();s.buffer=parts.wn;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1500+Math.random()*3500;f.Q.value=1.5;const g2=ctx.createGain();
-    const a=vol*(.15+Math.random()*.5);g2.gain.setValueAtTime(a,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.015+Math.random()*.05);s.connect(f);f.connect(g2);g2.connect(master);s.start(t,Math.random()*1.5);s.stop(t+.09)}
-   // gocce sul vetro
-   if(Math.random()<S.weather.storm*.5){const o=ctx.createOscillator(),g2=ctx.createGain();o.frequency.value=2000+Math.random()*2500;g2.gain.setValueAtTime(.015*S.weather.storm,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g2);g2.connect(master);o.start(t);o.stop(t+.05)}
+   const inside=!S.outside,dF=Math.hypot(S.cam.x+2.4,S.cam.z),vol=(inside?.55:.06)/(1+dF*dF*.15),fp=clamp((S.cam.x+2.4)*-.15,-.8,.8);
+   if(Math.random()<.5)burst(parts.WN,parts.inBus,1400+Math.random()*4200,1.8,vol*(.12+Math.random()*.5),.012+Math.random()*.05,fp);
+   if(Math.random()<.05)burst(parts.BN,parts.inBus,180+Math.random()*120,.9,vol*2.2,.18+Math.random()*.2,fp,true); // ciocco che si assesta
+   const st=S.weather.storm;
+   if(inside&&Math.random()<st*.6){const t=ctx.currentTime,o=ctx.createOscillator(),gg=ctx.createGain(),pp=pan(Math.random()*1.6-.8);o.type='sine';const f0=1800+Math.random()*2600;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.6,t+.05);gg.gain.setValueAtTime(.02*st,t);gg.gain.exponentialRampToValueAtTime(.0001,t+.06);chain(o,gg,pp,parts.inBus);o.start(t);o.stop(t+.07)}
+   if(!inside&&Math.random()<st*.5)burst(parts.WN,parts.outBus,3000+Math.random()*5000,2,.05*st,.03,Math.random()*1.6-.8);
   }
   function update(sc){
-   if(!ctx||!parts)return;const t=ctx.currentTime,w=sc.weather,dF=Math.hypot(sc.cam.x+2.4,sc.cam.z);
+   if(!ctx||!parts)return;const t=ctx.currentTime,w=sc.weather,inside=!sc.outside,dF=Math.hypot(sc.cam.x+2.4,sc.cam.z);
    const set=(p,v,k=.3)=>p.setTargetAtTime(v,t,k);
-   set(parts.wind.gain,.06+w.wind*.32);set(parts.windF.frequency,250+w.wind*500+w.gust*600,.5);
-   set(parts.howl.gain,w.gust*.06*w.storm);set(parts.howlF.frequency,700+w.gust*900+Math.sin(sc.time*.7)*120,.4);
-   set(parts.rain.gain,.02+w.storm*.22);set(parts.roof.gain,.03+w.storm*.18);
-   set(parts.fire.gain,.32/(1+dF*dF*.12));
+   set(parts.outLP.frequency,inside?650+w.storm*250:16000,.4);set(parts.outBus.gain,inside?.7:1,.4);
+   set(parts.wind.gain,(.05+w.wind*.3)*(inside?1:1.25));set(parts.windF.frequency,230+w.wind*420+w.gust*650+Math.sin(sc.time*.23)*60,.5);
+   set(parts.wind2.gain,w.gust*.12+w.storm*.04);set(parts.wind2F.frequency,700+w.gust*1500+Math.sin(sc.time*.41)*200,.4);
+   if(parts.windP.pan){set(parts.windP.pan,Math.sin(sc.time*.11)*.5,1);set(parts.wind2P.pan,Math.sin(sc.time*.17+2)*.7,1);set(parts.howlP.pan,Math.sin(sc.time*.07+1)*.6,1)}
+   set(parts.howl.gain,w.gust*.05*w.storm*(inside?1.2:.8));set(parts.howlF.frequency,650+w.gust*1000+Math.sin(sc.time*.7)*140,.4);
+   set(parts.rain.gain,(.015+w.storm*.2)*(inside?.8:1.2));set(parts.roof.gain,(.02+w.storm*.16)*(inside?1.2:.5));
+   const seaK=sc.env.seaStack?1:sc.env.coast?.3:0,sw=.5+.5*Math.sin(sc.time*.75)*Math.sin(sc.time*.31+1);
+   set(parts.sea.gain,seaK*(.18+w.storm*.35)*(.55+.45*sw),.25);set(parts.surf.gain,seaK*(.03+w.storm*.1)*(.3+.7*sw),.2);set(parts.surfF.frequency,900+sw*900,.3);
+   const fl=.85+.15*Math.sin(sc.time*3.1)*Math.sin(sc.time*1.7);
+   set(parts.fire.gain,(inside?.34:.03)*fl/(1+dF*dF*.12),.15);set(parts.fireF.frequency,200+fl*90,.2);
   }
-  function purr(v,pet){if(!ctx||!parts)return;parts.purr.gain.setTargetAtTime(v*(pet?1.6:1)*(.85+.15*Math.sin(performance.now()/380)),ctx.currentTime,.25)}
+  function purr(v,pet){if(!ctx||!parts)return;parts.purr.gain.setTargetAtTime((S&&S.outside?0:v)*(pet?1.6:1)*(.85+.15*Math.sin(performance.now()/380)),ctx.currentTime,.25)}
+  // tuono: schiocco iniziale, poi un rotolare di più boati che si allontanano, tutto nel riverbero
   function thunder(delay,power){
-   if(!ctx||!parts)return;const t=ctx.currentTime+delay;
-   const s=ctx.createBufferSource();s.buffer=parts.bn;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(60,t+3.5);
-   const g2=ctx.createGain();g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(1.4*power,t+.08);g2.gain.exponentialRampToValueAtTime(.5*power,t+.9);g2.gain.exponentialRampToValueAtTime(.0001,t+4.5);
-   s.connect(f);f.connect(g2);g2.connect(master);s.start(t,Math.random()*2);s.stop(t+4.6);
-   if(power>.8){const c2=ctx.createBufferSource();c2.buffer=parts.wn;const h=ctx.createBiquadFilter();h.type='highpass';h.frequency.value=1200;const g3=ctx.createGain();g3.gain.setValueAtTime(.5,t);g3.gain.exponentialRampToValueAtTime(.0001,t+.25);c2.connect(h);h.connect(g3);g3.connect(master);c2.start(t);c2.stop(t+.3)}
+   if(!ctx||!parts)return;const t0=ctx.currentTime+delay,p0=Math.random()*1.4-.7;
+   const n=2+Math.floor(Math.random()*3);
+   for(let k=0;k<n;k++){const t=t0+k*(.25+Math.random()*.6),pw=power*(1-k*.18);
+    const s=ctx.createBufferSource();s.buffer=parts.BN;const f=mk('lowpass',1100-k*200,.7);f.frequency.setValueAtTime(1100-k*200,t);f.frequency.exponentialRampToValueAtTime(55,t+3.2);
+    const gg=ctx.createGain(),pp=pan(clamp(p0+(Math.random()-.5)*.6,-1,1));gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(1.1*pw,t+.06+k*.05);gg.gain.exponentialRampToValueAtTime(.4*pw,t+.9);gg.gain.exponentialRampToValueAtTime(.0001,t+4.2);
+    chain(s,f,gg,pp,parts.outBus);const sd=g(.6);gg.connect(sd);sd.connect(parts.verb);s.start(t,Math.random()*3);s.stop(t+4.4)}
+   if(power>.75){const c2=ctx.createBufferSource();c2.buffer=parts.WN;const h=mk('highpass',1400),g3=ctx.createGain();g3.gain.setValueAtTime(.55*power,t0);g3.gain.exponentialRampToValueAtTime(.0001,t0+.3);chain(c2,h,g3,parts.outBus);const sd=g(.8);g3.connect(sd);sd.connect(parts.verb);c2.start(t0);c2.stop(t0+.35)}
+  }
+  // onda che si infrange sullo scoglio: tonfo profondo, esplosione di schiuma, risacca che si ritira
+  function crash(power,p,dist){
+   if(!ctx||!parts)return;const t=ctx.currentTime,a=clamp(power,.2,1.6)/(1+(dist||15)*.03);
+   const s=ctx.createBufferSource();s.buffer=parts.BN;const f=mk('lowpass',600,.8);f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(90,t+1.4);
+   const gg=ctx.createGain(),pp=pan(p||0);gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(1.2*a,t+.05);gg.gain.exponentialRampToValueAtTime(.0001,t+1.8);chain(s,f,gg,pp,parts.outBus);s.start(t,Math.random()*3);s.stop(t+1.9);
+   const s2=ctx.createBufferSource();s2.buffer=parts.PN;const f2=mk('bandpass',2200,.6);f2.frequency.setValueAtTime(3200,t+.04);f2.frequency.exponentialRampToValueAtTime(900,t+2.6);
+   const g2=ctx.createGain(),p2=pan(clamp((p||0)*.7,-1,1));g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.55*a,t+.12);g2.gain.exponentialRampToValueAtTime(.0001,t+2.8);chain(s2,f2,g2,p2,parts.outBus);
+   const sd=g(.5);g2.connect(sd);sd.connect(parts.verb);s2.start(t,Math.random()*3);s2.stop(t+2.9);
   }
   function stop(){clearInterval(timer);timer=0;if(master){try{master.gain.setTargetAtTime(0,ctx.currentTime,.2)}catch(e){}const m=master;setTimeout(()=>{try{m.disconnect()}catch(e){}},800)}parts=null;master=null}
-  function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.9,ctx.currentTime,.1);return muted}
-  return {start,update,purr,thunder,stop,toggle};
+  function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:VOL,ctx.currentTime,.1);return muted}
+  return {start,update,purr,thunder,crash,stop,toggle};
  })();
  /* ───────── input ───────── */
  const joy={x:0,y:0},keys={};let look=null,joyId=null;
@@ -577,7 +619,7 @@
  });
  const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
  cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
- cv.addEventListener('wheel',e=>{if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,24);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
+ cv.addEventListener('wheel',e=>{if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,34);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joyEl.setPointerCapture?.(e.pointerId)}catch(_){}moveJoy(e)});
  joyEl.addEventListener('pointermove',e=>{if(joyId===e.pointerId)moveJoy(e)});
  const endJoy=e=>{if(joyId!==e.pointerId)return;joyId=null;joy.x=joy.y=0;knob.style.transform=''};
@@ -620,7 +662,8 @@
   const boxL=(a,b,c2,d,f,g,col,kind,sides)=>box(B,a,b,c2,d,f,g,col,kind,sides);
   const cx=.3,cz=.2,N=16;
   // sperone di roccia: anelli irregolari che si allargano verso il basso
-  const rings=[[-3,6.0],[-3.45,6.5],[-6.5,7.4],[-14,9.4],[-36,12.8]];
+  const rings=e.seaStack?[[-3,4.0],[-3.5,4.4],[-6.2,4.7],[-9.2,5.5],[-12.6,6.6]]:[[-3,6.0],[-3.45,6.5],[-6.5,7.4],[-14,9.4],[-36,12.8]];
+  if(e.seaStack){sc.seaY=-12;sc.stackBase=null}
   const ring=rings.map(([y,r],k)=>Array.from({length:N},(_,j)=>{const a=j/N*TAU,rr=r*(1+(R(sd+k*31+j*7)-.5)*(k?.3:.16));return [cx+Math.cos(a)*rr*1.12,y+(k?(R(sd+k*13+j)-.5)*.9:(R(sd+j*5)-.5)*.2),cz+Math.sin(a)*rr]}));
   sc.plateau=ring[0];
   const ctr=[cx,-2.94,cz];
@@ -630,10 +673,11 @@
    const base=k===0?mix(C.top,C.rock,.55):C.rock,shade=(.84+R(sd+k*57+j*11)*.22)*(1-k*.08);
    faceTo(L,[a,b,c2,d],dk(base,shade),'rock',[(a[0]+b[0])/2-cx,0,(a[2]+b[2])/2-cz]);
   }
+  if(e.seaStack)sc.stackBase=ring[ring.length-1];
   // massi e alberi sul pianoro, lontani dalla casa
   const free=(x,z)=>!(x>x0-1&&x<x1+1.1&&z>z0-1&&z<z1+1.1)&&!(x<x0&&x>x0-1.6&&Math.abs(z)<1.1);
-  for(let i=0;i<9;i++){const a=R(sd+300+i)*TAU,r=3.4+R(sd+310+i)*1.9,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;const s=.22+R(sd+320+i)*.42,col=dk(C.rock,.95+R(sd+330+i)*.15);boxL(x-s,-3.05,z-s*.8,x+s,-3+s*1.1,z+s*.8,[col,dk(col,.7),dk(col,.9),dk(col,.85),dk(col,.95),dk(col,.8)],'boulder','tnsew')}
-  if(e.forest||e.cold||(!e.desert&&!e.lava&&!e.gas)){
+  if(!e.seaStack)for(let i=0;i<9;i++){const a=R(sd+300+i)*TAU,r=3.4+R(sd+310+i)*1.9,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;const s=.22+R(sd+320+i)*.42,col=dk(C.rock,.95+R(sd+330+i)*.15);boxL(x-s,-3.05,z-s*.8,x+s,-3+s*1.1,z+s*.8,[col,dk(col,.7),dk(col,.9),dk(col,.85),dk(col,.95),dk(col,.8)],'boulder','tnsew')}
+  if(!e.seaStack&&(e.forest||e.cold||(!e.desert&&!e.lava&&!e.gas))){
    const tc=e.cold?[38,62,56]:[34,64,40],snow=[228,236,244];
    for(let i=0;i<9;i++){const a=R(sd+400+i)*TAU,r=3.9+R(sd+410+i)*1.6,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;
     const hg=1.7+R(sd+420+i)*1.6,wd=.45+R(sd+430+i)*.25,y=-3;
@@ -722,6 +766,60 @@
   sc.lantern=[1.65,2.37,S-.1];sc.smallWin=[-1.45,1.7,S-.02];
   sc.shadowPts=[[W,-.72,S],[XN,-.72,S],[W,-.72,ZN],[XN,-.72,ZN],[W-.15,h+.66,S-.15],[XN+.35,h+.66,S-.15],[W-.15,h+.66,ZN+.35],[XN+.35,h+.66,ZN+.35],[cx0,h+2.5,cz0],[cx1,h+2.5,cz1]];
  }
+ /* ── mare in burrasca attorno allo scoglio: superficie a onde, schiuma, onde che si infrangono ── */
+ function waveH(sc,x,z){const A=.3+sc.weather.storm*1.15,t=sc.time;return A*(.55*Math.sin(.28*x+.17*z-1.15*t)+.3*Math.sin(.45*z-.21*x-1.6*t+1.3)+.15*Math.sin(.9*x+.7*z-2.5*t+.5))}
+ const SEA_R=[3.2,4.2,5.3,6.5,8,9.7,11.6,14,17,21,26,33,42,55,72,95,130,180],SEA_A=48;
+ function drawSea(c,sc,sun,fogC,hor){
+  const cam=sc.cam,w=sc.weather,day=sun.dayL,sd=sunDir(sun),sunK=clamp(sun.el*4,0,1)*(1-w.storm*.8),A=.3+w.storm*1.15,Y=sc.seaY,cx=.3,cz=.2;
+  const deep=mix([3,10,16],[12,38,52],day),skyR=mix(hor,[150,160,170],w.storm*.4),list=[];
+  const P=(r,a)=>{const x=cx+Math.cos(a)*r*1.1,z=cz+Math.sin(a)*r;return [x,Y+waveH(sc,x,z),z]};
+  const grid=SEA_R.map(r=>Array.from({length:SEA_A},(_,j)=>P(r,j/SEA_A*TAU)));
+  for(let i=0;i<SEA_R.length-1;i++)for(let j=0;j<SEA_A;j++){
+   const pts=[grid[i][j],grid[i][(j+1)%SEA_A],grid[i+1][(j+1)%SEA_A],grid[i+1][j]];
+   const cp=clipNear(pts.map(p=>toCam(cam,p)));if(cp.length<3)continue;
+   let depth=0;for(const q of cp)depth+=Math.hypot(q[0],q[1],q[2]);depth/=cp.length;
+   list.push({pts,cp,depth,ring:i});
+  }
+  list.sort((a,b)=>b.depth-a.depth);
+  for(const it of list){
+   let n=normalOf(it.pts);if(n[1]<0)n=[-n[0],-n[1],-n[2]];
+   const p=it.pts[0],v=[cam.x-p[0],cam.y-p[1],cam.z-p[2]],vl=Math.hypot(...v)||1;v[0]/=vl;v[1]/=vl;v[2]/=vl;
+   const nv=Math.max(0,n[0]*v[0]+n[1]*v[1]+n[2]*v[2]),fres=Math.pow(1-nv,3);
+   let col=mix(deep,skyR,.08+fres*.5);const rel=n[0]*.62+n[2]*.38;col=dk(col,clamp(1+rel*2.4,.45,1.7));
+   const r=[2*nv*n[0]-v[0],2*nv*n[1]-v[1],2*nv*n[2]-v[2]],spec=Math.pow(Math.max(0,r[0]*sd[0]+r[1]*sd[1]+r[2]*sd[2]),36)*sunK;
+   col=[col[0]+255*spec*.9,col[1]+235*spec*.9,col[2]+200*spec*.9];
+   const hAvg=(it.pts[0][1]+it.pts[1][1]+it.pts[2][1]+it.pts[3][1])/4-Y,crest=clamp((hAvg/A-.5)*2.4,0,1)*(.35+w.storm*.55),near=it.ring===0?.25+.2*Math.sin(sc.time*1.7+it.pts[0][0]):0;
+   col=mix(col,mix([150,160,168],[236,242,246],day*.8+.2),Math.max(crest*.75,near));
+   if(w.flash>0)col=mix(col,[220,226,240],w.flash*.6);
+   col=mix(col,fogC,clamp(Math.pow(it.depth/150,.8)+w.fog*.4+w.storm*.1,0,1));
+   pathPts(c,it.cp.map(scr));c.fillStyle=rgb(col);c.fill();c.strokeStyle=rgb(col);c.lineWidth=.6;c.stroke();
+  }
+ }
+ function stepSpray(sc,dt){
+  if(!sc.stackBase)return;const w=sc.weather,s=sc.spray||(sc.spray=[]);
+  sc.nextCrash=(sc.nextCrash??1)-dt;
+  if(sc.nextCrash<=0){
+   sc.nextCrash=(1.3+Math.random()*2.6)/(.45+w.storm);
+   const b=sc.stackBase,j=Math.floor(Math.random()*b.length),p=b[j],cx=.3,cz=.2,ox=p[0]-cx,oz=p[2]-cz,ol=Math.hypot(ox,oz)||1,pw=.4+w.storm*.9+Math.random()*.4;
+   for(let i=0;i<90;i++){const sp=(1.5+Math.random()*3.5)*pw,up=(2.5+Math.random()*4.5)*pw,sideA=(Math.random()-.5)*1.4,ca=Math.cos(sideA),sa=Math.sin(sideA),dx=(ox*ca-oz*sa)/ol,dz=(ox*sa+oz*ca)/ol;
+    s.push({x:p[0]+dx*.4,y:sc.seaY+.2,z:p[2]+dz*.4,vx:dx*sp,vy:up,vz:dz*sp,a:0,l:1+Math.random()*1.6,r:.08+Math.random()*.16})}
+   try{const q=project(sc.cam,p),pan=q?clamp((q.x/RW-.5)*1.6,-1,1):0,dist=Math.hypot(sc.cam.x-p[0],sc.cam.y-p[1],sc.cam.z-p[2]);Snd.crash(pw*(sc.outside?1:.6),pan,dist)}catch(e){}
+  }
+  for(const q of s){q.a+=dt;q.vy-=9.8*dt;q.vx*=1-dt*.6;q.vz*=1-dt*.6;q.vx+=w.wind*dt*2.2;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.r+=dt*.35}
+  sc.spray=s.filter(q=>q.a<q.l&&q.y>sc.seaY-1);
+ }
+ function drawFoamSpray(c,sc,sun,fogC,near){
+  const b=sc.stackBase;if(!b)return;const cam=sc.cam,dR=Math.hypot(cam.x-.3,cam.y-sc.seaY-2,cam.z-.2),side=z=>near?z<dR:z>=dR,day=sun.dayL,w=sc.weather,cx=.3,cz=.2,fc=mix([160,168,176],[240,244,248],day*.8+.2);
+  // schiuma che lambisce la base
+  for(let j=0;j<b.length;j++){const p=b[j],p2=b[(j+1)%b.length],k=.5+.4*Math.sin(sc.time*1.3+j*1.7)+w.storm*.5;
+   const out=(q,m)=>{const x=cx+(q[0]-cx)*m,z=cz+(q[2]-cz)*m;return [x,sc.seaY+waveH(sc,x,z)+.05,z]};
+   const pts=[out(p,.96),out(p2,.96),out(p2,1+k*.09),out(p,1+k*.09)].map(q=>project(cam,q));if(pts.some(q=>!q)||!side((pts[0].z+pts[1].z)/2))continue;
+   c.fillStyle=rgb(mix(fc,fogC,.15),(.32+.2*Math.sin(sc.time*2+j)).toFixed(2));c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(const q of pts)c.lineTo(q.x,q.y);c.closePath();c.fill()}
+  // spruzzi
+  const L=[];for(const q of sc.spray||[]){const pr=project(cam,[q.x,q.y,q.z]);if(pr&&side(pr.z))L.push([pr,q])}
+  L.sort((a,b)=>b[0].z-a[0].z);
+  for(const [pr,q] of L){const k=q.a/q.l,a=(1-k)*.38*Math.min(1,q.a*6);c.fillStyle=rgb(mix(fc,fogC,clamp(pr.z/90,0,.5)),a.toFixed(3));c.beginPath();c.arc(pr.x,pr.y,Math.max(.6,q.r*F/pr.z),0,TAU);c.fill()}
+ }
  /* ── luce esterna: sole (con caldo al tramonto), cielo, luna, lampi e il calore che esce dai vetri ── */
  function sunDir(sun){return [Math.sin(sun.az)*Math.cos(sun.el),Math.sin(sun.el),Math.cos(sun.az)*Math.cos(sun.el)]}
  function lightOut(sc,sun,n,cen){
@@ -805,7 +903,9 @@
    if(f.kind==='glass'){const it=prep(sc,f,true,true);if(it){it.glass=true;glass.push(it);items.push(it)}}
    else if(f.kind==='outside'||f.shell){if(f.terrace&&sc.env.style==='brutal')continue;const it=prep(sc,f,true);if(it)items.push(it)}
   }
+  if(sc.env.seaStack){drawSea(c,sc,sun,fogC,hor);drawFoamSpray(c,sc,sun,fogC,false)}
   ground.sort((a,b)=>b.depth-a.depth);for(const it of ground)drawFace(c,sc,sun,it,fogC);
+  if(sc.env.seaStack)drawFoamSpray(c,sc,sun,fogC,true);
   // ombra della casa sul pianoro e pozza di luce calda davanti alle vetrate di notte
   c.save();
   if(plateauClip(c,sc)){
@@ -838,7 +938,7 @@
   c.restore();
   // la base dello sperone svanisce nella nebbia (o negli spruzzi del mare)
   const qb=project(cam,[HT[0],-6,HT[2]]),yb=qb?qb.y:RH*.75;
-  if(yb<RH){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH);
+  if(yb<RH&&!sc.env.seaStack){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH);
    mg.addColorStop(0,rgb(mistC,0));mg.addColorStop(.45,rgb(mistC,(sea?.3:.7).toFixed(2)));mg.addColorStop(1,rgb(mistC,(sea?.5:.94).toFixed(2)));c.fillStyle=mg;c.fillRect(0,yb-RH*.04,RW,RH);
    c.fillStyle=rgb(mistC,.14);for(let i=0;i<7;i++){const x=((sc.time*(4+i*1.3)*(.4+w.wind)+i*173)%(RW*1.8))-RW*.4,y=yb+(i%4)*RH*.05+Math.sin(sc.time*.3+i)*4;c.beginPath();c.ellipse(x,y,RW*.32,RH*.025,0,0,TAU);c.fill()}}
   weatherFx(c,sc,sun,fogC);
@@ -859,8 +959,8 @@
  function stepOrbit(sc,dt){
   const o=sc.orb;o.idle+=dt;o.t+=dt;
   let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
-  if(jx||jy){o.idle=0;o.yaw+=jx*dt*1.1;o.dist=clamp(o.dist*(1+jy*dt*.9),6.5,24)}
-  if(o.idle>5){const k=Math.min(1,(o.idle-5)/4);o.yaw+=dt*.04*k;o.el+=(.13+.05*Math.sin(o.t*.05)-o.el)*dt*.04*k;o.dist+=(12.5+2*Math.sin(o.t*.037)-o.dist)*dt*.03*k}
+  if(jx||jy){o.idle=0;o.yaw+=jx*dt*1.1;o.dist=clamp(o.dist*(1+jy*dt*.9),6.5,34)}
+  if(o.idle>5){const k=Math.min(1,(o.idle-5)/4);o.yaw+=dt*.04*k;o.el+=((sc.env.seaStack?.18:.13)+.05*Math.sin(o.t*.05)-o.el)*dt*.04*k;o.dist+=((sc.env.seaStack?14:12.5)+2*Math.sin(o.t*.037)-o.dist)*dt*.03*k}
   o.el=clamp(o.el,-.04,.95);orbitCam(sc);
  }
  /* ───────── ciclo ───────── */
@@ -870,7 +970,8 @@
   raf=requestAnimationFrame(frame);
   const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
   S.time+=dt;S.day+=dt*S.dayRate*(S.fast?24:1);
-  stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
+  stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
+  if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
@@ -883,7 +984,7 @@
  function openFortress(si,pi){
   const site=siteFor(si,pi);if(!site)return;
   S=makeScene(site);resize();
-  S.orb={yaw:-2.45,el:.15,dist:12.5,idle:99,t:0};S.ocam={x:0,y:0,z:0,yaw:0,pitch:0};
+  S.orb={yaw:-2.45,el:site.env.seaStack?.2:.15,dist:site.env.seaStack?14:12.5,idle:99,t:0};S.ocam={x:0,y:0,z:0,yaw:0,pitch:0};
   root.querySelector('#fztitle').innerHTML='🏔️ Fortezza della solitudine<small></small>';
   root.classList.add('on');setOutside(true);
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
