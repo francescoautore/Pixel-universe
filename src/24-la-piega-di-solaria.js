@@ -35,6 +35,7 @@ const EXPLAIN={
  'Il cerchio':'Orin spiega perché qualcuno deve diventare Ylem. Tutto quello che ti ha aiutato (il Sole prestato, le carte dei Cartografi, il saluto a tuo padre) l’ha fatto Ylem. Se nessuno diventa Ylem, quelle cose non accadono: Solaria cade trent’anni fa, tu non nasci, Lira non viene trovata e il braccio si disfa all’indietro. Solo tu puoi diventarlo, perché Ylem sei tu nel futuro. È la strada sicura; le altre due (ninna nanna e risveglio) chiudono lo strappo senza sacrificarti, ma richiedono il tratto giusto.',
  'La Piega':'Incontri Ylem, cioè te stesso nel futuro. Finali: «La Piega», diventi Ylem e lasci il tempo; Lira resta nel sogno a cantare (è il tuo «funerale» visto dagli Orologiai). «La ninna nanna» (Compassione dominante): canti con Lira, la Titanide dorme e Lira torna senza ricordi. «Il risveglio» (Coraggio o Visione dominante): la Titanide si sveglia ma i sogni diventano reali, e Lira rinasce su un mondo vero.'
 };
+window.__piegaExplain=EXPLAIN;
 window.novelStoryGuide=function(){
  const n=state.novel;
  if(!n){toast('Inizia la storia per sbloccare la guida');return}

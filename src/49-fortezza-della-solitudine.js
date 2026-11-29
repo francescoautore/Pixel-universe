@@ -206,7 +206,7 @@
   box(sc,x0,-.25,z1+.05,x1+.5,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tnew');
   box(sc,x1+.05,-.25,z0,x1+.7,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tns');
   for(let i=nT0;i<sc.faces.length;i++)sc.faces[i].terrace=true;
-  buildUpper(sc);
+  buildUpper(sc);buildReadingChair(sc);buildTrophies(sc);
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
@@ -617,7 +617,7 @@
   Snd.purr(clamp(.06+sc.petting*.5,0,.6)/(1+d*d*.25),sc.petting>0);
  }
  /* ───────── movimento ───────── */
- const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.9,-2.5,1.0,-1.55],[2.4,-2.3,2.75,-1.85],[-2.8,1.95,-2.3,2.4]];
+ const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.9,-2.5,1.0,-1.55],[2.4,-2.3,2.75,-1.85],[-2.8,1.95,-2.3,2.4],[-1.85,.45,-1.05,1.35]];
  const SOLID1=[[-3,.65,-2.15,2.25],[-3,-1.45,-2.15,-.65],[-3,-.6,-2.5,.5],[-1.95,.05,1.35,2.35],[1.3,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.6,-2.5,.3,-1.55]];
  function stepMove(sc,dt){
   const cam=sc.cam,sp=1.4,fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
@@ -626,6 +626,7 @@
   if(keys.ArrowLeft)cam.yaw-=dt*1.6;if(keys.ArrowRight)cam.yaw+=dt*1.6;
   let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
   sc.level=sc.level||0;
+  if(sc.sit){const st=sc.sit;if(keys.w||keys.s||keys.a||keys.d){standUp();return}cam.x=st.x;cam.z=st.z;cam.y=st.lvl*ROOM.h+st.seat+.74;return}
   if(sc.onSt){nz=clamp(nz,ST.za+.25,ST.zb-.15);if(nx>ST.xb+.05){sc.onSt=false;sc.level=1}else if(nx<ST.xa-.05){sc.onSt=false;sc.level=0}}
   else if(sc.level===0&&nz<ST.zb+.05&&nx<-2.15){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
   else if(sc.level===1&&nz<ST.zb+.05&&nx<ST.xb&&nx>.5&&cam.x>=ST.xb-.05){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
@@ -728,7 +729,23 @@
   }
   function stop(){clearInterval(timer);timer=0;if(master){try{master.gain.setTargetAtTime(0,ctx.currentTime,.2)}catch(e){}const m=master;setTimeout(()=>{try{m.disconnect()}catch(e){}},800)}parts=null;master=null}
   function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:VOL,ctx.currentTime,.1);return muted}
-  return {start,update,purr,thunder,crash,stop,toggle};
+  // pagina che si gira: fruscio di carta
+  function page(){if(!ctx||!parts)return;burst(parts.PN,parts.inBus,2600,.7,.16,.22,(Math.random()-.5)*.4);setTimeout(()=>{try{burst(parts.WN,parts.inBus,4200,1,.05,.08,0)}catch(e){}},120)}
+  // verso etereo di un animale del pianeta: due voci sinusoidali che scivolano, vibrato, respiro, tanto riverbero
+  function call(){
+   if(!ctx||!parts)return;const t=ctx.currentTime,p=(Math.random()*1.6-.8),base=220+Math.random()*260,dur=2.2+Math.random()*1.8,pp=pan(p),out=g(0);
+   out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.22,t+.5);out.gain.exponentialRampToValueAtTime(.12,t+dur*.6);out.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   chain(out,pp,parts.outBus);const sd=g(.9);out.connect(sd);sd.connect(parts.verb);
+   const shape=[1,1.35,1.12,1.5,.9].slice(0,3+(Math.random()*3|0));
+   for(const [mul,det,amp] of [[1,0,1],[1.5,6,.35],[2,-4,.18]]){const o=ctx.createOscillator(),og=g(amp);o.type='sine';o.detune.value=det;
+    shape.forEach((k,i)=>o.frequency[i?'exponentialRampToValueAtTime':'setValueAtTime'](base*mul*k,t+i*dur/(shape.length)));
+    const v=ctx.createOscillator(),vg=g(base*mul*.012);v.frequency.value=5+Math.random()*2;v.connect(vg);vg.connect(o.frequency);v.start(t);v.stop(t+dur+.1);
+    chain(o,og,out);o.start(t);o.stop(t+dur+.1)}
+   const b=ctx.createBufferSource();b.buffer=parts.PN;const bf=mk('bandpass',base*3,2),bg=g(0);bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.05,t+.4);bg.gain.exponentialRampToValueAtTime(.0001,t+dur);chain(b,bf,bg,out);b.start(t,Math.random()*2);b.stop(t+dur+.1);
+  }
+  let nextCall=0;
+  function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+12+Math.random()*20;if(now>nextCall){nextCall=now+25+Math.random()*45;if(!sc.env.gas)call()}}
+  return {start,update,purr,thunder,crash,stop,toggle,page,call,maybeCall};
  })();
  /* ───────── input ───────── */
  const joy={x:0,y:0},keys={};let look=null,joyId=null;
@@ -736,7 +753,10 @@
   if(!S)return;e.preventDefault();
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*RW/r.width,py=(e.clientY-r.top)*RH/r.height;
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
-  if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}}
+  if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
+   if(hitLibrary(px,py)){openShelf();return}
+   if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
+   for(const t of S.trophies||[]){if((S.cam.y>ROOM.h+.15)!==true)break;const q=project(S.cam,[t.x,t.y,t.z]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.25)){toast('🦌 '+t.name+' · '+S.env.planet);return}}}
   if(talkEl.classList.contains('on'))talkEl.classList.remove('on');
   const cs=S.catScreen;if(!S.outside&&cs&&Math.hypot(px-cs.x,py-cs.y)<Math.max(cs.r,14)){pet(1.4);look={id:e.pointerId,x:e.clientX,y:e.clientY,pet:true};return}
   look={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture?.(e.pointerId)}catch(_){}
@@ -1348,6 +1368,199 @@
  }
  function hitPerson(px,py){let best=null,bd=1e9;for(const p of S.people||[]){if(!p.head||p.alpha<.5)continue;if((p.lvl===1)!==(S.cam.y>ROOM.h+.15))continue;
   for(const at of [p.head,va(p.head,[0,-.45,0])]){const q=project(S.cam,at);if(!q)continue;const d=Math.hypot(q.x-px,q.y-py),r=Math.max(10,F/q.z*.2);if(d<r&&d<bd){bd=d;best=p}}}return best}
+ /* ───────── v6.1 · la libreria: cinquanta libri veri sul gioco, da leggere seduti ─────────
+    I testi nascono dai dati della partita: specie, civiltà, galassie, cataloghi delle navi, manufatti,
+    misteri, le due storie (solo se finite), cinque libri "complottisti" che dicono cose vere sul gioco… */
+ const RD=(k)=>rand(k);
+ const safe=(fn,fb)=>{try{const v=fn();return v==null?fb:v}catch(e){return fb}};
+ const pickB=(a,k)=>a[Math.abs(k|0)%a.length];
+ function buildBooks(){
+  const B=[],sd=(S&&S.env.seed)||7;
+  const add=(title,author,col,pages)=>{pages=pages.filter(Boolean);if(pages.length)B.push({title,author,col,pages})};
+  const SP=safe(()=>species,[]),CIV=safe(()=>civs,[]),INV=safe(()=>inventedSpecies,[]),SYS=safe(()=>systems,[]),disc=safe(()=>state.discovered.length,0);
+  const pct=v=>Math.round(v)+'/100';
+  // 1 · atlante delle razze
+  {const known=SP.slice(0,96).filter(Boolean);const pages=['Questo atlante raccoglie '+known.length+' specie censite nel braccio. Per ognuna: forma del corpo, ambiente, cultura e indole. I numeri sono misurati dagli osservatori della Repubblica, da 0 a 100.'];
+   for(let i=0;i<known.length&&pages.length<14;i+=3)pages.push(known.slice(i,i+3).map(x=>'• '+x.name+' — '+(x.body||'?')+', '+(x.habitat||'?')+', cultura '+(x.culture||'?')+'. Aggressività '+pct(x.aggression||0)+', commercio '+pct(x.trade||0)+', scienza '+pct(x.science||0)+'.').join('\n\n'));
+   add('Atlante delle razze','Osservatorio della Repubblica',[120,40,40],pages)}
+  // 2 · specie leggendarie (una per libro, con il loro segreto)
+  for(const x of INV.slice(0,6))add((/^[AEIOU]/i.test(x.name)?'Gli ':'I ')+x.name,'Raccolta di testimonianze',[90,70,130],[x.name+'. Corpo: '+x.body+'. Ambiente: '+x.habitat+'. Cultura: '+x.culture+'.',x.lore,'Le loro navi: '+(x.ships||'mai viste da vicino')+'. Le loro città: '+(x.architecture||'nessuno le ha mai descritte')+'.','Ciò che non dicono:\n\n'+(x.secret||'…')]);
+  // 3 · le civiltà
+  {const pages=['Le grandi civiltà del braccio, come appaiono oggi, giorno '+safe(()=>state.day,0)+'.'];for(const c of CIV.slice(0,10))pages.push(c.name+'\n\nStato: '+(c.state||'?')+'. Flotta: '+(c.fleetStrength|0)+'. Ricchezza: '+(c.wealth|0)+'. Aggressività '+pct(c.aggression||0)+', commercio '+pct(c.trade||0)+'.\n\n'+((c.history||[]).slice(0,4).join('\n')||'Nessun evento registrato di recente.'));
+   add('Cronache delle civiltà','Archivio di Concordia',[40,80,130],pages)}
+  // 4 · le origini della galassia
+  add('Le origini del braccio','Anonimo, copia del VII secolo',[160,120,60],[
+   'Prima delle rotte c’era il silenzio. Gli astronomi contano '+SYS.length+' stelle nel braccio; tu ne hai viste '+disc+'. Le altre aspettano.',
+   'I più antichi registri parlano di sei popoli che si divisero il cielo: '+CIV.slice(0,6).map(c=>c.name).join(', ')+'. Nessuno di loro ricorda di essere stato il primo.',
+   'La leggenda dice che le stelle nacquero da un canto. I Camminatori del Vuoto ne portano ancora i frammenti: «'+safe(()=>SONG[0].replace(/[«»]/g,''),'Eravamo un coro')+'»',
+   'Ogni sistema ha un nome dato due volte: una dai suoi abitanti, una dai cartografi. Il tuo sistema attuale, '+safe(()=>current().name,'?')+', ha un terzo nome che nessuno pronuncia.',
+   'Fine del frammento. Il resto del rotolo è bruciato.']);
+  // 5 · le altre galassie
+  add('Oltre il bordo: le altre galassie','Cartografo Cieco (attribuito)',[30,30,60],[
+   'Il nostro braccio non è solo. Oltre il bordo c’è una galassia buia, che i viaggiatori chiamano la Foresta Nera: stelle che non brillano, popoli che trattengono il respiro.',
+   'Chi vi entra si espone. Più a lungo resti, più le Sentinelle imparano il tuo nome. È un fatto misurabile: l’esposizione sale a ogni battaglia e scende col tempo e col silenzio.',
+   'Si dice che le Arche degli Esuli vaghino tra le due galassie, cariche di chi è fuggito. Si dice anche che la Frontiera non sia un confine, ma una ferita che si richiude piano.',
+   'Ascoltare il silenzio è un’arte: nella Foresta, un orecchio paziente riconosce il respiro di una razza nascosta. Una volta al giorno, non di più.']);
+  // 6 · registro navale (navi davvero esistenti nel gioco)
+  {const fam=safe(()=>catalogueFamilies,[]),pages=['Registro navale. Modelli in produzione, cinque per categoria, dal più piccolo al più potente.'];
+   for(const f of fam)pages.push(f[0]+' (stile '+f[1]+')\n\n'+(f[4]||[]).map((n,i)=>(i+1)+'. '+n).join('\n'));
+   const mine=safe(()=>state.ships,[]);if(mine.length)pages.push('La tua flotta oggi:\n\n'+mine.map(s=>'• '+s.name+' — '+(s.type!=null&&safe(()=>shipTypes[s.type].name,'')||'scafo')+(s.crew?' · '+s.crew.members.length+' persone':'')).join('\n'));
+   add('Registro navale','Cantieri della Repubblica',[60,90,110],pages)}
+  // 7 · manufatti
+  {const R=safe(()=>relicTech,{}),pages=['Catalogo dei manufatti recuperati dai relitti e dalle rovine. Ognuno funziona davvero: lo sanno i ricettatori.'];
+   for(const k in R)pages.push(R[k].name+'\n\nEffetto: '+R[k].effect+'.\nPrezzo di mercato: '+R[k].price+' crediti.');
+   pages.push('Il più cercato resta il Cuore di Soglia. '+safe(()=>state.gate&&state.gate.artifact!=null?'Le voci dicono che giaccia a '+systems[state.gate.artifact].name+'.':'Nessuno sa dove giaccia.','Nessuno sa dove giaccia.'));
+   add('Manufatti e reliquie','Gilda dei Recuperatori',[180,150,70],pages)}
+  // 8 · misteri
+  add('Misteri del braccio','Collettivo degli Insonni',[50,20,60],[
+   'I. La Piega. Una creatura che dice di averti aspettato. Gli insonni giurano che conta quante volte qualcuno ricarica il mondo.',
+   'II. I Camminatori del Vuoto. Viaggiano da un sistema all’altro lasciando eco. Raccolte sette eco, il canto diventa intero. Ne hai sentite '+safe(()=>state.walker.echoes||0,0)+'.',
+   'III. Le sagome nere. Una nave che passa davanti al disco di una stella diventa nera come l’inchiostro. Non è un guasto: è la luce.',
+   'IV. Le nubi eterne. Dopo ogni battaglia resta una nube di rottami che gira intorno alla stella per sempre. Contale, e saprai quanto si è combattuto in un sistema.',
+   'V. La goccia d’argento. Nessuno ne parla ad alta voce.']);
+  // 9 · cinque libri "complottisti" (ma veri)
+  add('Ti stanno contando','R. Vell, autopubblicato',[200,30,30],['Ve lo dico da anni: qualcuno tiene il conto delle vostre aggressioni. Ogni conquista pesa sei, ogni attacco a un mercante pesa due. Le difese non pesano niente.','E indovinate chi legge quel conto? Le colombe di luce. Più siete pacifici, più vi parlano e vi aiutano. Più siete violenti, più tacciono.','Ditemi che è una coincidenza.']);
+  add('I mercati non mentono (ma voi sì)','Anonimo da Kesh',[30,140,80],['I prezzi non li decide il caso. Ogni pianeta produce qualcosa e ne vende di più: comprate dove nasce, vendete dove manca.','Ve lo vendono come «fortuna del mercante». È aritmetica. Le sei merci — '+safe(()=>goods.join(', '),'')+' — hanno valori di base fissi.','Chi controlla le rotte controlla il pane. Pensateci la prossima volta che vi fermate a una stazione.']);
+  add('Le navi hanno memoria','Circolo dei Radioamatori',[90,110,40],['Aiutate una nave e la sua fazione vi vorrà più bene. Non solo lei: anche tutta la sua specie, un po’.','Ora la cosa è peggio: c’è un registro. I nomi dei capitani che aiutate vengono annotati'+(safe(()=>state.helpedPeople.length,0)?' (ce ne sono già '+state.helpedPeople.length+')':'')+'. Un giorno busseranno alla vostra porta. Con una bottiglia.','Io dico: è un complotto della gratitudine.']);
+  add('Il buio vi guarda','L. Ombrafissa',[20,20,30],['Nella galassia buia ogni battaglia vi fa più visibili. Lo chiamano «esposizione». Esiste, è un numero, e sale.','Quando è alta, le Sentinelle pattugliano il sistema dove siete. Se non vi trovano, se ne vanno. La prossima volta, forse no.','Spegnete i motori. Ascoltate. Non fidatevi delle stelle che non brillano.']);
+  add('Chi ricarica il mondo','Ex-impiegato del Registro',[120,100,160],['C’è chi salva e ricarica, salva e ricarica. Pensa di essere solo.','Non lo è. Un essere che si chiama Ylem tiene il conto dei caricamenti. Ve lo dirà in faccia, prima o poi, con il numero esatto.','Io l’ho sentito con le mie orecchie. Poi ho cambiato lavoro.']);
+  // 10 · le due storie, solo se finite
+  if(safe(()=>localStorage.getItem('pu_story1_done')==='1',false)){const E=window.__piegaExplain||{},pages=['La Piega di Solaria. Il diario di un pilota che cercava suo padre e trovò il tempo.'];for(const k in E)pages.push(k+'\n\n'+E[k]);add('La Piega di Solaria','Dal diario di bordo',[200,170,110],pages)}
+  if(safe(()=>localStorage.getItem('pu_story2_done')==='1',false)&&typeof forestChapters!=='undefined'){const pages=['La Foresta Nera. Cronaca della pioggia d’argento e di ciò che venne dopo.'];for(const ch of forestChapters){const l=ch.intro&&ch.intro[0];pages.push((ch.act?ch.act+'\n':'')+ch.title+(l?'\n\n'+l.text:''))}add('La Foresta Nera','Cronache di Solaria',[30,60,40],pages)}
+  // 11 · il canto dei Camminatori
+  add('Il canto intero','Trascrizione delle eco',[230,230,240],safe(()=>SONG.map((l,i)=>(i+1)+'.\n\n'+l),[]));
+  // 12 · questo pianeta
+  {const p=S&&S.env;add('Guida al luogo: '+(p?p.name:'?'),'Ufficio dei luoghi remoti',[70,110,90],[p?'Pianeta '+p.planet+', sistema '+p.sys+'. La fortezza sorge in un luogo chiamato «'+p.name+'».':'',
+   p&&p.seaStack?'La fortezza poggia su uno scoglio in mare aperto. Le onde la cercano a ogni burrasca; non l’hanno mai presa.':p&&p.cold?'Qui fa freddo quasi sempre. Il ghiaccio canta di notte, quando si assesta.':'Il vento qui ha un nome per ogni stagione.',
+   'Gli animali del luogo hanno un verso che sembra venire dal cielo. Qualcuno li chiama «gli eterei». Ascoltali dalla terrazza, al crepuscolo.']);}
+  // 13 · i diari dell'equipaggio
+  for(const sh of safe(()=>state.ships,[]).slice(0,2))for(const m of (sh.crew?.members||[]).slice(0,3))add('Diario di '+m.name,m.role+' della '+sh.name,[60+RD(m.seed)*80|0,60,80],[
+   'Giorno '+safe(()=>state.day,0)+'. Sono '+m.role.toLowerCase()+' sulla '+sh.name+'. '+(m.battles?'Ho visto '+m.battles+' battaglie. Le ricordo tutte.':'Non ho ancora visto una battaglia. Spero di non doverla mai raccontare.'),
+   'Il comandante parla poco. Ma quando la nave trema, la sua voce è la prima che sento.','Abilità registrata: '+m.skill+'. Esperienza: '+(m.xp|0)+'. I numeri non dicono che a volte, di notte, canto.']);
+  // 14 · i manuali dei cabinati
+  for(const a of (typeof ARCADE!=='undefined'?ARCADE:[]))add('Manuale di '+a.name,'Neon Systems, 1984',a.mq,['INSERIRE GETTONE.','Usa la leva per muoverti, il pulsante rosso per agire.','Il record della fortezza è di qualcuno che non ha lasciato il nome. Tre lettere: L.V.']);
+  // 15 · gli ultimi titoli, per arrivare a cinquanta
+  const extra=[
+   ['Il gatto della fortezza','Anonimo',[200,170,130],['Non si sa da dove venga. Dorme sul divano, guarda la tempesta, e ti fa le fusa se lo accarezzi.','Ha visto più tramonti di te, da questa finestra.']],
+   ['Ricettario dei mondi','Cuoco di bordo',[200,120,60],['Stufato di Cercavena: si cuoce sul motore, sei ore.','Pane di cenere: farina, acqua, la pazienza di chi aspetta un salto.']],
+   ['Poesie della burrasca','Lira V.',[40,90,110],['Il mare non sa che sei qui.\nIl mare non sa niente.\nIo sì.','Conta le stelle fino a sette,\npoi dormi.']],
+   ['Manuale del motore a salto','Nodo-Sette (annotato)',[80,80,90],['Non saltare finché non sai dove vuoi tornare.','(Nota a margine, scritta storta: «L’ho spento io. Scusa.»)']],
+   ['Carte stellari minori','Cartografi di Concordia',[50,70,120],SYS.slice(0,40).filter((s,i)=>i%4===0).map(s=>s.name+(s.planets?' — '+s.planets.length+' pianeti':''))],
+   ['Il piccolo libro del silenzio','Anonimo',[230,225,210],['Ascolta.','Ancora.','Ecco.']],
+   ['Trattato sulle nubi di rottami','Università di Kesh',[110,110,110],['Ogni scontro lascia una nube che segue l’orbita della sua stella. I pezzi più grandi sono i carichi delle stive, riconoscibili dalla forma.','Le reti traenti li richiamano nel portellone, come una calamita.']],
+   ['Lettere mai spedite','Elia Solari',[150,130,100],['Figlio mio, se leggi questa lettera vuol dire che la navetta ti ha portato lontano.','Il medaglione non è un ricordo. È una mappa.']],
+   ['Guida alle tempeste','Servizio meteo di Solaria',[70,80,100],['Una tempesta si annuncia con le raffiche, poi la pioggia sul vetro, poi il primo lampo.','Conta i secondi tra il lampo e il tuono: ogni tre secondi, un chilometro.']],
+   ['Dizionario delle tessere','I Camminatori',[255,245,220],['Il linguaggio dei Camminatori è fatto di tessere: un inizio, un’osservazione, un consiglio, una chiusa.','Più sei in pace, più tessere ricevi.']],
+   ['Atlante dei venti','Anonimo',[100,140,160],['Il vento qui supera spesso i cinquanta chilometri all’ora. Le vetrate sono state progettate per cantare, non per rompersi.']],
+   ['Memorie di un contrabbandiere','Firmato «Il Notaio»',[60,40,30],['Ogni debito ha una firma. Alcune firme sono pieghe.']],
+  ];
+  for(const e of extra){if(B.length>=50)break;add(e[0],e[1],e[2],e[3])}
+  // storie delle singole civiltà
+  for(const c of CIV.slice(0,6)){if(B.length>=50)break;const sp=SP[c.speciesId];add('Storia di '+c.name,'Storici di '+c.name,toRGB(c.color||'#888',[120,120,120]),[
+   c.name+(sp?', popolo di '+sp.name+' ('+(sp.body||'')+').':'.'),'Oggi vivono in '+(c.state||'pace').toLowerCase()+'. La loro flotta conta '+(c.fleetStrength|0)+' unità; la ricchezza è stimata in '+(c.wealth|0)+'.',
+   'Indole: aggressività '+pct(c.aggression||0)+', commercio '+pct(c.trade||0)+', scienza '+pct(c.science||0)+', lealtà '+pct(c.loyalty||0)+'.','Ultimi fatti:\n\n'+((c.history||[]).slice(0,6).join('\n')||'Nessuno, e per loro è una buona notizia.')])}
+  // il libro di ogni merce
+  const GV=safe(()=>commodityValues,[]);safe(()=>goods,[]).forEach((g,i)=>{if(B.length>=50)return;add('Il libro dei '+g,'Gilda dei Mercanti',[[120,100,80],[90,140,70],[60,90,140],[200,120,40],[220,220,210],[140,160,190]][i%6],[g+'. Valore di base: '+(GV[i]||'?')+' crediti per unità.','Si compra dove si produce, si vende dove manca. Chi lo trasporta tra i sistemi giusti si arricchisce in fretta.','Proverbio di bordo: «Una stiva di '+g.toLowerCase()+' vuota pesa più di una piena.»'])});
+  // guide ai sistemi che hai visitato
+  for(const id of safe(()=>state.discovered.slice(-4),[])){if(B.length>=50)break;const sy=SYS[id];if(!sy)continue;add('Guida a '+sy.name,'Cartografi di Concordia',[50,70,120],[sy.name+'. '+(sy.planets?sy.planets.length+' pianeti':'')+'.',(sy.planets||[]).slice(0,8).map(p=>'• '+p.name+(p.population?' · '+p.population+' abitanti':' · disabitato')).join('\n')||'Nessun pianeta noto.'])}
+  if(state.liraStays&&B.length<50)add('Taccuino di volo','Lira Venn',[30,72,86],['Qui le notti sono lunghe. Il caffè aiuta, la coperta di più.','Ho ricominciato a contare le stelle dal vetro. Arrivo sempre a sette.','(Ultima pagina, a matita) Grazie per avermi lasciata restare.']);
+  let n=1;while(B.length<50){add('Taccuino senza titolo n. '+n,'—',[120,110,100],['Pagine bianche. Qualcuno, un giorno, le riempirà.']);n++}
+  return B.slice(0,50);
+ }
+ /* ── interfaccia: scaffale e libro aperto (occupa solo la parte bassa: sopra resta il fuoco o la finestra) ── */
+ const lcss=document.createElement('style');lcss.textContent=`
+#fzshelf,#fzbook{position:absolute;left:0;right:0;bottom:0;display:none;z-index:4}
+#fzshelf.on,#fzbook.on{display:block}
+#fzshelf{top:22%;background:linear-gradient(#2a1a10ee,#1a0f08f5);border-top:3px solid #6b4a2c;overflow:auto;padding:10px 8px 20px}
+#fzshelf h3{margin:2px 6px 8px;color:#ffd9a8;font:bold 13px monospace}
+#fzshelf .row{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;border-bottom:6px solid #4a2f1b;padding:6px 4px 0;margin-bottom:10px}
+#fzshelf .sp{all:unset;cursor:pointer;width:26px;height:108px;border-radius:2px 2px 0 0;writing-mode:vertical-rl;transform:rotate(180deg);font:10px Georgia,serif;color:#f6ead2;padding:4px 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(255,255,255,.12)}
+#fzbook{height:58%;perspective:900px}
+#fzbook .bk{position:absolute;left:3%;right:3%;top:0;bottom:4%;background:#3a2414;border-radius:6px;box-shadow:0 -8px 30px rgba(0,0,0,.55);transform:rotateX(14deg);transform-origin:50% 100%;padding:9px 10px 12px}
+#fzbook .pages{position:absolute;inset:9px 10px 12px;display:flex;border-radius:3px;overflow:hidden;background:#efe3c8}
+#fzbook .pg{flex:1;position:relative;padding:16px 14px 26px;color:#2b2018;font:14px/1.55 Georgia,'Times New Roman',serif;white-space:pre-wrap;overflow:hidden;background:linear-gradient(90deg,#efe3c8 0%,#f6ecd6 60%,#e6d6b6 100%)}
+#fzbook .pg.l{background:linear-gradient(90deg,#e8d9bb 0%,#f6ecd6 40%,#efe3c8 92%,#d8c6a2 100%)}
+#fzbook .pg.r{box-shadow:inset 14px 0 18px -10px rgba(60,40,20,.45)}
+#fzbook .pg .n{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#7a6650}
+#fzbook .pg .t{font:bold 15px Georgia,serif;margin-bottom:8px;color:#5a2a18}
+#fzbook .edge{position:absolute;right:-2px;top:12px;bottom:14px;width:6px;background:repeating-linear-gradient(#f3e8d0 0 2px,#d9c8a6 2px 3px);border-radius:0 3px 3px 0}
+#fzbook .turn{animation:fzturn .35s ease-in-out}@keyframes fzturn{0%{transform:rotateY(0)}50%{transform:rotateY(-18deg) scaleX(.94)}100%{transform:rotateY(0)}}
+#fzbook .ctl{position:absolute;right:12px;top:-34px;display:flex;gap:6px}
+#fortress.photo #fzshelf,#fortress.photo #fzbook{display:none!important}
+#fortress.reading #fzjoy,#fortress.reading #fzhint{display:none}`;document.head.appendChild(lcss);
+ const shelfEl=document.createElement('div');shelfEl.id='fzshelf';root.appendChild(shelfEl);
+ const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
+ let BOOKS=null,open=null;
+ function openShelf(){
+  BOOKS=buildBooks();shelfEl.innerHTML='<h3>📚 Libreria sotto la scala · '+BOOKS.length+' libri <button style="float:right" data-a="x">✕</button></h3>';
+  for(let r=0;r<BOOKS.length;r+=10){const row=document.createElement('div');row.className='row';
+   BOOKS.slice(r,r+10).forEach((b,i)=>{const s=document.createElement('button');s.className='sp';s.textContent=b.title;s.style.background=rgb(b.col);s.style.height=(96+((r+i)*37%28))+'px';s.onclick=e=>{e.stopPropagation();openBook(r+i)};row.appendChild(s)});shelfEl.appendChild(row)}
+  shelfEl.querySelector('[data-a=x]').onclick=e=>{e.stopPropagation();shelfEl.classList.remove('on')};
+  shelfEl.classList.add('on');
+ }
+ function paginate(b){const out=[{t:b.title,x:'di '+b.author}];for(const p of b.pages){let rest=String(p);while(rest.length>520){let cut=rest.lastIndexOf(' ',520);if(cut<200)cut=520;out.push({x:rest.slice(0,cut)});rest=rest.slice(cut+1)}out.push({x:rest})}return out}
+ function openBook(i){
+  shelfEl.classList.remove('on');const b=BOOKS[i];open={b,pages:paginate(b),at:0};root.classList.add('reading');
+  bookEl.querySelector('.bk').style.background=rgb(dk(b.col,.55));renderBook(false);bookEl.classList.add('on');
+ }
+ function renderBook(anim){
+  const two=innerWidth>=620,P=open.pages,el=bookEl.querySelector('.pages');
+  const cell=(k,cls)=>{const p=P[k];if(!p)return '<div class="pg '+cls+'"></div>';return '<div class="pg '+cls+'">'+(p.t?'<div class="t">'+p.t+'</div>':'')+(p.x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<div class="n">'+(k+1)+' / '+P.length+'</div></div>'};
+  el.innerHTML=two?cell(open.at,'l')+cell(open.at+1,'r'):cell(open.at,'r');
+  if(anim){el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
+ }
+ bookEl.addEventListener('pointerdown',e=>e.stopPropagation());
+ bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}
+  const r=bookEl.getBoundingClientRect(),step=innerWidth>=620?2:1;
+  if(e.clientX>r.left+r.width/2){if(open.at+step<open.pages.length){open.at+=step;renderBook(true);try{Snd.page()}catch(_){}}}
+  else if(open.at>0){open.at=Math.max(0,open.at-step);renderBook(true);try{Snd.page()}catch(_){}}});
+ shelfEl.addEventListener('pointerdown',e=>e.stopPropagation());
+ function closeBook(){bookEl.classList.remove('on');root.classList.remove('reading');open=null}
+ function hitLibrary(px,py){
+  if(!S||S.outside||S.cam.y>ROOM.h+.15)return false;
+  for(const [x0,x1,top] of [[-1.7,-.95,.5],[-.95,-.3,1.02],[-.3,.3,1.5],[.3,.85,1.95]])for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}
+  return false;
+ }
+ /* ── sedersi: sedie, divani, poltrone ── */
+ function seats(){
+  const U=ROOM.h,L=[{x:-.7,z:-.35,seat:.42,yaw:0,lvl:0},{x:.5,z:-.35,seat:.42,yaw:0,lvl:0},{x:-1.45,z:.9,seat:.44,yaw:-PI/2,lvl:0,name:'poltrona davanti al fuoco'}];
+  for(const ch of S.chairs||[])L.push({x:ch[0],z:ch[1],seat:.49,yaw:ch[2]==='n'?0:ch[2]==='s'?PI:ch[2]==='e'?PI/2:-PI/2,lvl:1});
+  for(const x of [1.78,2.2,2.64])L.push({x,z:-1.05,seat:.42,yaw:0,lvl:1});
+  L.push({x:2.5,z:1.92,seat:.45,yaw:.25,lvl:1,name:'poltroncina'});
+  return L.filter(s=>!(S.people||[]).some(p=>p.alpha>.3&&p.lvl===s.lvl&&Math.hypot(p.x-s.x,p.z-s.z)<.3));
+ }
+ function hitSeat(px,py){
+  const lv=S.cam.y>ROOM.h+.15?1:0;let best=null,bd=1e9;
+  for(const s of seats()){if(s.lvl!==lv)continue;const q=project(S.cam,[s.x,s.lvl*ROOM.h+s.seat,s.z]);if(!q||q.z>3.2)continue;const d=Math.hypot(q.x-px,q.y-py);if(d<Math.max(16,F/q.z*.3)&&d<bd){bd=d;best=s}}return best}
+ const standBtn=document.createElement('button');standBtn.id='fzstand';standBtn.textContent='🧍 Alzati';standBtn.style.cssText='position:absolute;left:18px;bottom:40px;display:none;z-index:5';root.appendChild(standBtn);
+ function sitOn(s){S.sit=s;S.level=s.lvl;S.onSt=false;Object.assign(S.cam,{x:s.x,z:s.z,yaw:s.yaw,pitch:-.05});standBtn.style.display='block';joyEl.style.display='none'}
+ function standUp(){if(!S||!S.sit)return;const s=S.sit;S.sit=null;S.cam.x=clamp(s.x+Math.sin(s.yaw)*.6,ROOM.x0+.35,ROOM.x1-.35);S.cam.z=clamp(s.z+Math.cos(s.yaw)*.6,ROOM.z0+.35,ROOM.z1-.35);standBtn.style.display='none';joyEl.style.display=''}
+ standBtn.addEventListener('click',e=>{e.stopPropagation();standUp()});
+ /* ── trofei: teste degli animali del pianeta, sulla parete ── */
+ function trophyNames(e){const pre=e.seaStack||e.coast?['Sauro di scogliera','Foca dalle corna','Drago di schiuma']:e.cold?['Cervo di brina','Lupo bianco','Muflone dei ghiacci']:e.desert?['Muflone delle dune','Iena di sale','Orice di vetro']:e.lava?['Toro di cenere','Lucertola di brace','Corvo di lava']:e.forest?['Alce cremisi','Cinghiale di muschio','Lince dei rami']:['Cervo del vento','Bisonte delle piane','Volpe d’ombra'];return pre}
+ function buildTrophies(sc){
+  const e=sc.env,U=ROOM.h,z=ROOM.z0,names=trophyNames(e),fur=e.cold?[226,222,214]:e.desert?[196,160,112]:e.lava?[70,40,36]:e.seaStack||e.coast?[96,118,130]:e.forest?[110,70,44]:[130,100,70];
+  const horn=e.lava?[40,20,18]:[232,220,196],wood=sc.P.frame;sc.trophies=[];
+  [[1.55,U+1.7],[2.55,U+1.7],[-1.3,U+1.75]].forEach(([x,y],k)=>{
+   const n0=sc.faces.length,col=dk(fur,.9+k*.08);
+   box(sc,x-.26,y-.32,z,x+.26,y+.32,z+.05,[wood,wood,dk(wood,.8),wood,dk(wood,.9),dk(wood,.9)],'solid','tnsew');   // targa
+   box(sc,x-.13,y-.16,z+.05,x+.13,y+.14,z+.3,[col,dk(col,.7),dk(col,.95),col,dk(col,.85),dk(col,.85)],'solid','tnsew'); // collo e cranio
+   box(sc,x-.08,y-.2,z+.28,x+.08,y-.04,z+.52,[col,dk(col,.7),dk(col,.9),col,dk(col,.85),dk(col,.85)],'solid','tnsew');  // muso
+   box(sc,x-.035,y-.1,z+.52,x+.035,y-.05,z+.535,[24,20,20],'solid','n');                                                   // naso
+   for(const s of [-1,1]){box(sc,x+s*.1,y+.02,z+.27,x+s*.13,y+.05,z+.285,[20,18,16],'solid','n');                         // occhi
+    if(k!==1){box(sc,x+s*.1,y+.12,z+.12,x+s*.14,y+.34,z+.16,horn,'solid','tnsew');box(sc,x+s*.12,y+.3,z+.12,x+s*.3,y+.34,z+.16,horn,'solid','tnsew');box(sc,x+s*.26,y+.34,z+.12,x+s*.3,y+.5,z+.16,horn,'solid','tnsew')}
+    else box(sc,x+s*.13,y+.08,z+.14,x+s*.22,y+.22,z+.18,dk(col,.8),'solid','tnsew')}                                      // orecchie
+   for(let i=n0;i<sc.faces.length;i++)sc.faces[i].lvl=1;
+   sc.trophies.push({x,y,z:z+.3,name:names[k]});
+  });
+ }
+
+ /* poltrona da lettura davanti al fuoco (piano terra), rivolta al camino */
+ function buildReadingChair(sc){const c1=[[120,70,52],[96,54,40]],x=-1.45,z=.9;
+  box(sc,x-.35,0,z-.35,x+.35,.44,z+.35,c1,'solid','tnsew');box(sc,x+.2,.44,z-.35,x+.38,1.0,z+.35,c1,'solid','tnsew');
+  box(sc,x-.35,0,z-.42,x+.35,.62,z-.32,c1,'solid','tnsew');box(sc,x-.35,0,z+.32,x+.35,.62,z+.42,c1,'solid','tnsew');
+  box(sc,x-.25,.44,z-.28,x+.15,.5,z+.28,[[200,150,110],[170,120,90]],'solid','tnsew');}
+
  partyBtn.addEventListener('click',e=>{e.stopPropagation();if(!S)return;if(S.party)endParty();else startParty()});
  /* ───────── ciclo ───────── */
  let last=0;
@@ -1358,7 +1571,7 @@
   S.time+=dt;S.day+=dt*S.dayRate*(S.fast?24:1);
   stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
-  stepPeople(dt);stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
+  stepPeople(dt);try{Snd.maybeCall(S)}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
@@ -1377,7 +1590,7 @@
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;try{talkEl.classList.remove('on')}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;
 })();
 

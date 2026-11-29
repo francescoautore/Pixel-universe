@@ -1839,7 +1839,7 @@ function walkerAttack(){
 /* Il Camminatore: una colomba di luce vista da dietro, ali alzate a V e coda a ventaglio, che batte lentamente le ali.
    Più luminosa di un sole; proietta brevi coni di luce che sfumano in fretta, più intensi vicino alle stelle.
    opts: {dir:angolo di volo (rad), boost:0..1 vicinanza a una stella, cone:false per non disegnare i coni, dim:0..1 luce attenuata} */
-function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
+function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
  const s=h/100,TAU=Math.PI*2,dir=opts.dir??0,boost=Math.max(0,Math.min(1,opts.boost||0)),dim=1-Math.max(0,Math.min(.6,opts.dim||0));
  const flap=Math.sin(t*.6),cy=-60*s; // ali lente (−60%)
  c.save();c.globalAlpha=alpha;c.translate(x,y);
@@ -1854,6 +1854,7 @@ function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
    c.fillStyle=g;c.beginPath();c.moveTo(0,cy);c.lineTo(ax*L+px*w,cy+ay*L+py*w);c.lineTo(ax*L-px*w,cy+ay*L-py*w);c.closePath();c.fill();
   }
  }
+ if(opts.figure===false){c.restore();return}
  // bagliore: più intenso del sole, ma la sagoma resta leggibile
  for(const [r,a0] of [[140,.2],[80,.38],[38,.7]]){
   const R=r*s*(1+boost*.25),g=c.createRadialGradient(0,cy,0,0,cy,R);g.addColorStop(0,'rgba(255,255,248,'+(a0*dim).toFixed(3)+')');g.addColorStop(.45,'rgba(255,250,230,'+(a0*.3*dim).toFixed(3)+')');g.addColorStop(1,'rgba(255,245,220,0)');
@@ -1912,6 +1913,22 @@ function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
  for(let i=0;i<7;i++){const k=((t*.25+i/7)%1),px=Math.sin(i*2.3+t*.5)*30*s,py=20*s+k*70*s;c.fillStyle='rgba(255,250,225,'+(.7*(1-k)*dim).toFixed(2)+')';c.save();c.translate(px,py);c.rotate(t*.6+i);c.fillRect(-1*s,-3*s,2*s,6*s);c.restore()}
  c.restore();
 }
+// v6.1 · versione «Velo»: la figura è sfumata nella sua luce, appena riconoscibile; l'occhio resta un punto azzurro
+const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');
+function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
+ const bl=h*.0185;
+ if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,opts);
+ if(opts.cone!==false)drawWalkerRaw(c,x,y,h,t,alpha,{...opts,figure:false});
+ const k=Math.min(1,320/h),W=Math.ceil(h*3.4*k),by=W*.72;
+ if(walkerOff.width<W||walkerOff.width>W*2){walkerOff.width=walkerOff.height=W}else walkerOffC.clearRect(0,0,walkerOff.width,walkerOff.height);
+ const Wc=walkerOff.width;drawWalkerRaw(walkerOffC,Wc/2,Wc*.72,h*k,t,1,{...opts,cone:false});
+ c.save();c.globalAlpha=alpha*.88;c.filter='blur('+bl.toFixed(1)+'px)';c.drawImage(walkerOff,0,0,Wc,Wc,x-Wc/2/k,y-Wc*.72/k,Wc/k,Wc/k);c.restore();
+ c.save();c.globalCompositeOperation='lighter';const cy=y-h*.6,dim=1-Math.max(0,Math.min(.6,opts.dim||0));
+ const g=c.createRadialGradient(x,cy,0,x,cy,h*.62);g.addColorStop(0,'rgba(255,250,235,'+(.16*alpha*dim).toFixed(3)+')');g.addColorStop(.4,'rgba(255,248,230,'+(.12*alpha*dim).toFixed(3)+')');g.addColorStop(1,'rgba(255,245,225,0)');c.fillStyle=g;c.beginPath();c.arc(x,cy,h*.62,0,Math.PI*2);c.fill();
+ const e=c.createRadialGradient(x,cy,0,x,cy,h*.11);e.addColorStop(0,'rgba(120,190,255,'+(.8*alpha*dim).toFixed(3)+')');e.addColorStop(1,'rgba(120,190,255,0)');c.fillStyle=e;c.beginPath();c.arc(x,cy,h*.11,0,Math.PI*2);c.fill();
+ c.restore();
+}
+window.drawWalkerFigure=drawWalkerFigure;window.walkerArt=(c,x,y,h,t)=>drawWalkerFigure(c,x,y,h,t,1,{cone:false});
 const sysExtent=new Map();
 function systemExtent(si){if(sysExtent.has(si))return sysExtent.get(si);const s=systems[si];let m=300;for(const p of s.planets){const q=planetPos(p,0);m=Math.max(m,Math.hypot(q.x,q.y))}sysExtent.set(si,m*1.1);return m*1.1}
 const _drawD=draw;

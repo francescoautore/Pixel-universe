@@ -90,29 +90,32 @@
  }
  /* ── fumetto sotto la colomba, leggermente trasparente ── */
  let bubble=null,lastSpoke=performance.now(),idx=0;
- function say(text,ms=9000){bubble={text,until:performance.now()+ms,born:performance.now()};lastSpoke=performance.now()}
+ // v6.1 · parla solo quando lo tocchi: si apre una finestrella con la sua figura nella luce e le parole sotto
+ const pcss=document.createElement('style');pcss.textContent=`#walkerPop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,86vw);z-index:90;display:none;background:rgba(8,10,24,.92);border:1px solid rgba(255,236,190,.45);border-radius:14px;padding:10px 12px 12px;color:#fff3d6;font:13px/1.45 monospace;text-align:center;box-shadow:0 0 40px rgba(255,240,200,.18)}
+#walkerPop.on{display:block}#walkerPop canvas{display:block;margin:0 auto 6px;width:200px;height:200px}#walkerPop p{margin:0 0 10px}#walkerPop .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}`;document.head.appendChild(pcss);
+ const pop=document.createElement('div');pop.id='walkerPop';pop.innerHTML='<canvas width="400" height="400"></canvas><p></p><div class="row"></div>';document.body.appendChild(pop);
+ let popRaf=0;
+ function anim(){const cv=pop.querySelector('canvas'),c=cv.getContext('2d'),t=performance.now()/1000;c.clearRect(0,0,400,400);c.fillStyle='#05060f';c.fillRect(0,0,400,400);
+  try{if(window.walkerArt)window.walkerArt(c,200,350,260,t);else if(window.drawWalkerFigure){c.save();c.filter='blur(7px)';c.globalAlpha=.75;window.drawWalkerFigure(c,200,350,260,t,1,{cone:false});c.restore()}}catch(e){}
+  if(pop.classList.contains('on'))popRaf=requestAnimationFrame(anim)}
+ function say(text){
+  pop.querySelector('p').textContent=text;const row=pop.querySelector('.row');row.innerHTML='';
+  const b=(lab,fn)=>{const x=document.createElement('button');x.textContent=lab;x.onclick=e=>{e.stopPropagation();fn()};row.appendChild(x)};
+  b('Ascolta ancora',()=>speak(true));if(window.walkerMenu)b('Altro',()=>{closePop();window.walkerMenu()});b('Chiudi',closePop);
+  pop.classList.add('on');cancelAnimationFrame(popRaf);popRaf=requestAnimationFrame(anim);lastSpoke=performance.now();
+ }
+ function closePop(){pop.classList.remove('on');cancelAnimationFrame(popRaf)}
  function speak(byClick){
   const w=W0();if(!w)return;
   const p=peace(),list=concerns();
-  if(p<30){if(byClick)say('(La colomba ti guarda, poi volge la luce altrove. Silenzio.)',5000);return}
+  if(p<30){if(byClick)say('(La luce si volge altrove. Silenzio.)');return}
   const c=byClick?list[idx++%Math.min(list.length,3)]:list[0];
   let text=compose(c,p,idx);
   if(byClick&&p>=70){const h=help(c);if(h)text+=' '+h}
   if(byClick)w.reson=Math.min(100,(w.reson||0)+1);
-  say(text,Math.min(16000,5000+text.length*55));
+  say(text);
  }
- // parlano quando vogliono: più spesso con chi è in pace, mai con chi non lo è
- setInterval(()=>{
-  try{
-   if(!state||!W0()||document.getElementById('overlay')?.classList.contains('show'))return;
-   const visible=(state.mode==='system'&&here())||(state.mode==='galaxy'&&window.__walkerScreen&&performance.now()-window.__walkerScreen.at<1500);
-   if(!visible||bubble)return;
-   const p=peace();if(p<45)return;
-   const wait=p>=80?60000:p>=60?110000:180000;
-   const top=concerns()[0];
-   if(performance.now()-lastSpoke>wait||(top.sev>=85&&performance.now()-lastSpoke>25000))speak(false);
-  }catch(e){}
- },4000);
+ // v6.1 · non parla più di sua iniziativa: solo se lo tocchi
  // tocco sulla colomba: intercetta prima della mappa
  const C=document.getElementById('game');
  let tap=null;
@@ -120,7 +123,7 @@
   if(s.mode==='system'&&!(state.mode==='system'&&here()))return false;if(s.mode==='galaxy'&&state.mode!=='galaxy')return false;return Math.hypot(x-s.x,y-s.y)<s.r};
  window.addEventListener('pointerdown',e=>{if(e.target!==C||!onSprite(e))return;e.stopPropagation();tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}},true);
  for(const ev of ['pointermove','pointerup','pointercancel'])window.addEventListener(ev,e=>{if(!tap||e.pointerId!==tap.id)return;e.stopPropagation();
-  if(ev==='pointerup'){if(performance.now()-tap.t<600&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<14){if(bubble&&performance.now()-bubble.born>600&&window.walkerMenu)window.walkerMenu();else speak(true)}tap=null}
+  if(ev==='pointerup'){if(performance.now()-tap.t<600&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<14){if(!pop.classList.contains('on'))speak(true)}tap=null}
   else if(ev==='pointercancel')tap=null},true);
  function wrap(c,text,maxW){const words=text.split(' '),lines=[];let line='';for(const w of words){const t=line?line+' '+w:w;if(c.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);return lines}
  const _draw=draw;
