@@ -30,10 +30,10 @@ const cv=root.querySelector('#s3cv'),c=cv.getContext('2d'),hint=root.querySelect
 const N=512,MK=N-1,FOV=1.2,TF=Math.tan(FOV/2);
 let vk='ship',windS=.5,windA=0,windLat=0,windFwd=0,FA=[],hearts=[],discN=0,veh=null,boost=false,bank=0,alt=64,on=false,W=300,H=560,T=null,img,buf,cols=[],pos={x:256,y:290},ang=-Math.PI/2,pit=0,jz=0,vz=0,third=false,joy={x:0,y:0},wk={},wmode='auto',rafId=0,tt0=0,last=0,hits=[];
 // Risoluzione dinamica: parte alta (fino ai pixel reali dello schermo, max 900 colonne) e si adatta da sola alla velocità del telefono
-const RESMAX=()=>Math.max(420,Math.min(900,innerWidth*(window.devicePixelRatio||1)));let RES=Math.min(760,RESMAX()),resAcc=0,resN=0,resT=0;
+const RESMAX=()=>Math.max(420,Math.min(900,innerWidth*(window.devicePixelRatio||1)));let rsOpened=false,RES=Math.min(760,RESMAX()),resAcc=0,resN=0,resT=0;
 function adaptRes(dt){resAcc+=dt;resN++;resT+=dt;if(resT<1.5)return;const avg=resAcc/resN;resAcc=resN=resT=0;
  if(avg>.034&&RES>420){RES=Math.max(420,RES*.85);rs()}else if(avg<.019&&RES<RESMAX()){RES=Math.min(RESMAX(),RES*1.1);rs()}}
-const rs=()=>{const k=RES/innerWidth;W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);img=c.createImageData(W,H);buf=new Uint32Array(img.data.buffer);cols=null};addEventListener('resize',()=>{rs()});rs();
+const rs=()=>{const k=(on||rsOpened?RES:420)/innerWidth;rsOpened=true;W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);img=c.createImageData(W,H);buf=new Uint32Array(img.data.buffer);cols=null};addEventListener('resize',()=>{if(on)rs()});rs(); // ridimensiona solo quando la vista è aperta: il menu non paga nulla
 const pk=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
 const R=n=>rand(n);
 function vn(x,y,seed,per){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,g=(a,b)=>R(seed+(((a%per)+per)%per)*7919+(((b%per)+per)%per)*104729),u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
@@ -417,7 +417,7 @@ function start(si=surfaceSystem,pi=surfacePlanet,over){
  try{close()}catch(e){}
  T=build(si,pi,over);veh=T.sea?'boat':T.type===5?'fly':null;vk='ship';vupd();boost=false;bank=0;alt=66;pos=veh==='boat'?{x:PAD.x,y:PAD.y+PAD.r+26}:veh==='fly'?{x:PAD.x,y:PAD.y+130}:{x:PAD.x,y:PAD.y+36};ang=veh==='boat'?Math.PI/2:-Math.PI/2;pit=0;jz=vz=0;third=!!veh;wmode='auto';root.querySelector('#s3w').textContent='☔ Meteo: auto';
  try{me=window.__crewSprite({seed:hash(SEED+4242),role:'Capitano',name:'Tu',species:(raceChoice()?.id??3),skill:80})}catch(e){me=null}
- darts=DARTS;setScope(false);FA=spawnFauna();hearts=[];discN=((state.s3fauna||{})[surfaceSystem+':'+surfacePlanet]||[]).length;prep();on=true;last=tt0=performance.now();document.body.classList.add('s3-on');cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+ darts=DARTS;setScope(false);FA=spawnFauna();hearts=[];discN=((state.s3fauna||{})[surfaceSystem+':'+surfacePlanet]||[]).length;rs();prep();on=true;last=tt0=performance.now();document.body.classList.add('s3-on');cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
  toast('Vista in prima persona · trascina per guardare · joystick per muoverti')}
 function stop(){on=false;cancelAnimationFrame(rafId);document.body.classList.remove('s3-on');setScope(false)}
 op.addEventListener('click',()=>start());
