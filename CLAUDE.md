@@ -59,3 +59,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/48-storia-2.js` (2 KB)
 - `src/49-fortezza-della-solitudine.js` (48 KB)
 - `src/50-i-camminatori.js` (11 KB)
+
+## Fortezza della solitudine (src/49-…)
+- Interno: `buildRoom` (piano terra) + `buildUpper` (scala, libreria sotto la scala, piano di sopra). Facce con `lvl` 0/1/2(scala).
+- Esterno: `buildOutside` (legno) / `buildBrutal`; mare: `drawSea`, `stepSpray`. Audio: oggetto `Snd`.
+- Direzione artistica: docs/art-direction-fortezza.md
