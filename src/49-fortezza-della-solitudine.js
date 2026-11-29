@@ -372,13 +372,19 @@
   w.wind=.3+w.storm*.55+w.gust*.5+Math.sin(sc.time*.37)*.08;
   w.flash=Math.max(0,w.flash-dt*2.6);
   if(w.storm>.55&&Math.random()<dt*(w.storm-.5)*.22){lightning(sc)}
-  if(w.bolt){w.boltT-=dt;if(w.boltT<=0)w.bolt=null}
+  if(w.bolt){w.boltT-=dt;const tt=sc.time-w.bolt.t0;let I=0;for(const p of w.bolt.pulses)if(tt>=p)I=Math.max(I,Math.exp(-(tt-p)*13));w.bolt.I=I;w.flash=Math.max(w.flash,I*(w.bolt.sheet?.45:.6+.4*w.bolt.near));if(w.boltT<=0)w.bolt=null}
  }
+ /* fulmini: canale principale ramificato, più colpi di ritorno che fanno pulsare la luce, lampi "a lenzuolo"
+    dentro le nubi; il tuono arriva in ritardo secondo la distanza e dalla direzione del fulmine */
+ function boltBranch(az,el,dir,len,depth,out){const pts=[[az,el]];let a=az,e=el;
+  for(let i=0;i<len;i++){a+=dir*.004+(Math.random()-.5)*.032;e-=.011+Math.random()*.02;pts.push([a,e]);if(e<-.03)break;
+   if(depth<2&&i>2&&Math.random()<.13)boltBranch(a,e,(Math.random()<.5?-1:1)*(1.5+Math.random()*2.5),5+(Math.random()*10|0),depth+1,out)}
+  out.push({pts,depth});return out}
  function lightning(sc){
-  const w=sc.weather,az=sc.cam.yaw+(Math.random()-.5)*1.6,near=Math.random();
-  const seg=[];let x=0,y=0;for(let i=0;i<14;i++){x+=(Math.random()-.5)*.025;y+=.012+Math.random()*.012;seg.push([x,y]);if(Math.random()<.18)seg.push(null)}
-  w.bolt={az,top:.38+Math.random()*.1,seg,near};w.boltT=.22;w.flash=Math.max(w.flash,.55+near*.45);
-  Snd.thunder(1.2+(1-near)*3.5,.5+near*.5);
+  const w=sc.weather,near=Math.random(),sheet=Math.random()<.33,az=sc.cam.yaw+(Math.random()-.5)*(sheet?2.6:1.7);
+  const pulses=[0,.07+Math.random()*.05];if(Math.random()<.65)pulses.push(.17+Math.random()*.1);if(Math.random()<.3)pulses.push(.34+Math.random()*.12);
+  w.bolt={az,near,sheet,t0:sc.time,pulses,I:0,branches:sheet?[]:boltBranch(az,.42+Math.random()*.14,(Math.random()-.5)*2,44,0,[])};w.boltT=1.2;
+  Snd.thunder(sheet?2.4+(1-near)*4:.12+(1-near)*3.4,sheet?.35+near*.3:.55+near*.5,Math.sin(az-sc.cam.yaw),!sheet&&near>.72);
  }
  /* ───────── esterno (sfondo) ───────── */
  function ridgeH(r,az){let h=0,f=1,a=1,n=0;for(let o=0;o<5;o++){const v=1-Math.abs(Math.sin(az*f*2.5+r.seed*.31+o*1.7)*.7+Math.sin(az*f*5.3+r.seed*.17+o)*.3);h+=v*v*a;n+=a;f*=2.07;a*=.48}return r.base+r.amp*(h/n)*1.5}
@@ -417,12 +423,22 @@
   const cl=mix(mix([30,32,40],[200,205,215],sun.dayL),[240,150,110],sun.dusk*.45),cd=mix([12,12,18],[90,94,104],sun.dayL);
   for(const k of sc.clouds){
    k.az+=w.wind*.0016*(1.2-k.el);if(!span(k.az))continue;const q=P(k.az,k.el);if(!q)continue;const wd=Math.tan(k.w)*F*.7,hd=k.h*F*1.6;
-   c.fillStyle=rgb(mix(cl,cd,w.storm*.8),((.25+w.storm*.6)*(.6+k.d*.4)).toFixed(2));
+   let cc=mix(cl,cd,w.storm*.8),ca=(.25+w.storm*.6)*(.6+k.d*.4);if(w.bolt&&w.bolt.I>.02){let d=k.az-w.bolt.az;d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));const bo=w.bolt.I*(w.bolt.sheet?.9:.7)*Math.exp(-d*3.2);cc=mix(cc,[236,236,255],Math.min(1,bo*1.3));ca=Math.min(1,ca+bo*.5)}
+   c.fillStyle=rgb(cc,ca.toFixed(2));
    for(let i=0;i<5;i++){c.beginPath();c.ellipse(q[0]+(i-2)*wd*.25,q[1]+Math.sin(i*1.7)*hd*.25,wd*.32,hd*(.6+.25*Math.sin(i)),0,0,TAU);c.fill()}
   }
   // fulmine
-  if(w.bolt&&span(w.bolt.az)){const b=w.bolt,q0=P(b.az,b.top);if(q0){c.strokeStyle='rgba(240,245,255,.95)';c.lineWidth=b.near>.6?2:1;c.beginPath();let px=q0[0],py=q0[1];c.moveTo(px,py);
-   for(const s of b.seg){if(!s){c.moveTo(px,py);continue}const q=P(b.az+s[0]*3,b.top-s[1]*1.4);if(!q)continue;c.lineTo(q[0],q[1]);px=q[0];py=q[1]}c.stroke()}}
+  if(w.bolt&&w.bolt.I>.02&&span(w.bolt.az)){const b=w.bolt,I=b.I;c.save();c.globalCompositeOperation='lighter';
+   const o0=P(b.az,b.sheet?.32:(b.branches.length?b.branches[b.branches.length-1].pts[0][1]:.45));
+   if(o0){const R=F*(b.sheet?.9:.6)*(.6+b.near*.6),g=c.createRadialGradient(o0[0],o0[1],0,o0[0],o0[1],R);g.addColorStop(0,'rgba(210,210,255,'+(.4*I).toFixed(3)+')');g.addColorStop(1,'rgba(160,160,255,0)');c.fillStyle=g;c.fillRect(o0[0]-R,o0[1]-R,R*2,R*2)}
+   c.lineCap='round';c.lineJoin='round';
+   for(const br of b.branches){const pts=br.pts.map(p=>P(p[0],p[1])).filter(Boolean);if(pts.length<2)continue;const wk=br.depth===0?1:br.depth===1?.55:.32;
+    const path=()=>{c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1])};
+    path();c.strokeStyle='rgba(130,140,255,'+(.16*I*wk).toFixed(3)+')';c.lineWidth=(9+b.near*12)*wk;c.stroke();
+    path();c.strokeStyle='rgba(200,208,255,'+(.42*I*wk).toFixed(3)+')';c.lineWidth=(2.6+b.near*3.5)*wk;c.stroke();
+    path();c.strokeStyle='rgba(255,255,255,'+Math.min(1,I*1.1*Math.min(1,wk*1.6)).toFixed(3)+')';c.lineWidth=Math.max(.6,(.9+b.near*1.3)*wk);c.stroke();
+    if(br.depth===0){const e=pts[pts.length-1],R=F*.25*(.5+b.near),g=c.createRadialGradient(e[0],e[1],0,e[0],e[1],R);g.addColorStop(0,'rgba(230,230,255,'+(.5*I).toFixed(3)+')');g.addColorStop(1,'rgba(200,200,255,0)');c.fillStyle=g;c.fillRect(e[0]-R,e[1]-R,R*2,R*2)}}
+   c.restore()}
   const fogC=mix(hor,[180,184,190],w.fog*.6);
   const landBase=sc.env.cold?[230,236,244]:sc.env.desert?[196,140,90]:sc.env.lava?[44,36,36]:sc.env.forest?[52,84,56]:sc.env.gas?[230,190,160]:[96,100,92];
   // mare sotto l'orizzonte
@@ -431,6 +447,7 @@
    c.fillStyle=rgb(sea);c.fillRect(0,Math.max(0,yH),RW,RH);
    c.fillStyle=rgb(mix(sea,[230,240,250],.35),.5);
    for(let i=0;i<70;i++){const el=-.01-Math.pow(R(i*5),2)*.6,az=cam.yaw+(R(i*5+1)-.5)*2.6+Math.sin(sc.time*.8+i)*.01,q=P(az,el);if(!q)continue;c.fillRect(q[0],q[1],2+R(i)*6,1)}
+   if(w.bolt&&w.bolt.I>.05&&!w.bolt.sheet&&span(w.bolt.az)){c.fillStyle='rgba(225,228,255,'+(.3*w.bolt.I).toFixed(3)+')';for(let i=0;i<22;i++){const q=P(w.bolt.az+(Math.random()-.5)*.03,-.01-i*.018);if(q)c.fillRect(q[0]-(2+i*.5),q[1],4+i,1)}}
    if(sun.el>-.05&&span(sun.az)){c.fillStyle=rgb([255,220,170],(.35*(1-w.storm*.8)).toFixed(2));for(let i=0;i<24;i++){const q=P(sun.az,-.01-i*.02);if(q)c.fillRect(q[0]-(3+i*.6)+Math.sin(sc.time*3+i)*3,q[1],6+i*1.2,1)}}
   }
   // catene montuose, dalla più lontana
@@ -738,15 +755,24 @@
    set(parts.fire.gain,(inside?.34:.03)*fl/(1+dF*dF*.12),.15);set(parts.fireF.frequency,200+fl*90,.2);
   }
   function purr(v,pet){if(!ctx||!parts)return;parts.purr.gain.setTargetAtTime((S&&S.outside?0:v)*(pet?1.6:1)*(.85+.15*Math.sin(performance.now()/380)),ctx.currentTime,.25)}
-  // tuono: schiocco iniziale, poi un rotolare di più boati che si allontanano, tutto nel riverbero
-  function thunder(delay,power){
-   if(!ctx||!parts)return;const t0=ctx.currentTime+delay,p0=Math.random()*1.4-.7;
-   const n=2+Math.floor(Math.random()*3);
-   for(let k=0;k<n;k++){const t=t0+k*(.25+Math.random()*.6),pw=power*(1-k*.18);
-    const s=ctx.createBufferSource();s.buffer=parts.BN;const f=mk('lowpass',1100-k*200,.7);f.frequency.setValueAtTime(1100-k*200,t);f.frequency.exponentialRampToValueAtTime(55,t+3.2);
-    const gg=ctx.createGain(),pp=pan(clamp(p0+(Math.random()-.5)*.6,-1,1));gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(1.1*pw,t+.06+k*.05);gg.gain.exponentialRampToValueAtTime(.4*pw,t+.9);gg.gain.exponentialRampToValueAtTime(.0001,t+4.2);
-    chain(s,f,gg,pp,parts.outBus);const sd=g(.6);gg.connect(sd);sd.connect(parts.verb);s.start(t,Math.random()*3);s.stop(t+4.4)}
-   if(power>.75){const c2=ctx.createBufferSource();c2.buffer=parts.WN;const h=mk('highpass',1400),g3=ctx.createGain();g3.gain.setValueAtTime(.55*power,t0);g3.gain.exponentialRampToValueAtTime(.0001,t0+.3);chain(c2,h,g3,parts.outBus);const sd=g(.8);g3.connect(sd);sd.connect(parts.verb);c2.start(t0);c2.stop(t0+.35)}
+  // tuono: se il fulmine è vicino, prima lo schianto lacerante (crepitii a raffica), poi il boato profondo;
+  // dopo, un rotolare di brontolii che si allontanano e girano nel riverbero, dalla direzione del lampo
+  function thunder(delay,power,pn=0,close=false){
+   if(!ctx||!parts)return;const t0=ctx.currentTime+delay,P0=clamp(pn,-.9,.9);
+   const send=(node,amt)=>{const sd=g(amt);node.connect(sd);sd.connect(parts.verb)};
+   if(close){
+    for(let k=0;k<10;k++){const t=t0+k*(.008+Math.random()*.03),s0=ctx.createBufferSource();s0.buffer=parts.WN;const h=mk('highpass',1800+Math.random()*2500,.7),gg=ctx.createGain(),pp=pan(clamp(P0+(Math.random()-.5)*.3,-1,1));
+     gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.7*power*(1-k*.06),t+.004);gg.gain.exponentialRampToValueAtTime(.0001,t+.05+Math.random()*.06);chain(s0,h,gg,pp,parts.outBus);send(gg,.5);s0.start(t,Math.random()*2);s0.stop(t+.15)}
+    const o=ctx.createOscillator(),og=ctx.createGain(),op=pan(P0);o.type='sine';o.frequency.setValueAtTime(90,t0+.05);o.frequency.exponentialRampToValueAtTime(32,t0+1.6);
+    og.gain.setValueAtTime(.0001,t0+.04);og.gain.exponentialRampToValueAtTime(.9*power,t0+.09);og.gain.exponentialRampToValueAtTime(.0001,t0+2.2);chain(o,og,op,parts.outBus);send(og,.4);o.start(t0+.04);o.stop(t0+2.3);
+   }
+   const n=3+Math.floor(Math.random()*4);
+   for(let k=0;k<n;k++){const t=t0+(close?.12:0)+k*(.22+Math.random()*.7),pw=power*(1-k*.13)*(close?.9:1);
+    const s0=ctx.createBufferSource();s0.buffer=parts.BN;const f0=(close?1400:900)-k*120,f=mk('lowpass',f0,.6);f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(45,t+4+k*.6);
+    const gg=ctx.createGain(),pp=pan(clamp(P0+(Math.random()-.5)*(.4+k*.15),-1,1));gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(1.05*pw,t+.05+k*.06+(close?0:.15));gg.gain.exponentialRampToValueAtTime(.38*pw,t+1.1);gg.gain.exponentialRampToValueAtTime(.0001,t+5.5+k*.5);
+    chain(s0,f,gg,pp,parts.outBus);send(gg,.75);s0.start(t,Math.random()*3);s0.stop(t+6.5+k*.5)}
+   // sub-basso che fa vibrare i vetri
+   const sb=ctx.createBufferSource();sb.buffer=parts.BN;const lf=mk('lowpass',90,.9),sg=ctx.createGain();sg.gain.setValueAtTime(.0001,t0);sg.gain.exponentialRampToValueAtTime(.8*power,t0+.3);sg.gain.exponentialRampToValueAtTime(.0001,t0+4.5);chain(sb,lf,sg,parts.outBus);sb.start(t0,Math.random()*3);sb.stop(t0+4.6);
   }
   // onda che si infrange sullo scoglio: tonfo profondo, esplosione di schiuma, risacca che si ritira
   function crash(power,p,dist){
@@ -1810,6 +1836,6 @@
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
  function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
- window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;
+ window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;window.fortressLightning=()=>{if(S)lightning(S)};
 })();
 
