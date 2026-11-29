@@ -118,7 +118,7 @@ function sampleSurface(st,X,Y,Z){
 const texCache=new Map();
 function texObj(w,h){return {w,h,rgb:new Uint8ClampedArray(w*h*3),kind:new Uint8Array(w*h)}}
 function fillRows(t,o,y0,y1){
- const st=t.st,seed=t.seed,fineOn=o.w>500;
+ const st=t.st,seed=t.seed,fineOn=o.w>500,microOn=o.w>1500;
  for(let y=y0;y<y1&&y<o.h;y++){
   const lat=(.5-(y+.5)/o.h)*PI,cl=Math.cos(lat),sl=Math.sin(lat);
   for(let x=0;x<o.w;x++){
@@ -126,7 +126,8 @@ function fillRows(t,o,y0,y1){
    const s=sampleSurface(st,X,Y,Z);
    const relief=terrainNoise(X*6.2,Y*6.2,seed+717,Z*6.2);
    const fine=fineOn?terrainNoise(X*19,Y*19,seed+971,Z*19)-.5:0;
-   const g=s.glow?1.1:1+(relief-.5)*.36+fine*.30,i=y*o.w+x;
+   const micro=microOn?terrainNoise(X*58,Y*58,seed+1291,Z*58)-.5:0; // dettaglio fine extra della texture 2048×1024
+   const g=s.glow?1.1:1+(relief-.5)*.36+fine*.30+micro*.16,i=y*o.w+x;
    o.rgb[i*3]=s.r*g;o.rgb[i*3+1]=s.g*g;o.rgb[i*3+2]=s.b*g;o.kind[i]=s.kind;
   }
  }
@@ -134,14 +135,14 @@ function fillRows(t,o,y0,y1){
 function globeTexture(si,p){
  const key=si+':'+p.id+':'+p.type+(p.world||'');let t=texCache.get(key);
  if(t)return t;
- t={key,p,st:planetStyle(si,p),seed:worldSeed(si,p.id),lo:texObj(256,128),hi:texObj(1024,512),hiRow:0,hiReady:false};
+ t={key,p,st:planetStyle(si,p),seed:worldSeed(si,p.id),lo:texObj(256,128),hi:texObj(2048,1024),hiRow:0,hiReady:false};
  fillRows(t,t.lo,0,128);
  texCache.set(key,t);if(texCache.size>5)texCache.delete(texCache.keys().next().value);
  return t;
 }
 function refineTexture(t,budget=7){
  if(t.hiReady)return false;const start=performance.now();
- while(t.hiRow<t.hi.h&&performance.now()-start<budget){fillRows(t,t.hi,t.hiRow,t.hiRow+4);t.hiRow+=4}
+ while(t.hiRow<t.hi.h&&performance.now()-start<budget){fillRows(t,t.hi,t.hiRow,t.hiRow+2);t.hiRow+=2}
  if(t.hiRow>=t.hi.h){t.hiReady=true;return true}return false;
 }
 function terrainAt(si,p,v){const s=sampleSurface(planetStyle(si,p),v[0]*1.9,-v[1]*1.9,v[2]*1.9);return {kind:s.kind,name:s.name,benefit:s.benefit}}
@@ -1278,7 +1279,7 @@ renderSurface=function(now){
  if(surfaceBattle&&!surfacePaused)advanceGroundFront(surfaceBattle,delta);
  const W=surfaceCanvas.width,H=surfaceCanvas.height;
  const moving=G.drag||!!G.anim||Math.abs(G.vel.x)>.05||Math.abs(G.vel.y)>.05||performance.now()-(G.lastMove||0)<180;
- const qHi=Math.min(1,Math.sqrt(9e5/(W*H))),qLo=Math.min(qHi,Math.sqrt(2.6e5/(W*H)));
+ const qHi=Math.min(1,Math.sqrt(2.4e6/(W*H))),qLo=Math.min(qHi,Math.sqrt(4.5e5/(W*H)));
  if(G.dirty||!G.img||(!moving&&G.layerQ!==qHi))renderGlobePixels(moving?qLo:qHi);
  sx.imageSmoothingEnabled=G.layerQ<.75;sx.drawImage(G.layer,0,0,W,H);sx.imageSmoothingEnabled=false;
  const d=surfaceData(surfaceSystem,surfacePlanet),plan=cityPlan(surfaceSystem,surfacePlanet),rt=bioRuntime(G.key);

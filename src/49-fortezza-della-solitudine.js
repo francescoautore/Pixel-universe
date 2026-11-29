@@ -100,8 +100,9 @@
  root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
- let RW=320,RH=640,F=300;
- function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));cv.width=RW;cv.height=RH;F=(RW/2)/Math.tan(.66)}
+ let RW=320,RH=640,F=300,SC=1;
+ // Alta risoluzione: la scena resta disegnata in coordinate RW×RH, ma la tela ha SC volte i pixel (fino ai pixel reali dello schermo, max 3×, max ~3 Mpx)
+ function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));const dev=innerWidth*(window.devicePixelRatio||1)/RW;SC=Math.max(1,Math.min(3,dev,Math.sqrt(3e6/(RW*RH))));cv.width=Math.round(RW*SC);cv.height=Math.round(RH*SC);F=(RW/2)/Math.tan(.66)}
  addEventListener('resize',()=>{if(S)resize()});
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
@@ -583,7 +584,7 @@
   S.time+=dt;S.day+=dt*S.dayRate*(S.fast?24:1);
   stepWeather(S,dt);stepMove(S,dt);stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
-  cx2.setTransform(1,0,0,1,0,0);cx2.imageSmoothingEnabled=false;
+  cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   drawExterior(cx2,S,sun);
   drawInterior(cx2,S,sun);
   // vignetta calda
