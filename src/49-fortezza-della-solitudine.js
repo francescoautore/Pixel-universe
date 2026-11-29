@@ -212,7 +212,7 @@
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
     gradoni. Di sopra: tavolo da pranzo con sei sedie e lampada a sospensione, salotto con divano, tavolino,
     tappeto e cuscini a terra, poltroncina davanti alla vetrata nord-est, tre cabinati da sala giochi. */
- const ST={xa:-2.6,xb:.9,za:-2.48,zb:-1.62};
+ const ST={xa:-2.0,xb:1.5,za:-2.48,zb:-1.62},LIB=[[-1,-.35,.5],[-.35,.3,1.02],[.3,.95,1.54],[.95,1.25,1.98]];
  const stairH=x=>clamp((x-ST.xa)/(ST.xb-ST.xa),0,1)*ROOM.h;
  function qo(sc,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)pts=pts.slice().reverse();quad(sc,pts,col,kind,extra)}
  const ARCADE=[{z:2.15,body:[28,26,40],side:[200,40,120],mq:[255,80,180],game:0,name:'GALAXY RAID'},{z:1.45,body:[24,30,36],side:[40,170,220],mq:[90,220,255],game:1,name:'MAZE MUNCH'},{z:.8,body:[36,28,24],side:[240,170,40],mq:[255,200,80],game:2,name:'NEON RACER'}];
@@ -228,13 +228,13 @@
   // libreria a gradoni sotto la scala
   n0=sc.faces.length;
   const bookCols=[[150,40,40],[40,80,130],[200,170,80],[60,110,70],[120,70,130],[210,200,180],[90,60,40],[30,30,34]];let k=0;
-  for(const [a,b,top] of [[-1.7,-.95,.5],[-.95,-.3,1.02],[-.3,.3,1.5],[.3,.85,1.95]]){
+  for(const [a,b,top] of LIB){
    box(sc,a,0,z0,b,top,z0+.38,[P.frame,P.frame,dk(P.frame,.7),P.frame,P.frame,P.frame],'solid','tnew');
    for(let y=.1;y<top-.2;y+=.46){box(sc,a+.02,y-.03,z0,b-.02,y,z0+.36,P.frame,'solid','tn');let x=a+.04;
     while(x<b-.08){const w=.04+R(sc.env.seed+k*3)*.05,hh=Math.min(.28+R(sc.env.seed+k*3+1)*.14,top-y-.06);if(hh>.12)quad(sc,[[x,y,z0+.34],[x+w,y,z0+.34],[x+w,y+hh,z0+.34],[x,y+hh,z0+.34]],bookCols[k%bookCols.length],'solid',{bias:.03});x+=w+.006;k++}}
   }
   // soffitto del piano terra con il vano scala, e pavimento del piano di sopra
-  const XS=[x0,ST.xa,-1.725,-.85,.025,ST.xb,1.6,2.3,x1];
+  const XS=[x0,ST.xa,ST.xa+(ST.xb-ST.xa)*.25,ST.xa+(ST.xb-ST.xa)*.5,ST.xa+(ST.xb-ST.xa)*.75,ST.xb,2.25,x1];
   for(let i=0;i<XS.length-1;i++){const a=XS[i],b=XS[i+1],inHole=a>=ST.xa-.01&&b<=ST.xb+.01,za=inHole?ST.zb:z0;
    quad(sc,[[a,h,za],[b,h,za],[b,h,z1],[a,h,z1]],P.ceil,'ceil');}
   n0=sc.faces.length;
@@ -251,8 +251,8 @@
   // canna fumaria che attraversa il piano
   box(sc,x0,U,-.55,x0+.45,U+H2,.45,[P.stone2,P.stone,P.stone2,P.stone2,dk(P.stone,.95),P.stone],'solid','nse');
   // parapetto del vano scala
-  for(const x of [-2.5,-1.6,-.7,.2])box(sc,x-.025,U,ST.zb-.03,x+.025,U+.95,ST.zb+.02,P.frame,'solid','nsew');
-  box(sc,ST.xa,U+.92,ST.zb-.04,.3,U+.98,ST.zb+.03,dk(P.frame,1.2),'solid','tbnsew');
+  for(let x=ST.xa+.1;x<ST.xb-.55;x+=.9)box(sc,x-.025,U,ST.zb-.03,x+.025,U+.95,ST.zb+.02,P.frame,'solid','nsew');
+  box(sc,ST.xa,U+.92,ST.zb-.04,ST.xb-.6,U+.98,ST.zb+.03,dk(P.frame,1.2),'solid','tbnsew');
   box(sc,ST.xa-.04,U,ST.za,ST.xa+.03,U+.98,ST.zb,dk(P.frame,1.1),'solid','tbew');
   // tavolo da pranzo, sei sedie, lampada a sospensione
   const tw=wood?[[118,78,46],[92,60,34]]:[[70,70,68],[54,54,52]],ch=wood?[[100,66,40],[80,52,30]]:[[44,44,46],[34,34,36]];
@@ -643,8 +643,8 @@
   Snd.purr(clamp(.06+sc.petting*.5,0,.6)/(1+d*d*.25),sc.petting>0);
  }
  /* ───────── movimento ───────── */
- const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.9,-2.5,1.0,-1.55],[2.4,-2.3,2.75,-1.85],[2.3,1.85,2.8,2.35],[-1.85,.45,-1.05,1.35]];
- const SOLID1=[[-3,.4,-2.15,2.55],[-3,-1.5,-2.3,-.6],[-3,-.6,-2.5,.5],[-1.45,.05,1.35,2.35],[1.3,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.6,-2.5,.3,-1.55]];
+ const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.4,-2.5,1.6,-1.55],[2.4,-2.3,2.75,-1.85],[2.3,1.85,2.8,2.35],[-1.85,.45,-1.05,1.35]];
+ const SOLID1=[[-3,.4,-2.15,2.55],[-3,-1.5,-2.3,-.6],[-3,-.6,-2.5,.5],[-1.45,.05,1.35,2.35],[1.3,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.0,-2.5,.9,-1.55]];
  function stepMove(sc,dt){
   const cam=sc.cam,sp=1.4,fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let vx=(fx*-joy.y+rx*joy.x)*sp,vz=(fz*-joy.y+rz*joy.x)*sp;
@@ -654,8 +654,8 @@
   sc.level=sc.level||0;
   if(sc.sit){const st=sc.sit;if(keys.w||keys.s||keys.a||keys.d){standUp();return}cam.x=st.x;cam.z=st.z;cam.y=st.lvl*ROOM.h+st.seat+.74;return}
   if(sc.onSt){nz=clamp(nz,ST.za+.25,ST.zb-.15);if(nx>ST.xb+.05){sc.onSt=false;sc.level=1}else if(nx<ST.xa-.05){sc.onSt=false;sc.level=0}}
-  else if(sc.level===0&&nz<ST.zb+.05&&nx<-2.15){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
-  else if(sc.level===1&&nz<ST.zb+.05&&nx<ST.xb&&nx>.5&&cam.x>=ST.xb-.05){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
+  else if(sc.level===0&&nz<ST.zb+.05&&nx<ST.xa+.35){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
+  else if(sc.level===1&&nz<ST.zb+.05&&nx<ST.xb&&nx>ST.xb-.4&&cam.x>=ST.xb-.05){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
   if(!sc.onSt)for(const [a,b,c2,d] of (sc.level?SOLID1:SOLID)){const pad=.22;if(nx>a-pad&&nx<c2+pad&&nz>b-pad&&nz<d+pad){if(!(cam.x>a-pad&&cam.x<c2+pad))nx=cam.x;else nz=cam.z}}
   const moving=Math.hypot(nx-cam.x,nz-cam.z)>1e-4;cam.x=nx;cam.z=nz;
   sc.bob=(sc.bob||0)+(moving?dt*7:0);const fy=sc.onSt?stairH(cam.x):sc.level*ROOM.h;cam.y=fy+1.62+(moving?Math.sin(sc.bob)*.02:0);
@@ -1179,7 +1179,12 @@
   const sd=(g.seed>>>0)||7;let a=null;try{a=crewAppearance({species:g.species??3,seed:sd,role:g.role||'Pilota',name:g.name,skill:50,xp:0,battles:0})}catch(e){}
   const f=hash(sd+11)%2===0,skin=a?toRGB(Array.isArray(a.skin)?a.skin[2]:a.skin,[214,170,140]):[214,170,140];
   const un=a?.uniform||['#354452','#647685','#cec4a0'];
-  return {skin,hair:a?toRGB(a.hair,[60,40,30]):[60,40,30],long:f&&hash(sd+5)%3!==0,top:toRGB(un[0],[54,68,82]),top2:toRGB(un[1]||un[0],[100,118,133]),legs:dk(toRGB(un[0],[54,68,82]),.7),shoes:[34,30,28],
+  // razza aliena: famiglia del corpo (dal piano corporeo o, per le specie della storia, dalla descrizione) e colori della pelle
+  let fam=-1,sp=null,sk2=null;try{sp=species[g.species];if(sp&&sp.id!==3){fam=bodyPlans.indexOf(sp.body);const b=String(sp.body||'').toLowerCase();
+   if(fam<0)fam=/spor|fung|muff/.test(b)?5:/cristall|silic|vetro|meccan|orolog|pietra/.test(b)?3:/ali|pium|avian|uccell/.test(b)?6:/energ|luce|plasma|ombra|vuoto/.test(b)?7:/acqu|tentacol|medus|mare/.test(b)?4:/insett|chitin|sciame/.test(b)?2:/rett|squam|sauri/.test(b)?1:(hash(sd)%7)+1;
+   if(Array.isArray(a?.skin)){sk2=toRGB(a.skin[0],null)}}}catch(e){}
+  const alien=fam>0;
+  return {fam,alien,skin2:sk2||dk(skin,.7),glow:fam===7,hairless:alien&&fam!==6&&fam!==0,skin,hair:alien?dk(skin,.6):a?toRGB(a.hair,[60,40,30]):[60,40,30],long:!alien&&f&&hash(sd+5)%3!==0,top:toRGB(un[0],[54,68,82]),top2:toRGB(un[1]||un[0],[100,118,133]),legs:dk(toRGB(un[0],[54,68,82]),.7),shoes:[34,30,28],
    H:(f?1.6:1.7)+(hash(sd+3)%18)/100,f,lips:f?[168,84,90]:null,eyes:[40,40,48]};
  }
  /* ── scheletro e pose ── */
@@ -1227,8 +1232,24 @@
    FQ([at(.012,my-.002),at(.026,my+.006),at(.026,my+.011),at(.012,my+.004)],mc,.03);
   }
   if(P.blush)for(const sd of [-1,1])rect(sd*.05,-.012,.022,.012,[232,140,140],.025);
+  // ── tratti della razza ──
+  if(K.alien){const top=va(ht,[0,.02,0]),S2=K.skin2,up=[0,1,0];
+   if(K.fam===1){for(let k=0;k<4;k++){const p0=va(va(top,vm(hf,-.02-k*.05)),[0,-k*.03,0]);prism(L,p0,va(p0,[0,.06,0]),hr,.03,.005,.04,.005,S2,P)}       // rettiloide: cresta di scaglie
+    for(const sd of [-1,1])prism(L,va(fc,vm(hr,sd*.055)),va(va(fc,vm(hr,sd*.06)),[0,-.05,0]),hf,.02,.02,.01,.01,S2,P)}
+   else if(K.fam===2){for(const sd of [-1,1]){const b0=va(top,vm(hr,sd*.04));prism(L,b0,va(va(b0,vm(hr,sd*.07)),[0,.16,0]),hf,.012,.006,.012,.006,S2,P);prism(L,va(va(b0,vm(hr,sd*.07)),[0,.16,0]),va(va(b0,vm(hr,sd*.1)),[0,.2,0]),hf,.02,.02,.02,.02,S2,P)} // insettoide: antenne
+    for(const sd of [-1,1]){const e=va(va(fc,vm(hr,sd*.034)),[0,.02,0]);prism(L,va(e,vm(hf,-.01)),va(e,vm(hf,.012)),hr,.034,.03,.03,.026,[20,24,30],P)}}         // occhi composti
+   else if(K.fam===3){for(const [dx,dy,h2] of [[-.05,.0,.14],[.04,.02,.18],[0,-.02,.1]]){const b0=va(va(top,vm(hr,dx)),[0,dy-.03,0]);prism(L,b0,va(b0,[dx*.6,h2,0]),hf,.05,.006,.05,.006,mix(K.skin,[230,240,255],.35),P)} // silicoide: punte di cristallo
+    for(const sd of [-1,1]){const sh2=va(shoulder,vm(rt,sd*.2));prism(L,sh2,va(sh2,va(vm(rt,sd*.06),[0,.12,0])),fw,.06,.008,.06,.008,mix(K.skin,[230,240,255],.35),P)}}
+   else if(K.fam===4){prism(L,va(top,vm(hf,.02)),va(va(top,vm(hf,-.14)),[0,.1,0]),hr,.012,.006,.12,.04,S2,P);                                    // acquatico: pinna
+    for(const sd of [-1,1])prism(L,va(hb,vm(hr,sd*.075)),va(va(hb,vm(hr,sd*.1)),[0,-.14,0]),hf,.03,.012,.02,.01,S2,P)}                              // bargigli
+   else if(K.fam===5){prism(L,va(ht,[0,-.02,0]),va(ht,[0,.06,0]),hr,.34,.22,.34,.22,S2,P);                                                         // fungino: cappello
+    for(let k=0;k<5;k++){const a2=k*1.26,d=va(va(ht,[0,.065,0]),va(vm(hr,Math.cos(a2)*.08),vm(hf,Math.sin(a2)*.08)));prism(L,d,va(d,[0,.012,0]),hr,.025,.02,.025,.02,[240,236,220],P)}}
+   else if(K.fam===6){const bk=va(fc,[0,-.01,0]);prism(L,bk,va(va(bk,vm(hf,.1)),[0,-.03,0]),hr,.05,.008,.04,.006,[222,170,60],P);                   // aviano: becco
+    for(let k=0;k<3;k++){const p0=va(top,vm(hf,-.04*k));prism(L,p0,va(va(p0,vm(hf,-.1)),[0,.14-k*.03,0]),hr,.03,.005,.02,.004,dk(S2,1+k*.1),P)}}  // ciuffo di piume
+   else if(K.fam===7){P.aura=true}
+  }
   // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
-  prism(L,va(hb,vm(hf,-.025).map((x,i)=>i===1?x+.11:x)),va(ht,[0,.03,0]),hr,.155,.16,.17,.19,K.hair,P);
+  if(!K.hairless)prism(L,va(hb,vm(hf,-.025).map((x,i)=>i===1?x+.11:x)),va(ht,[0,.03,0]),hr,.155,.16,.17,.19,K.hair,P);
   if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
   // gambe
   for(const s of [-1,1]){
@@ -1275,7 +1296,7 @@
   L.eat=[0,1,4,2,3].map(i=>C[i]).filter(Boolean).map(ch=>({act:'eat',pose:'chair',x:ch[0],y:U,z:ch[1],yaw:yawOf(ch[2]),seat:U+.49,lvl:1}));
   L.sofa=[2.2,1.78,2.64].map(x=>({act:'talk',pose:'sofa',x,y:U,z:-1.08,yaw:0,seat:U+.42,lvl:1,glass:'red'}));
   // sulle scale, seduti a leggere (gradini a metà e in alto)
-  L.stairs=[-1.35,-.15].map(x=>{const fy=stairH(x-.3);return {act:'read',pose:'chair',x,y:fy,z:-2.06,yaw:-PI/2,seat:stairH(x)+.02,lvl:2}});
+  L.stairs=[-.9,.55].map(x=>{const fy=stairH(x-.3);return {act:'read',pose:'chair',x,y:fy,z:-2.3,yaw:-PI/2,seat:stairH(x)+.02,lvl:2}});
   const group=(cx,cz,y,lvl,r,glass)=>[0,1,2].map(k=>{const a=k*TAU/3+.3,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;return {act:'talk',pose:'floor',x,y,z,yaw:Math.atan2(cx-x,cz-z),seat:y+.12,lvl,glass:k===1?null:glass}});
   L.groupUp=group(1.95,1.0,U,1,.48,'red');
   L.groupDown=group(.35,1.7,0,0,.5,'gold');
@@ -1393,6 +1414,7 @@
   const up=sc.cam.y>ROOM.h+.15;
   for(const p of sc.people||[]){
    if((p.lvl===1)!==up||p.alpha<.05||!p.head)continue;
+   if(p.aura){const q=project(sc.cam,va(p.head,[0,-.4,0]));if(q){const r=F/q.z*.55,col=p.look.skin;c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,'rgba('+col.map(v=>v|0).join(',')+','+(.35*p.alpha*(.8+.2*Math.sin(sc.time*3+p.ph))).toFixed(2)+')');g.addColorStop(1,'rgba('+col.map(v=>v|0).join(',')+',0)');c.fillStyle=g;c.beginPath();c.arc(q.x,q.y,r,0,TAU);c.fill();c.restore()}}
    if(p.steamAt){const q=project(sc.cam,p.steamAt);if(q){const s=F/q.z;for(let i=0;i<4;i++){const k=((sc.time*.3+i/4)%1);c.fillStyle='rgba(235,235,240,'+(.25*(1-k)*p.alpha).toFixed(2)+')';c.beginPath();c.arc(q.x+Math.sin(sc.time*1.4+i*2)*.02*s,q.y-k*.3*s,(.01+k*.025)*s,0,TAU);c.fill()}}}
    if(p.say&&sc.time<p.sayUntil){const q=project(sc.cam,va(p.head,[0,.22,0]));if(!q||q.x<0||q.x>RW)continue;
     const fs=Math.max(6,Math.min(9,F/q.z*.09));c.font=fs+'px monospace';const tw=c.measureText(p.say).width+8,x=clamp(q.x-tw/2,2,RW-tw-2),y=q.y-fs*1.6;
@@ -1562,7 +1584,7 @@
  function closeBook(){bookEl.classList.remove('on');root.classList.remove('reading');open=null}
  function hitLibrary(px,py){
   if(!S||S.outside||S.cam.y>ROOM.h+.15)return false;
-  for(const [x0,x1,top] of [[-1.7,-.95,.5],[-.95,-.3,1.02],[-.3,.3,1.5],[.3,.85,1.95]])for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}
+  for(const [x0,x1,top] of LIB)for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}
   return false;
  }
  /* ── sedersi: sedie, divani, poltrone ── */
