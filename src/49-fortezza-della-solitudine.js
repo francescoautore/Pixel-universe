@@ -100,7 +100,7 @@
 #fzhint{position:absolute;left:50%;bottom:160px;transform:translateX(-50%);color:#ffe9cf;font:11px monospace;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;transition:opacity 1.2s;white-space:nowrap}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='fortress';
- root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
+ root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzparty">🎉 Invita amici</button><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
  let RW=320,RH=640,F=300,SC=1;
@@ -482,7 +482,7 @@
  }
  function drawInterior(c,sc,sun,only,view){
   const cam=sc.cam,list=[],up=view?view==='u':cam.y>ROOM.h+.15,strict=!!view;
-  for(const f of sc.faces){
+  for(const f of (sc.pfaces&&sc.pfaces.length?sc.faces.concat(sc.pfaces):sc.faces)){
    if(only&&!only(f))continue;
    const lvl=f.lvl||0;
    if(lvl===1&&!up&&(strict||!(f.kind==='ceil'||f.kind==='wall')))continue;
@@ -508,12 +508,15 @@
    let L=(f.lvl===1)?lightUp(sc,sun,f,it.cen):lightAt(sc,sun,f,it.cen);
    if(f.kind==='outside'){const d=sun.dayL*(1-sc.weather.storm*.5);L=[.15+d*.7+sc.weather.flash,.15+d*.7+sc.weather.flash,.18+d*.75+sc.weather.flash]}
    const col=[f.col[0]*Math.min(1.35,L[0]),f.col[1]*Math.min(1.35,L[1]),f.col[2]*Math.min(1.35,L[2])];
+   if(f.alpha!=null&&f.alpha<1){c.globalAlpha=f.alpha;c.fillStyle=rgb(col);c.fill();c.globalAlpha=1;continue}
    c.fillStyle=rgb(col);c.fill();
+   if(f.kind==='person'){c.strokeStyle=rgb(col);c.lineWidth=.5;c.stroke()}
    if(f.kind==='floor'||f.kind==='wall'){c.strokeStyle=rgb(dk(col,.82),.6);c.lineWidth=1;c.stroke()}
    if(f.kind==='rug'){c.strokeStyle=rgb(dk(col,1.25),.5);c.lineWidth=2;c.stroke()}
    if(f.isCatSeat){}
   }
   if(!up){drawCat(c,sc,sun);drawSteam(c,sc)}else sc.catScreen=null;
+  if(!view)drawPeopleFx(c,sc);
  }
  function drawGlass(c,sc,sun,f,pts){
   // lastra: leggera tinta, riflesso, gocce che scendono
@@ -733,6 +736,8 @@
   if(!S)return;e.preventDefault();
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*RW/r.width,py=(e.clientY-r.top)*RH/r.height;
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
+  if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}}
+  if(talkEl.classList.contains('on'))talkEl.classList.remove('on');
   const cs=S.catScreen;if(!S.outside&&cs&&Math.hypot(px-cs.x,py-cs.y)<Math.max(cs.r,14)){pet(1.4);look={id:e.pointerId,x:e.clientX,y:e.clientY,pet:true};return}
   look={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture?.(e.pointerId)}catch(_){}
  });
@@ -760,7 +765,7 @@
  function setOutside(on){
   if(!S)return;S.outside=on;
   if(on){S.icam=S.icam||S.cam;S.cam=S.ocam;orbitCam(S)}else{S.cam=S.icam}
-  root.classList.toggle('out',on);viewBtn.textContent=on?'🛋️ Entra':'🏡 Fuori';
+  root.classList.toggle('out',on);try{talkEl.classList.remove('on')}catch(e){}viewBtn.textContent=on?'🛋️ Entra':'🏡 Fuori';
   hintEl.textContent=on?'Trascina per girarle intorno · joystick: ruota e avvicina · 📷 foto':'Trascina per guardarti intorno · joystick per camminare · tocca il gatto';
   hintEl.style.opacity='1';clearTimeout(setOutside.t);setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},5000);
  }
@@ -1093,6 +1098,231 @@
   if(o.idle>5){const k=Math.min(1,(o.idle-5)/4);o.yaw+=dt*.04*k;o.el+=((sc.env.seaStack?.18:.13)+.05*Math.sin(o.t*.05)-o.el)*dt*.04*k;o.dist+=((sc.env.seaStack?16:14)+2*Math.sin(o.t*.037)-o.dist)*dt*.03*k}
   o.el=clamp(o.el,-.04,.95);orbitCam(sc);
  }
+ const partyBtn=root.querySelector('#fzparty');
+ /* ───────── v6.0 · la festa: "Invita amici" ─────────
+    Arrivano Lira Venn (Storia 1), i personaggi della storia che hai incontrato, l'equipaggio delle tue navi
+    e i capitani che hai aiutato. Persone in 3D con scheletro e pose: a tavola che mangiano, sul divano che
+    parlano, ai cabinati che giocano, alle finestre a guardare il meteo, sedute a terra, calici in mano.
+    Tocca qualcuno per parlarci: la conversazione dipende dai vostri trascorsi e cambia il vostro legame.
+    "Fine festa" li congeda tutti tranne Lira, che da allora resta: in poltroncina alla vetrata con coperta e
+    brocca di caffè, oppure davanti al fuoco. */
+ // chi hai aiutato: da ora il gioco ricorda il nome del capitano
+ try{if(typeof gratitudeForAid==='function'){const _ga=gratitudeForAid;gratitudeForAid=function(faction,amount){
+  try{const n=typeof followedContact==='function'?followedContact():null,cap=n&&typeof contactCaptain==='function'?contactCaptain(n):null,name=cap&&cap.name;
+   if(name){const H=state.helpedPeople??=[];const old=H.find(h=>h.name===name);
+    if(old){old.times=(old.times||1)+1;old.day=state.day}else{H.push({name,faction,species:cap.species??civs[faction]?.speciesId??3,seed:(cap.seed??hash(faction*977+state.day))>>>0,role:cap.role||'Capitano',day:state.day,ship:n.name||'',times:1});if(H.length>12)H.shift()}}}catch(e){}
+  return _ga.apply(this,arguments)}}}catch(e){}
+ /* ── vettori ── */
+ const vs=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],va=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vm=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+ const vd=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vx=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vn=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]};
+ /* prisma rastremato da A a B: la base è un rettangolo wa×da in A e wb×db in B; facce sempre rivolte all'esterno */
+ function prism(L,A,B,side,wa,wb,da,db,col,P){
+  const u=vn(vs(B,A)),sv=vn(vs(side,vm(u,vd(side,u)))),dv=vx(u,sv),cn=vm(va(A,B),.5);
+  const c=(Q,w,d,i,j)=>[Q[0]+sv[0]*w*.5*i+dv[0]*d*.5*j,Q[1]+sv[1]*w*.5*i+dv[1]*d*.5*j,Q[2]+sv[2]*w*.5*i+dv[2]*d*.5*j];
+  const a=[c(A,wa,da,-1,-1),c(A,wa,da,1,-1),c(A,wa,da,1,1),c(A,wa,da,-1,1)],b=[c(B,wb,db,-1,-1),c(B,wb,db,1,-1),c(B,wb,db,1,1),c(B,wb,db,-1,1)];
+  const F=(pts,k)=>{let n=normalOf(pts);const fc=pts.reduce((s,p)=>va(s,p),[0,0,0]).map(x=>x/pts.length);if(vd(n,vs(fc,cn))<0){pts=pts.slice().reverse();n=vm(n,-1)}L.push({pts,col:k||col,kind:'person',n,lvl:P.lvl,alpha:P.alpha,pid:P.id})};
+  for(let i=0;i<4;i++){const j=(i+1)%4;F([a[i],a[j],b[j],b[i]],i===1?dk(col,.92):null)}
+  F([a[3],a[2],a[1],a[0]]);F([b[0],b[1],b[2],b[3]]);
+ }
+ const toRGBc=document.createElement('canvas').getContext('2d');
+ function toRGB(s,fb){try{toRGBc.fillStyle='#000';toRGBc.fillStyle=s;const v=toRGBc.fillStyle;if(v[0]==='#')return [parseInt(v.slice(1,3),16),parseInt(v.slice(3,5),16),parseInt(v.slice(5,7),16)];const m=v.match(/\d+/g);return m?[+m[0],+m[1],+m[2]]:fb}catch(e){return fb}}
+ /* ── aspetto ── */
+ function lookFor(g){
+  if(g.kind==='lira')return {skin:[236,200,176],hair:[104,44,28],long:true,top:[30,72,86],top2:[226,220,206],legs:[38,40,50],shoes:[58,38,28],H:1.69,f:true,lips:[176,74,80],eyes:[70,120,90]};
+  const sd=(g.seed>>>0)||7;let a=null;try{a=crewAppearance({species:g.species??3,seed:sd,role:g.role||'Pilota',name:g.name,skill:50,xp:0,battles:0})}catch(e){}
+  const f=hash(sd+11)%2===0,skin=a?toRGB(Array.isArray(a.skin)?a.skin[2]:a.skin,[214,170,140]):[214,170,140];
+  const un=a?.uniform||['#354452','#647685','#cec4a0'];
+  return {skin,hair:a?toRGB(a.hair,[60,40,30]):[60,40,30],long:f&&hash(sd+5)%3!==0,top:toRGB(un[0],[54,68,82]),top2:toRGB(un[1]||un[0],[100,118,133]),legs:dk(toRGB(un[0],[54,68,82]),.7),shoes:[34,30,28],
+   H:(f?1.6:1.7)+(hash(sd+3)%18)/100,f,lips:f?[168,84,90]:null,eyes:[40,40,48]};
+ }
+ /* ── scheletro e pose ── */
+ function buildPerson(L,P,t){
+  const K=P.look,H=K.H,lv=P.lvl,base=[P.x,P.y,P.z],fw=[Math.sin(P.yaw),0,Math.cos(P.yaw)],rt=[Math.cos(P.yaw),0,-Math.sin(P.yaw)],up=[0,1,0];
+  const W=(x,y,z)=>[base[0]+rt[0]*x+fw[0]*z,base[1]+y,base[2]+rt[2]*x+fw[2]*z];
+  const pose=P.pose,ph=P.ph+t,br=Math.sin(ph*1.7)*.006,sway=pose==='stand'||pose==='window'||pose==='arcade'?Math.sin(ph*.6)*.015:0;
+  const sitting=pose==='chair'||pose==='sofa'||pose==='floor'||pose==='armchair';
+  const sr=P.seat-P.y,hipY=sitting?sr+.07:H*.52,f=K.f; // tutto relativo al pavimento della persona
+  // tronco: anche, vita, petto (figura femminile: vita più stretta e fianchi morbidi)
+  const lean=pose==='sofa'?-.12:pose==='armchair'?-.1:pose==='arcade'?.12:pose==='chair'?.04:0;
+  const hip=W(sway,hipY,0),waist=W(sway,hipY+H*.1,lean*.4),chest=W(sway,hipY+H*.2+br,lean),shoulder=W(sway,hipY+H*.285,lean*1.2),neck=W(sway,hipY+H*.315,lean*1.25);
+  const hw=f?.36:.32,ww=f?.25:.29,cw=f?.31:.36;
+  prism(L,hip,waist,rt,hw*H/1.7,ww*H/1.7,.2,.18,K.legs,P);
+  prism(L,waist,chest,rt,ww*H/1.7,cw*H/1.7,.18,f?.21:.2,K.top,P);
+  prism(L,chest,shoulder,rt,cw*H/1.7,(f?.34:.4)*H/1.7,f?.2:.19,.15,K.top,P);
+  if(K.top2)prism(L,W(sway,hipY+H*.17,lean+.08),W(sway,hipY+H*.27,lean*1.2+.07),rt,.08,.12,.02,.02,K.top2,P); // camicia sotto la giacca
+  prism(L,shoulder,neck,rt,.08,.07,.08,.07,K.skin,P);
+  // testa: guarda dove serve
+  const hy=P.lookYaw||0,hp=P.lookPitch||0,hf=[Math.sin(P.yaw+hy)*Math.cos(hp),Math.sin(hp),Math.cos(P.yaw+hy)*Math.cos(hp)],hr=[Math.cos(P.yaw+hy),0,-Math.sin(P.yaw+hy)];
+  const hb=va(neck,[0,.02,0]),ht=va(hb,[0,.23*H/1.7,0]);
+  prism(L,hb,ht,hr,.13,.15,.16,.18,K.skin,P);
+  const fc=va(vm(va(hb,ht),.5),vm(hf,.09*H/1.7+.005));
+  for(const s of [-1,1]){const e=va(va(fc,vm(hr,.034*s)),[0,.02,0]);L.push({pts:[va(e,vm(hr,-.014)),va(e,vm(hr,.014)),va(va(e,vm(hr,.014)),[0,.012,0]),va(va(e,vm(hr,-.014)),[0,.012,0])],col:K.eyes,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.02,pid:P.id})}
+  if(K.lips){const m=va(fc,[0,-.045,0]);L.push({pts:[va(m,vm(hr,-.02)),va(m,vm(hr,.02)),va(va(m,vm(hr,.02)),[0,.01,0]),va(va(m,vm(hr,-.02)),[0,.01,0])],col:K.lips,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.02,pid:P.id})}
+  // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
+  prism(L,va(hb,vm(hf,-.025).map((x,i)=>i===1?x+.11:x)),va(ht,[0,.03,0]),hr,.155,.16,.17,.19,K.hair,P);
+  if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
+  // gambe
+  for(const s of [-1,1]){
+   const h0=W(sway+s*.09*H/1.7,hipY-.02,0);let knee,ankle;
+   if(pose==='chair'||pose==='sofa'||pose==='armchair'){knee=W(s*.11,sr+.06,.44*H/1.7);ankle=W(s*.11,.08,.47*H/1.7)}
+   else if(pose==='floor'){knee=W(s*.3,.18,.3);ankle=W(-s*.12,.06,.42)}
+   else{knee=W(sway+s*.09,H*.27,.02);ankle=W(sway+s*.085,.08,0)}
+   prism(L,h0,knee,rt,(f?.15:.14),.11,.15,.12,K.legs,P);prism(L,knee,ankle,rt,.1,.08,.11,.08,K.legs,P);
+   prism(L,va(ankle,[0,-.02,0]),va(va(ankle,vm(fw,.2)),[0,-.03,0]),rt,.09,.08,.07,.06,K.shoes,P);
+  }
+  // braccia: angoli per posa
+  const tt=t+P.ph,eat=(Math.sin(tt*1.3)+1)/2,gest=Math.sin(tt*2.6)*.5+.5;
+  const arm=s=>{
+   const sh=va(shoulder,va(vm(rt,s*(f?.17:.2)*H/1.7),[0,-.03,0]));let el,ha;
+   const L2=v=>va(sh,va(va(vm(rt,v[0]),[0,v[1],0]),vm(fw,v[2])));
+   if(pose==='arcade'){el=L2([s*.08,-.2,.2]);ha=L2([s*.06,-.18,.46])}
+   else if(P.act==='eat'&&s>0){el=L2([.08,-.25,.12]);ha=L2([.05,-.25+eat*.33,.38-eat*.18])}
+   else if(P.act==='jug'&&s>0){el=L2([.12,-.26,.05]);ha=L2([.08,-.33,.3])}
+   else if(P.act==='jug'&&s<0){el=L2([-.12,-.26,.06]);ha=L2([-.02,-.3,.3])}
+   else if(P.glass&&s>0){el=L2([.1,-.27,.04]);ha=L2([.07,-.2,.3])}
+   else if(P.act==='talk'&&s<0){el=L2([-.12,-.26,.08]);ha=L2([-.14,-.18+gest*.12,.3])}
+   else if(pose==='window'&&s<0&&!P.glass){el=L2([-.1,-.27,.06]);ha=L2([.08,-.25,.26])}
+   else if(sitting){el=L2([s*.1,-.27,.08]);ha=L2([s*.1,-.37,.34])}
+   else{el=L2([s*.06,-.28,.02]);ha=L2([s*.07,-.55,.05])}
+   prism(L,sh,el,fw,(f?.08:.09),.07,.08,.07,K.top,P);prism(L,el,ha,fw,.065,.05,.065,.05,K.top,P);
+   prism(L,ha,va(ha,vm(vn(vs(ha,el)),.08)),fw,.05,.045,.03,.03,K.skin,P);
+   return ha;
+  };
+  const hR=arm(1),hL=arm(-1);
+  // oggetti in mano
+  if(P.glass){const g0=va(hR,[0,.02,0]);prism(L,g0,va(g0,[0,.09,0]),rt,.012,.012,.012,.012,[220,230,235],P);prism(L,va(g0,[0,.09,0]),va(g0,[0,.16,0]),rt,.035,.06,.035,.06,P.glass==='red'?[150,24,40]:[226,200,120],P)}
+  if(P.act==='jug'){const j0=va(vm(va(hR,hL),.5),[0,-.04,0]);prism(L,j0,va(j0,[0,.17,0]),rt,.09,.07,.09,.07,[40,34,32],P);prism(L,va(j0,[0,.17,0]),va(j0,[0,.2,0]),rt,.06,.05,.06,.05,[70,60,56],P);P.steamAt=va(j0,[0,.22,0])}else P.steamAt=null;
+  if(P.blanket==='lap')prism(L,W(0,sr+.12,.05),W(0,sr+.12,.5),rt,.5,.52,.1,.1,[178,128,96],P);
+  if(P.blanket==='back')prism(L,W(0,hipY+H*.3,-.05),W(0,.12,-.12),rt,.52,.66,.1,.16,[178,128,96],P);
+  P.head=vm(va(hb,ht),.5);
+ }
+ /* ── posti alla festa ── */
+ function partySlots(){
+  const U=ROOM.h,C=S.chairs||[],yawOf=f=>f==='n'?0:f==='s'?PI:f==='e'?PI/2:-PI/2,list=[];
+  for(const a of ARCADE)list.push({act:'play',pose:'arcade',x:-1.62,y:U,z:a.z,yaw:-PI/2,lvl:1});
+  for(const i of [0,1,4,3]){const ch=C[i];if(ch)list.push({act:'eat',pose:'chair',x:ch[0],y:U,z:ch[1],yaw:yawOf(ch[2]),seat:U+.49,lvl:1})}
+  for(const x of [2.2,1.78,2.64])list.push({act:'talk',pose:'sofa',x,y:U,z:-1.08,yaw:0,seat:U+.42,lvl:1,glass:'red'});
+  list.push({act:'talk',pose:'floor',x:1.57,y:U,z:.97,yaw:PI/2,seat:U+.14,lvl:1,glass:'gold'});
+  list.push({act:'talk',pose:'floor',x:2.22,y:U,z:1.07,yaw:-PI/2,seat:U+.14,lvl:1,glass:'red'});
+  list.push({act:'window',pose:'window',x:-2.3,y:U,z:2.12,yaw:0,lvl:1,glass:'gold'});
+  list.push({act:'window',pose:'window',x:1.3,y:0,z:2.05,yaw:0,lvl:0,glass:'red'});
+  list.push({act:'window',pose:'window',x:2.55,y:0,z:.35,yaw:PI/2,lvl:0});
+  for(const x of [-.7,.55])list.push({act:'talk',pose:'sofa',x,y:0,z:-.3,yaw:0,seat:.42,lvl:0,glass:'gold'});
+  return list;
+ }
+ function guestList(){
+  const G=[{id:'lira',name:'Lira Venn',kind:'lira',role:'Pilota'}];
+  try{const nv=state.novel;if(nv&&typeof novelChaptersPiega!=='undefined'&&typeof novelCast!=='undefined'){
+   const upto=nv.done?novelChaptersPiega.length:Math.min(novelChaptersPiega.length,(nv.ch||0)+1),cnt={};
+   const scan=o=>{if(!o)return;if(Array.isArray(o)){o.forEach(scan);return}if(typeof o==='object'){if(o.who&&o.text)cnt[o.who]=(cnt[o.who]||0)+1;for(const k in o)if(k!=='who'&&typeof o[k]==='object')scan(o[k])}};
+   for(let i=0;i<upto;i++)scan(novelChaptersPiega[i]);
+   Object.keys(cnt).filter(k=>!['lira','diario','elia','padre'].includes(k)&&novelCast[k]).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3)
+    .forEach(k=>{const m=novelCast[k];G.push({id:'st:'+k,key:k,name:m.name,kind:'story',species:m.species,seed:m.seed,role:m.role})})}}catch(e){}
+  try{const seen=new Set();for(const sh of state.ships||[])for(const m of sh.crew?.members||[]){if(G.filter(g=>g.kind==='crew').length>=5||seen.has(m.name))continue;seen.add(m.name);
+   G.push({id:'cr:'+m.name,name:m.name,kind:'crew',member:m,species:m.species,seed:m.seed,role:m.role,ship:sh.name})}}catch(e){}
+  for(const h of (state.helpedPeople||[]).slice(-3))G.push({id:'hp:'+h.name,name:h.name,kind:'helped',species:h.species,seed:h.seed,role:h.role,helped:h});
+  return G.slice(0,13);
+ }
+ /* ── legami e dialoghi ── */
+ const bonds=()=>state.fortressBonds??={};
+ function bondOf(g){const B=bonds();if(B[g.id]==null){let b=40;
+  if(g.kind==='lira')b=58+(typeof novelTrait==='function'?novelTrait('compassione')*4:0);
+  else if(g.kind==='crew')b=30+Math.min(30,(g.member?.battles||0)*3)+Math.min(15,(g.member?.xp||0)/20);
+  else if(g.kind==='helped')b=55+Math.min(25,((g.helped?.times||1)-1)*10);
+  B[g.id]=clamp(Math.round(b),0,100)}return B[g.id]}
+ const trait=()=>{try{return typeof novelDominant==='function'&&state.novel?novelDominant():null}catch(e){return null}};
+ const pickL=(a,k)=>a[Math.abs(k|0)%a.length];
+ function talkLines(g){
+  const b=bondOf(g),tier=b<35?0:b<70?1:2,tr=trait(),seed=hash((g.seed||7)+state.day);
+  if(g.kind==='lira'){
+   const mem={compassione:'Penso spesso a quando hai appeso la medaglia di tuo padre sopra la cloche. Da quel giorno la nave sembra più nostra.',coraggio:'Ti ricordi quando hai venduto la medaglia per il primo scafo? Ho avuto paura. Poi ho capito che avevi ragione tu.',visione:'Tu guardi sempre più lontano di me. A volte vorrei solo che guardassi qui, per un po’.'};
+   return {open:pickL([['Hai visto fuori? Il mare non smette mai. Mi piace, qui dentro.','Ho fatto il caffè. Troppo forte, come sempre.'],['Non ero sicura che mi avresti invitata.','Sono contenta di essere qui. Davvero.'],['Sai che ti stavo aspettando?','Siediti un attimo con me. Solo un attimo.']][tier],seed),
+    memory:tr?mem[tr]:'Il primo carico venduto... tuo padre diceva che pesa più di mille ereditati. Aveva ragione.',
+    self:pickL(['Prima di volare facevo la meccanica, sai. Le mani sporche di grasso mi calmavano.','Quando sono stanca conto le stelle dal finestrino. Arrivo sempre a sette e mi addormento.','Mi manca la Terra, ma non come pensavo. Mi manca come si sente la pioggia.'],seed>>3)}}
+  if(g.kind==='crew'){const m=g.member||{},bt=m.battles||0;
+   return {open:pickL([['Comandante. Grazie per l’invito.','Non pensavo che ci fosse una casa, qui.'],['Bella serata, comandante.',bt?'Dopo '+bt+' battaglie, un divano è una vittoria.':'Si sta bene, lontani dai motori.'],['Comandante! Questo posto è incredibile.','Alla salute della '+(g.ship||'nave')+'!']][tier],seed),
+    memory:bt?'Ricordo ogni scontro sulla '+(g.ship||'nave')+'. Ne abbiamo fatti '+bt+'. Siamo ancora qui, ed è merito di tutti.':'Non abbiamo ancora combattuto insieme. Spero di non doverlo fare mai, ma sarò pronto.',
+    self:pickL(['Come '+(g.role||'membro dell’equipaggio').toLowerCase()+' non dormo molto. Qui però potrei.','A casa avevo un cane che ululava ai lampi. Lo sento ancora quando tuona.','Ho imparato a riparare tutto tranne il caffè di bordo.'],seed>>3)}}
+  if(g.kind==='helped'){const h=g.helped||{},fac=civs?.[h.faction]?.name||'la mia gente';
+   return {open:pickL([['Sono venuto a dirti grazie, di persona.'],['Senza di te la '+(h.ship||'mia nave')+' sarebbe un relitto.'],['Ormai sei di famiglia, per noi di '+fac+'.']][tier],seed),
+    memory:'Il giorno '+(h.day||'?')+' ci hai tirati fuori dai guai. A '+fac+' raccontano ancora la storia.',
+    self:pickL(['Commercio da vent’anni. Non avevo mai visto un capitano fermarsi per aiutare.','Mia figlia vuole fare la pilota, dopo quello che hai fatto.'],seed>>3)}}
+  const tl={compassione:'Hai un modo gentile di decidere. Non è debolezza: è raro.',coraggio:'Tu non esiti. A volte mi spaventa, più spesso mi convince.',visione:'Tu vedi il disegno dietro le stelle. Lo vedo anch’io, qualche volta.'};
+  return {open:pickL([['Una casa sospesa nel nulla. Ti somiglia.'],['Mi fa piacere essere qui.'],['Amico mio. Che bella serata.']][tier],seed),memory:tr?tl[tr]:'La nostra strada si è incrociata per un motivo. Ne sono sicuro.',self:'Nella mia vita ho visto molti mondi. Pochi così silenziosi.'};
+ }
+ const talkEl=document.createElement('div');talkEl.id='fztalk';root.appendChild(talkEl);
+ const tcss=document.createElement('style');tcss.textContent=`#fztalk{position:absolute;left:10px;right:10px;bottom:160px;display:none;background:rgba(14,10,8,.86);border:2px solid #8a6a48;border-radius:12px;padding:10px 12px;color:#ffeedd;font:13px/1.4 monospace;z-index:3}
+#fztalk.on{display:block}#fztalk b{color:#ffd9a8}#fztalk .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fztalk .bond{float:right;font-size:11px;opacity:.75}
+#fortress.photo #fztalk{display:none!important}`;document.head.appendChild(tcss);
+ function openTalk(P){
+  const g=P.g,T=talkLines(g),b=bondOf(g);P.talkUntil=S.time+999;
+  const show=(text,opts)=>{talkEl.innerHTML='<span class="bond">'+(b<35?'♡':b<70?'♥':'♥♥')+' '+bondOf(g)+'</span><b>'+g.name+'</b><br>'+text+'<div class="opts"></div>';
+   const box=talkEl.querySelector('.opts');for(const [lab,fn] of opts){const bt=document.createElement('button');bt.textContent=lab;bt.onclick=e=>{e.stopPropagation();fn()};box.appendChild(bt)}talkEl.classList.add('on')};
+  const done=()=>{talkEl.classList.remove('on');P.talkUntil=0};
+  const gain=(d,text)=>{const B=bonds();B[g.id]=clamp((B[g.id]||0)+d,0,100);try{save(0,false)}catch(e){}show(text,[['Ciao',done]])};
+  show(T.open,[['🥂 Brindiamo',()=>gain(4,g.kind==='lira'?'«A noi. E a questo posto che non esiste da nessuna parte.»':'«Alla salute!» Il calice tintinna contro il tuo.')],
+   ['Ricordi quando…',()=>gain(3,T.memory)],['Parlami di te',()=>gain(2,T.self)],['A dopo',done]]);
+ }
+ /* ── chiacchiere: nuvolette sopra le teste ── */
+ const CHAT={eat:['Questo stufato è divino.','Passami il pane?','Chi ha cucinato?','Ancora un po’ di vino?'],talk:['…e allora gli ho detto: atterra tu!','Hai sentito il tuono?','Brindiamo a chi non c’è.','Che posto, eh?','Racconta di quella volta…'],
+  play:['Ancora una partita!','Record battuto!','Nooo, l’ultima vita…','Due giocatori?'],window:['Guarda le onde…','Non smette di piovere.','Si vede la tua nave da qui?','Che lampo!']};
+ /* ── stato della festa e di Lira ── */
+ const P0=()=>S&&S.party;
+ function startParty(){
+  if(!S)return;const G=guestList(),slots=partySlots(),order=[3,4,5,0,1,2,7,8,10,6,9,11,12,13,14];
+  const lira=G[0];const people=[];const used=new Set();
+  const put=(g,si)=>{const s=slots[si];used.add(si);people.push(mkPerson(g,s,0))};
+  put(lira,7);
+  let oi=0;for(const g of G.slice(1)){while(oi<order.length&&used.has(order[oi]))oi++;if(oi>=order.length)break;put(g,order[oi++])}
+  S.party={people,t0:S.time,nextChat:2};S.people=people;state.liraStays=true;
+  partyBtn.textContent='🌙 Fine festa';toast('🎉 Sono arrivati '+people.length+' ospiti');
+ }
+ function mkPerson(g,s,alpha){return {id:g.id,g,look:lookFor(g),x:s.x,y:s.y,z:s.z,yaw:s.yaw,seat:s.seat||s.y,lvl:s.lvl,pose:s.pose,act:s.act,glass:s.glass||null,ph:Math.random()*20,alpha,fade:1,lookYaw:0,lookPitch:0}}
+ function endParty(){
+  if(!S||!S.party)return;for(const p of S.people)if(p.id!=='lira')p.fade=-1;
+  S.party=null;talkEl.classList.remove('on');partyBtn.textContent='🎉 Invita amici';toast('🌙 La festa è finita. Lira resta.');
+ }
+ const LIRA_SPOTS=[{pose:'armchair',x:2.5,y:ROOM.h,z:1.92,yaw:.25,seat:ROOM.h+.45,lvl:1,act:'jug',blanket:'lap'},{pose:'floor',x:-1.75,y:0,z:.15,yaw:-PI/2,seat:.1,lvl:0,act:'jug',blanket:'back'}];
+ function liraHome(){
+  if(!S||S.party||!state.liraStays)return;
+  let L=S.people&&S.people.find(p=>p.id==='lira');
+  if(!L){const g={id:'lira',name:'Lira Venn',kind:'lira',role:'Pilota'};L=mkPerson(g,LIRA_SPOTS[0],0);S.people=[L];S.liraNext=S.time+70}
+  if(L.fade===0&&S.time>(S.liraNext||0)){L.fade=-1;L.relocate=true}
+ }
+ function stepPeople(dt){
+  if(!S)return;liraHome();const ps=S.people||[];
+  for(const p of ps){
+   if(p.fade>0){p.alpha=Math.min(1,p.alpha+dt*.8);if(p.alpha>=1)p.fade=0}
+   else if(p.fade<0){p.alpha=Math.max(0,p.alpha-dt*.9);if(p.alpha<=0){
+    if(p.relocate){const k=(S.liraSpot=((S.liraSpot||0)+1)%LIRA_SPOTS.length),s=LIRA_SPOTS[k];Object.assign(p,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,seat:s.seat,lvl:s.lvl,pose:s.pose,act:s.act,blanket:s.blanket,glass:null,relocate:false,fade:1});S.liraNext=S.time+60+Math.random()*60}
+    else p.gone=true}}
+   if(p.id==='lira'&&!S.party&&!p.blanket){const s=LIRA_SPOTS[S.liraSpot||0];Object.assign(p,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,seat:s.seat,lvl:s.lvl,pose:s.pose,act:s.act,blanket:s.blanket,glass:null})}
+   if(p.id==='lira'&&S.party&&p.blanket){p.blanket=null}
+   // chi parla guarda il vicino; chi gioca guarda lo schermo; chi è alla finestra guarda fuori
+   const tgt=ps.filter(q=>q!==p&&q.lvl===p.lvl&&Math.hypot(q.x-p.x,q.z-p.z)<2.2)[0];
+   let ly=Math.sin(S.time*.3+p.ph)*.25;if(tgt&&(p.act==='talk'||p.act==='eat')){let a=Math.atan2(tgt.x-p.x,tgt.z-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));ly=clamp(a,-1,1)}
+   if(p.talkUntil){let a=Math.atan2(S.cam.x-p.x,S.cam.z-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));ly=clamp(a,-1.2,1.2)}
+   p.lookYaw+=(ly-p.lookYaw)*Math.min(1,dt*2.5);p.lookPitch=p.pose==='arcade'?-.05:p.act==='jug'?-.08:0;
+  }
+  S.people=ps.filter(p=>!p.gone);
+  // nuvolette
+  if(S.party){S.party.nextChat-=dt;if(S.party.nextChat<=0){S.party.nextChat=2.5+Math.random()*3;const c=S.people.filter(p=>p.alpha>.9&&CHAT[p.act]);if(c.length){const p=c[Math.floor(Math.random()*c.length)];p.say=pickL(CHAT[p.act],Math.random()*99);p.sayUntil=S.time+3.6}}}
+  // facce per il disegno
+  const L=[];for(const p of S.people)if(p.alpha>.01)buildPerson(L,p,S.time);S.pfaces=L;
+ }
+ function drawPeopleFx(c,sc){
+  const up=sc.cam.y>ROOM.h+.15;
+  for(const p of sc.people||[]){
+   if((p.lvl===1)!==up||p.alpha<.05||!p.head)continue;
+   if(p.steamAt){const q=project(sc.cam,p.steamAt);if(q){const s=F/q.z;for(let i=0;i<4;i++){const k=((sc.time*.3+i/4)%1);c.fillStyle='rgba(235,235,240,'+(.25*(1-k)*p.alpha).toFixed(2)+')';c.beginPath();c.arc(q.x+Math.sin(sc.time*1.4+i*2)*.02*s,q.y-k*.3*s,(.01+k*.025)*s,0,TAU);c.fill()}}}
+   if(p.say&&sc.time<p.sayUntil){const q=project(sc.cam,va(p.head,[0,.22,0]));if(!q||q.x<0||q.x>RW)continue;
+    const fs=Math.max(6,Math.min(9,F/q.z*.09));c.font=fs+'px monospace';const tw=c.measureText(p.say).width+8,x=clamp(q.x-tw/2,2,RW-tw-2),y=q.y-fs*1.6;
+    c.fillStyle='rgba(255,248,236,.9)';c.beginPath();c.roundRect?c.roundRect(x,y,tw,fs*1.5,4):c.rect(x,y,tw,fs*1.5);c.fill();c.fillStyle='#2a1d14';c.fillText(p.say,x+4,y+fs*1.1)}
+  }
+ }
+ function hitPerson(px,py){let best=null,bd=1e9;for(const p of S.people||[]){if(!p.head||p.alpha<.5)continue;if((p.lvl===1)!==(S.cam.y>ROOM.h+.15))continue;
+  for(const at of [p.head,va(p.head,[0,-.45,0])]){const q=project(S.cam,at);if(!q)continue;const d=Math.hypot(q.x-px,q.y-py),r=Math.max(10,F/q.z*.2);if(d<r&&d<bd){bd=d;best=p}}}return best}
+ partyBtn.addEventListener('click',e=>{e.stopPropagation();if(!S)return;if(S.party)endParty();else startParty()});
  /* ───────── ciclo ───────── */
  let last=0;
  function frame(now){
@@ -1101,7 +1331,8 @@
   const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
   S.time+=dt;S.day+=dt*S.dayRate*(S.fast?24:1);
   stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
-  if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
+  if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
+  stepPeople(dt);stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
@@ -1120,7 +1351,7 @@
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{talkEl.classList.remove('on')}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;
 })();
 
