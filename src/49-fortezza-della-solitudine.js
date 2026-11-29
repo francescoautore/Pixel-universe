@@ -1550,7 +1550,7 @@
 #fortress.photo #fzshelf,#fortress.photo #fzbook{display:none!important}
 #fortress.reading #fzjoy,#fortress.reading #fzhint{display:none}`;document.head.appendChild(lcss);
  const shelfEl=document.createElement('div');shelfEl.id='fzshelf';root.appendChild(shelfEl);
- const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
+ const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="back">↩ Rimetti</button><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
  let BOOKS=null,open=null;
  function openShelf(){
   BOOKS=buildBooks();shelfEl.innerHTML='<h3>📚 Libreria sotto la scala · '+BOOKS.length+' libri <button style="float:right" data-a="x">✕</button></h3>';
@@ -1560,10 +1560,17 @@
   shelfEl.classList.add('on');
  }
  function paginate(b){const out=[{t:b.title,x:'di '+b.author}];for(const p0 of b.pages){const isO=p0&&typeof p0==='object',fig=isO?p0.fig:null;let rest=String(isO?p0.x||'':p0),lim=fig?330:520,first=true;while(rest.length>lim){let cut=rest.lastIndexOf(' ',lim);if(cut<150)cut=lim;out.push({x:rest.slice(0,cut),fig:first?fig:null,h:p0.h});first=false;lim=520;rest=rest.slice(cut+1)}out.push({x:rest,fig:first?fig:null,h:isO?p0.h:0})}return out}
- function openBook(i){
-  shelfEl.classList.remove('on');const b=BOOKS[i];open={b,pages:paginate(b),at:0};root.classList.add('reading');
-  bookEl.querySelector('.bk').style.background=rgb(dk(b.col,.55));setTilt(0,false);renderBook(false);bookEl.classList.add('on');
+ // il libro preso dallo scaffale resta con te: lo porti in giro per la casa e lo riapri quando vuoi
+ let carried=null;
+ const carryBtn=document.createElement('button');carryBtn.id='fzcarry';carryBtn.style.cssText='position:absolute;right:16px;bottom:100px;display:none;z-index:5;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';root.appendChild(carryBtn);
+ carryBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+ carryBtn.addEventListener('click',e=>{e.stopPropagation();if(carried)showBook(carried)});
+ function openBook(i){shelfEl.classList.remove('on');const b=BOOKS[i];carried={b,pages:paginate(b),at:0};showBook(carried)}
+ function showBook(cb){
+  open=cb;root.classList.add('reading');carryBtn.style.display='none';
+  bookEl.querySelector('.bk').style.background=rgb(dk(cb.b.col,.55));setTilt(0,false);renderBook(false);bookEl.classList.add('on');
  }
+ function putBack(){carried=null;carryBtn.style.display='none';closeBook();toast('📚 Libro rimesso sullo scaffale')}
  function renderBook(anim){
   const two=innerWidth>=620,P=open.pages,el=bookEl.querySelector('.pages');
   const cell=(k,cls)=>{const p=P[k];if(!p)return '<div class="pg '+cls+'"></div>';return '<div class="pg '+cls+'">'+(p.t?'<div class="t">'+p.t+'</div>':'')+(p.fig?'<canvas class="fig" data-k="'+k+'" width="300" height="'+(p.h||110)+'"></canvas>':'')+(p.x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<div class="n">'+(k+1)+' / '+P.length+'</div></div>'};
@@ -1576,12 +1583,25 @@
  bookEl.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.dataset&&e.target.dataset.a)return;drag={y:e.clientY,t:tilt,moved:false,id:e.pointerId};try{bookEl.setPointerCapture(e.pointerId)}catch(_){}});
  bookEl.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved)setTilt(drag.t+dy/(innerHeight*.45),false)});
  bookEl.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.moved){setTilt(tilt>.45?1:0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}else if(tilt>.5){setTilt(0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}});
- bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}if(bookEl.dataset.moved||tilt>.5)return;
+ bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}if(e.target.dataset&&e.target.dataset.a==='back'){putBack();return}if(bookEl.dataset.moved||tilt>.5)return;
   const r=bookEl.getBoundingClientRect(),step=innerWidth>=620?2:1;
   if(e.clientX>r.left+r.width/2){if(open.at+step<open.pages.length){open.at+=step;renderBook(true);try{Snd.page()}catch(_){}}}
   else if(open.at>0){open.at=Math.max(0,open.at-step);renderBook(true);try{Snd.page()}catch(_){}}});
  shelfEl.addEventListener('pointerdown',e=>e.stopPropagation());
- function closeBook(){bookEl.classList.remove('on');root.classList.remove('reading');open=null}
+ function closeBook(){bookEl.classList.remove('on');root.classList.remove('reading');open=null;if(carried){carryBtn.textContent='📖 '+carried.b.title;carryBtn.style.display='block'}}
+ function drawHeldBook(c){
+  const b=carried.b,bob=Math.sin((S.bob||0))*2,w=RW*.2,h=RW*.27,x=RW*.72,y=RH*.8+bob;
+  c.save();c.translate(x,y);c.rotate(-.22);
+  c.fillStyle='rgba(0,0,0,.3)';c.fillRect(-w/2+4,-h/2+5,w,h);
+  c.fillStyle='#efe3c8';c.fillRect(-w/2+3,-h/2+3,w,h);                       // pagine sul taglio
+  c.fillStyle=rgb(b.col);c.fillRect(-w/2,-h/2,w,h);                           // copertina
+  c.fillStyle=rgb(dk(b.col,.7));c.fillRect(-w/2,-h/2,w*.1,h);                 // dorso
+  c.strokeStyle='rgba(255,230,170,.7)';c.lineWidth=1;c.strokeRect(-w/2+w*.18,-h/2+h*.12,w*.7,h*.3);
+  c.fillStyle='rgba(255,236,200,.9)';c.font=Math.max(5,w*.09)+'px Georgia';c.textAlign='center';
+  const words=b.title.split(' '),lines=[];let ln='';for(const wd of words){const t=ln?ln+' '+wd:wd;if(c.measureText(t).width>w*.66&&ln){lines.push(ln);ln=wd}else ln=t}if(ln)lines.push(ln);
+  lines.slice(0,3).forEach((l,i)=>c.fillText(l,w*.08,-h/2+h*.2+i*w*.11));
+  c.restore();
+ }
  function hitLibrary(px,py){
   if(!S||S.outside||S.cam.y>ROOM.h+.15)return false;
   for(const [x0,x1,top] of LIB)for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}
@@ -1770,7 +1790,7 @@
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
-  else{drawExterior(cx2,S,sun);drawInterior(cx2,S,sun)}
+  else{drawExterior(cx2,S,sun);drawInterior(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
   // vignetta calda
   const vg=cx2.createRadialGradient(RW/2,RH/2,RH*.25,RW/2,RH/2,RH*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,4,0,.45)');cx2.fillStyle=vg;cx2.fillRect(0,0,RW,RH);
   const hh=Math.floor(((S.day%1)*24+24)%24),mm=Math.floor(((S.day%1)*1440)%60);
@@ -1785,7 +1805,7 @@
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;try{stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;
 })();
 
