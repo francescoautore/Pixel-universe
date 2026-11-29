@@ -74,6 +74,9 @@
   }
   bandCache.set(o.key,list);return list;
  }
+ // sprite dei pezzi già scuriti: disegnati una volta, poi solo copiati
+ const darkCache=new Map();
+ function darkSprite(kind,v){const key=kind+v;let cv=darkCache.get(key);if(cv)return cv;cv=document.createElement('canvas');cv.width=cv.height=40;const x=cv.getContext('2d');x.translate(20,20);paintPiece(x,kind,3,null,v);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,0,0,.4)';x.fillRect(0,0,40,40);darkCache.set(key,cv);return cv}
  function paintDebrisBand(c,o,t,z){
   const list=bandPieces(o),R0=Math.max(1,o.R0);
   // alone tenue (−79%) allungato lungo l'orbita
@@ -94,17 +97,16 @@
   for(const p of list){if(!p.big)continue;
    const u=p.u+Math.sin(t*.05+p.ph)*p.drift,a=o.A0+u/R0,rr=R0+p.v,x=Math.cos(a)*rr,y=Math.sin(a)*rr,d=Math.hypot(x,y)||1,dx=x/d,dy=y/d;
    const r=Math.max(p.s*.5,minS*.5)*4.2,len=r*7,nx=-dy*r,ny=dx*r;
-   const g=c.createLinearGradient(x,y,x+dx*len,y+dy*len);g.addColorStop(0,'rgba(2,4,12,.42)');g.addColorStop(1,'rgba(2,4,12,0)');c.fillStyle=g;
-   c.beginPath();c.moveTo(x+nx,y+ny);c.lineTo(x+dx*len+nx*.45,y+dy*len+ny*.45);c.lineTo(x+dx*len-nx*.45,y+dy*len-ny*.45);c.lineTo(x-nx,y-ny);c.closePath();c.fill();
+   c.fillStyle='rgba(2,4,12,.2)';c.beginPath();c.moveTo(x+nx,y+ny);c.lineTo(x+dx*len+nx*.3,y+dy*len+ny*.3);c.lineTo(x+dx*len-nx*.3,y+dy*len-ny*.3);c.lineTo(x-nx,y-ny);c.closePath();c.fill();
+   c.beginPath();c.moveTo(x+nx*.8,y+ny*.8);c.lineTo(x+dx*len*.5+nx*.5,y+dy*len*.5+ny*.5);c.lineTo(x+dx*len*.5-nx*.5,y+dy*len*.5-ny*.5);c.lineTo(x-nx*.8,y-ny*.8);c.closePath();c.fill();
   }
   c.restore();
-  const hasFilter='filter' in c;
   for(const p of list){
    const u=p.u+Math.sin(t*.05+p.ph)*p.drift,a=o.A0+u/R0,rr=R0+p.v,x=Math.cos(a)*rr,y=Math.sin(a)*rr;
    const rot=p.rot+t*p.vr;
    if(p.big){
     const sc=Math.max(p.s*.5,minS*.5);
-    c.save();c.translate(x,y);c.rotate(rot);if(hasFilter)c.filter='brightness(.6)';paintPiece(c,p.kind,sc,null,p.ph*1000|0);c.restore(); // 40% più scuri
+    const spr=darkSprite(p.kind,(p.ph*1000|0)%5),k=sc/3;c.save();c.translate(x,y);c.rotate(rot);c.drawImage(spr,-20*k,-20*k,40*k,40*k);c.restore(); // 40% più scuri, da sprite in cache
     // lampeggio: una faccia che ruotando prende la luce della stella
     const f=Math.sin(rot*2+p.ph);if(f>.985)glint(c,x,y,Math.max(.6,minS*.9));
    }else{

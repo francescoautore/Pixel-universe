@@ -1914,15 +1914,16 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
  c.restore();
 }
 // v6.1 · versione «Velo»: la figura è sfumata nella sua luce, appena riconoscibile; l'occhio resta un punto azzurro
-const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');
+const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');const walkerBlur={cv:document.createElement('canvas'),at:0};
 function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
  const bl=h*.0185;
  if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,opts);
  if(opts.cone!==false)drawWalkerRaw(c,x,y,h,t,alpha,{...opts,figure:false});
  const k=Math.min(1,320/h),W=Math.ceil(h*3.4*k),by=W*.72;
  if(walkerOff.width<W||walkerOff.width>W*2){walkerOff.width=walkerOff.height=W}else walkerOffC.clearRect(0,0,walkerOff.width,walkerOff.height);
- const Wc=walkerOff.width;drawWalkerRaw(walkerOffC,Wc/2,Wc*.72,h*k,t,1,{...opts,cone:false});
- c.save();c.globalAlpha=alpha*.88;c.filter='blur('+bl.toFixed(1)+'px)';c.drawImage(walkerOff,0,0,Wc,Wc,x-Wc/2/k,y-Wc*.72/k,Wc/k,Wc/k);c.restore();
+ const Wc=walkerOff.width,nowW=performance.now();
+ if(!walkerBlur.at||nowW-walkerBlur.at>90||walkerBlur.cv.width!==Wc){walkerBlur.at=nowW;drawWalkerRaw(walkerOffC,Wc/2,Wc*.72,h*k,t,1,{...opts,cone:false});walkerBlur.cv.width=walkerBlur.cv.height=Wc;const bc=walkerBlur.cv.getContext('2d');bc.filter='blur('+(bl*k).toFixed(1)+'px)';bc.drawImage(walkerOff,0,0)}
+ c.save();c.globalAlpha=alpha*.88;c.drawImage(walkerBlur.cv,0,0,Wc,Wc,x-Wc/2/k,y-Wc*.72/k,Wc/k,Wc/k);c.restore();
  c.save();c.globalCompositeOperation='lighter';const cy=y-h*.6,dim=1-Math.max(0,Math.min(.6,opts.dim||0));
  const g=c.createRadialGradient(x,cy,0,x,cy,h*.62);g.addColorStop(0,'rgba(255,250,235,'+(.16*alpha*dim).toFixed(3)+')');g.addColorStop(.4,'rgba(255,248,230,'+(.12*alpha*dim).toFixed(3)+')');g.addColorStop(1,'rgba(255,245,225,0)');c.fillStyle=g;c.beginPath();c.arc(x,cy,h*.62,0,Math.PI*2);c.fill();
  const e=c.createRadialGradient(x,cy,0,x,cy,h*.11);e.addColorStop(0,'rgba(120,190,255,'+(.8*alpha*dim).toFixed(3)+')');e.addColorStop(1,'rgba(120,190,255,0)');c.fillStyle=e;c.beginPath();c.arc(x,cy,h*.11,0,Math.PI*2);c.fill();
