@@ -13227,6 +13227,9 @@ function moodEl(src){if(!moodEls[src]){const b=moodSrc(src);if(!b)return null;co
 function stopMood(){if(curMood){fadeTrack(curMood.el,0,1.2);curMood=null}}
 if(typeof scheduleGameTracks==='function'){const _sgt=scheduleGameTracks;
  scheduleGameTracks=function(scene,now){
+  if(window.__musicSuspended){ // il jukebox della fortezza ha la precedenza: tutto il resto tace
+   stopMood();for(const e of gameMusic.els)if(e&&!e.paused)fadeTrack(e,0,.6);for(const k in moodEls){const e=moodEls[k];if(e&&!e.paused)fadeTrack(e,0,.6)}
+   if(music.scene==='map'){try{leaveCosmos(now)}catch(e){}music.scene=null}return true}
   const cut=window.MOOD_CUTS[scene];
   if(!cut){stopMood();return _sgt.apply(this,arguments)}
   const el=moodEl(cut.src);if(!el){stopMood();return _sgt.apply(this,arguments)}
@@ -13255,3 +13258,6 @@ if(typeof scheduleGameTracks==='function'){const _sgt=scheduleGameTracks;
    if(avg>26&&window.__mapDprCap>1){if(++slow>=2){window.__mapDprCap=Math.max(1,Math.round((window.__mapDprCap-.25)*100)/100);slow=0;try{resize()}catch(e){}}}else slow=0}}
  requestAnimationFrame(tick);
 })();
+
+// v6.3 · se il jukebox suona, il brano della mappa non riparte al primo tocco
+if(typeof kickMenuTrack==='function'){const _kmt=kickMenuTrack;kickMenuTrack=function(){if(window.__musicSuspended)return;return _kmt.apply(this,arguments)}}

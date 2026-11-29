@@ -100,7 +100,7 @@
 #fzhint{position:absolute;left:50%;bottom:160px;transform:translateX(-50%);color:#ffe9cf;font:11px monospace;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;transition:opacity 1.2s;white-space:nowrap}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='fortress';
- root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzparty">🎉 Invita amici</button><button id="fzmusic" title="Telecomando del jukebox">🎵</button><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca il gatto</div>';
+ root.innerHTML='<canvas id="fzcv"></canvas><div id="fztop"><span id="fztitle"></span><div><button id="fzparty">🎉 Invita amici</button><button id="fzmusic" title="Telecomando del jukebox">🎵</button><button id="fzview">🛋️ Entra</button><button id="fzphoto">📷</button><button id="fzsound">🔊</button><button id="fztime">⏩ Tempo</button><button id="fzexit">← Esci</button></div></div><div id="fzjoy"><i></i></div><button id="fzpet">🐈 Accarezza Micu</button><div id="fzhint">Trascina per guardarti intorno · joystick per camminare · tocca Micu, il gatto</div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
  let RW=320,RH=640,F=300,SC=1;
@@ -118,7 +118,7 @@
    ceil:wood?[110,74,44]:[120,118,112],beam:wood?[84,54,30]:[100,98,94],stone:wood?[110,104,98]:[92,92,90],stone2:wood?[92,86,80]:[80,80,78],
    sofa:[[150,62,52],[60,90,120],[96,110,70],[170,150,120]][sd%4],rug:[[150,110,70],[90,60,80],[60,80,90]][sd%3],frame:wood?[70,46,28]:[46,46,46]};
   const cats=[{a:[150,150,155],b:[95,95,100],belly:[220,220,222]},{a:[214,140,70],b:[170,96,44],belly:[240,220,190]},{a:[40,38,40],b:[24,22,24],belly:[60,58,60]},{a:[235,232,226],b:[200,170,140],belly:[250,248,244]}];
-  const sc={site,env:e,P,cat:cats[e.catCoat],faces:[],t0:performance.now(),time:0,
+  const sc={site,env:e,P,cat:{a:[132,134,142],b:[92,94,102],belly:[236,236,234],muzzle:[244,243,240]},catName:'Micu',faces:[],t0:performance.now(),time:0,
    cam:{x:1.9,y:1.62,z:.5,yaw:-.62,pitch:-.08},vel:{x:0,z:0},
    day:R(sd+31)*.4+.62,dayRate:1/420,fast:false,
    weather:{storm:.85,target:.85,next:20,fog:0,fogT:0,wind:.7,gust:0,flash:0,bolt:null,boltT:0},
@@ -624,6 +624,10 @@
   const open=look>.5&&sc.catBlink<=0&&sc.petting<=0;
   if(open){for(const sx of [-1,1]){c.fillStyle='#d8c040';c.beginPath();c.ellipse(hx+sx*.04*s,hy-.005*s,.022*s,.016*s,0,0,TAU);c.fill();c.fillStyle='#111';c.fillRect(hx+sx*.04*s-.004*s,hy-.018*s,.008*s,.026*s)}}
   else{c.strokeStyle='rgba(30,20,20,.85)';c.lineWidth=Math.max(1,.012*s);for(const sx of [-1,1]){c.beginPath();c.arc(hx+sx*.04*s,hy-.01*s,.02*s,.2,PI-.2);c.stroke()}}
+  // musetto bianco (e un po' di bianco sul petto)
+  c.fillStyle=rgb(lt(K.muzzle||K.belly));c.beginPath();c.ellipse(hx,hy+.035*s,.055*s,.04*s,0,0,TAU);c.fill();
+  c.beginPath();c.moveTo(hx-.018*s,hy+.005*s);c.lineTo(hx,hy-.045*s);c.lineTo(hx+.018*s,hy+.005*s);c.closePath();c.fill();
+  c.beginPath();c.ellipse(hx+.04*s,hy+.1*s,.06*s,.05*s,0,0,TAU);c.fill();
   c.fillStyle='#d88a8a';c.fillRect(hx-.008*s,hy+.025*s,.016*s,.012*s);
   c.strokeStyle='rgba(240,240,240,.55)';c.lineWidth=1;for(const sx of [-1,1])for(const dy of [0,.015]){c.beginPath();c.moveTo(hx+sx*.03*s,hy+.03*s+dy*s);c.lineTo(hx+sx*.13*s,hy+.02*s+dy*2*s);c.stroke()}
   // mano che accarezza
@@ -813,7 +817,7 @@
   if(!S)return;S.outside=on;
   if(on){S.icam=S.icam||S.cam;S.cam=S.ocam;orbitCam(S)}else{S.cam=S.icam}
   root.classList.toggle('out',on);try{talkEl.classList.remove('on')}catch(e){}viewBtn.textContent=on?'🛋️ Entra':'🏡 Fuori';
-  hintEl.textContent=on?'Trascina per girarle intorno · joystick: ruota e avvicina · 📷 foto':'Trascina per guardarti intorno · joystick per camminare · tocca il gatto';
+  hintEl.textContent=on?'Trascina per girarle intorno · joystick: ruota e avvicina · 📷 foto':'Trascina per guardarti intorno · joystick per camminare · tocca Micu, il gatto';
   hintEl.style.opacity='1';clearTimeout(setOutside.t);setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},5000);
  }
  viewBtn.addEventListener('click',()=>setOutside(!(S&&S.outside)));
@@ -1501,7 +1505,7 @@
   for(const a of (typeof ARCADE!=='undefined'?ARCADE:[]))add('Manuale di '+a.name,'Neon Systems, 1984',a.mq,['INSERIRE GETTONE.','Usa la leva per muoverti, il pulsante rosso per agire.','Il record della fortezza è di qualcuno che non ha lasciato il nome. Tre lettere: L.V.']);
   // 15 · gli ultimi titoli, per arrivare a cinquanta
   const extra=[
-   ['Il gatto della fortezza','Anonimo',[200,170,130],['Non si sa da dove venga. Dorme sul divano, guarda la tempesta, e ti fa le fusa se lo accarezzi.','Ha visto più tramonti di te, da questa finestra.']],
+   ['Micu, il gatto della fortezza','Anonimo',[130,132,140],['Si chiama Micu: grigio, col musetto bianco. Non si sa da dove venga. Dorme sul divano, guarda la tempesta, e ti fa le fusa se lo accarezzi.','Ha visto più tramonti di te, da questa finestra.']],
    ['Ricettario dei mondi','Cuoco di bordo',[200,120,60],['Stufato di Cercavena: si cuoce sul motore, sei ore.','Pane di cenere: farina, acqua, la pazienza di chi aspetta un salto.']],
    ['Poesie della burrasca','Lira V.',[40,90,110],['Il mare non sa che sei qui.\nIl mare non sa niente.\nIo sì.','Conta le stelle fino a sette,\npoi dormi.']],
    ['Manuale del motore a salto','Nodo-Sette (annotato)',[80,80,90],['Non saltare finché non sai dove vuoi tornare.','(Nota a margine, scritta storta: «L’ho spento io. Scusa.»)']],
@@ -1662,7 +1666,7 @@
  function jBus(){const ctx=Snd.ctxRef(),inb=Snd.inBusRef();if(!ctx||!inb)return null;
   if(!J.bus||J.bus.context!==ctx||J.inb!==inb){J.inb=inb;J.bus=ctx.createGain();J.bus.gain.value=.9;J.lp=ctx.createBiquadFilter();J.lp.type='lowpass';J.lp.frequency.value=16000;J.bus.connect(J.lp);J.lp.connect(inb);
    for(const k in J.nodes){try{J.nodes[k].disconnect();J.nodes[k].connect(J.bus)}catch(e){}}}return J.bus}
- function muteGame(on){try{if(typeof music!=='undefined'&&music&&music.master){if(on){music.master.gain.setTargetAtTime(0,music.ctx.currentTime,.4);if(typeof stopGameTracks==='function')stopGameTracks(false)}else if(typeof syncMusicVolume==='function')syncMusicVolume()}}catch(e){}J.muted=on}
+ function muteGame(on){window.__musicSuspended=!!on;try{if(typeof music!=='undefined'&&music&&music.master){if(on){music.master.gain.setTargetAtTime(0,music.ctx.currentTime,.4);if(typeof stopGameTracks==='function')stopGameTracks(false)}else if(typeof syncMusicVolume==='function')syncMusicVolume()}}catch(e){}J.muted=on}
  function stopJ(keepList){
   for(const k in J.els){const el=J.els[k];try{el.pause()}catch(e){}}
   if(J.seq){clearInterval(J.seq.timer);J.seq=null}
