@@ -29,7 +29,11 @@ const op=document.createElement('button');op.id='s3open';op.type='button';op.tex
 const cv=root.querySelector('#s3cv'),c=cv.getContext('2d'),hint=root.querySelector('#s3hint'),title=root.querySelector('#s3t');
 const N=512,MK=N-1,FOV=1.2,TF=Math.tan(FOV/2);
 let vk='ship',windS=.5,windA=0,windLat=0,windFwd=0,FA=[],hearts=[],discN=0,veh=null,boost=false,bank=0,alt=64,on=false,W=300,H=560,T=null,img,buf,cols=[],pos={x:256,y:290},ang=-Math.PI/2,pit=0,jz=0,vz=0,third=false,joy={x:0,y:0},wk={},wmode='auto',rafId=0,tt0=0,last=0,hits=[];
-const rs=()=>{const k=Math.min(1,420/innerWidth);W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);img=c.createImageData(W,H);buf=new Uint32Array(img.data.buffer);cols=null};addEventListener('resize',()=>{rs()});rs();
+// Risoluzione dinamica: parte alta (fino ai pixel reali dello schermo, max 900 colonne) e si adatta da sola alla velocità del telefono
+const RESMAX=()=>Math.max(420,Math.min(900,innerWidth*(window.devicePixelRatio||1)));let RES=Math.min(760,RESMAX()),resAcc=0,resN=0,resT=0;
+function adaptRes(dt){resAcc+=dt;resN++;resT+=dt;if(resT<1.5)return;const avg=resAcc/resN;resAcc=resN=resT=0;
+ if(avg>.034&&RES>420){RES=Math.max(420,RES*.85);rs()}else if(avg<.019&&RES<RESMAX()){RES=Math.min(RESMAX(),RES*1.1);rs()}}
+const rs=()=>{const k=RES/innerWidth;W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);img=c.createImageData(W,H);buf=new Uint32Array(img.data.buffer);cols=null};addEventListener('resize',()=>{rs()});rs();
 const pk=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
 const R=n=>rand(n);
 function vn(x,y,seed,per){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,g=(a,b)=>R(seed+(((a%per)+per)%per)*7919+(((b%per)+per)%per)*104729),u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
@@ -360,7 +364,7 @@ function touchFauna(e){if(e.sleep){captureSleeper(e);return}const dp=Math.hypot(
 function drawHearts(t){for(const h of hearts){if(h.t<0)continue;const g=groundAt(h.x,h.y),p=proj(h.x+h.dx,h.y,g+h.z+h.t*1.4);if(p.d<1)continue;const sz=Math.max(5,.6/p.d*SC),a=1-h.t/1.6;c.fillStyle='rgba(255,80,130,'+a+')';c.beginPath();const x=p.sx,y=p.sy;c.moveTo(x,y+sz*.35);c.bezierCurveTo(x-sz,y-sz*.2,x-sz*.5,y-sz,x,y-sz*.45);c.bezierCurveTo(x+sz*.5,y-sz,x+sz,y-sz*.2,x,y+sz*.35);c.fill()}}
 // ---- ciclo ----
 let me=null;
-function loop(now){if(!on)return;rafId=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){if(!on)return;rafId=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;adaptRes(dt);
  const ov=document.getElementById('overlay');if(ov&&getComputedStyle(ov).display!=='none')return;
  const t=(now-tt0)/1000;
  const rot=((wk.ArrowRight||wk.e)?1:0)-((wk.ArrowLeft||wk.q)?1:0);ang+=rot*2*dt;

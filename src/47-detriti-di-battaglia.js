@@ -10,7 +10,9 @@
  const rnd=(k)=>rand(k);
  function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));return 'rgb('+r+','+g+','+b+')'}
  /* ── disegno di un singolo pezzo (coordinate locali, già ruotate) ── */
+ const CARGO=new Set(['crate','ore','food','tech','fuel','meds','alloy','credits','relic']);
  function paintPiece(c,kind,s,color,seed){
+  if(CARGO.has(kind))s/=1.8;
   const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x*s,y*s,w*s,h*s)};
   switch(kind){
    case 'plate':{c.fillStyle=shade(color||KIND_COLOR.plate,1);c.beginPath();const k=seed%5;c.moveTo(-4*s,-3*s);c.lineTo((3+k*.3)*s,-4*s);c.lineTo(4*s,(1+k*.4)*s);c.lineTo(-1*s,3.5*s);c.lineTo(-4.5*s,1*s);c.closePath();c.fill();
@@ -151,6 +153,7 @@
  };
  /* ── raccolta: risucchio verso il portellone della nave ammiraglia ── */
  let tractor=null; // {until, tags:Set, sys}
+ const sparks=[]; // lampi all'ingresso nel portellone
  function hatch(){const a=state.heading||0,k=systemShipScale||1;return {x:state.x-Math.sin(a)*9*k,y:state.y+Math.cos(a)*9*k,a}}
  function startTractor(tags,sys=state.system){
   if(state.mode!=='system'||sys!==state.system)return;
@@ -182,10 +185,13 @@
   const nowP=performance.now(),h=hatch();
   for(let i=live.length-1;i>=0;i--){
    const p=live[i];
-   if(p.pull&&nowP>=p.pull&&p.sys===state.system&&tractor){
-    const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1,acc=380+Math.min(2600,(nowP-p.pull)*1.3);
-    p.vx=(p.vx+dx/d*acc*dt)*.9;p.vy=(p.vy+dy/d*acc*dt)*.9;p.vr*=1.02;
-    if(d<10){live.splice(i,1);continue}
+   if(p.pull&&nowP>=p.pull&&p.sys===state.system){
+    // come attratto da una calamita: parte piano, accelera sempre di più, una leggera spirale, entra nel portellone
+    if(!p.mg){const d0=Math.hypot(h.x-p.x,h.y-p.y);p.mg={x0:p.x,y0:p.y,t0:nowP,dur:700+Math.min(900,d0*2.2)+Math.random()*300,sp:(Math.random()<.5?-1:1)*(.5+Math.random()*.7)}}
+    const m=p.mg,k=Math.min(1,(nowP-m.t0)/m.dur),e=k*k*k,dx=h.x-m.x0,dy=h.y-m.y0,L=Math.hypot(dx,dy)||1,off=Math.sin(k*Math.PI)*L*.16*m.sp*(1-k*.6);
+    p.x=m.x0+dx*e-dy/L*off;p.y=m.y0+dy*e+dx/L*off;p.rot+=dt*(3+k*16);p.shrink=1-.65*e;
+    if(k>=1){live.splice(i,1);sparks.push({x:h.x,y:h.y,t:nowP});if(tractor)tractor.until=Math.max(tractor.until,nowP+400);continue}
+    continue;
    }else{
     // zona contenuta: attrito e richiamo dolce verso il centro dello scontro
     const dx=p.x-p.cx,dy=p.y-p.cy,d=Math.hypot(dx,dy);
@@ -197,10 +203,11 @@
    p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
   }
   if(tractor&&nowP>tractor.until&&!live.some(p=>p.pull&&p.sys===state.system))tractor=null;
+  while(sparks.length&&nowP-sparks[0].t>350)sparks.shift();
  }
  function drawTractor(c,z){
-  if(!tractor||tractor.sys!==state.system)return;
   const h=hatch(),nowP=performance.now(),pulled=live.filter(p=>p.pull&&nowP>=p.pull&&p.sys===state.system);
+  if((!tractor||tractor.sys!==state.system)&&!pulled.length&&!sparks.length)return;
   c.save();c.globalCompositeOperation='lighter';
   // cono del raggio traente che si apre dal portellone
   for(const p of pulled){
@@ -208,6 +215,7 @@
    const a=Math.atan2(p.y-h.y,p.x-h.x),w=Math.max(2,Math.hypot(p.x-h.x,p.y-h.y)*.05);
    c.fillStyle=g;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(p.x+Math.cos(a+1.57)*w,p.y+Math.sin(a+1.57)*w);c.lineTo(p.x+Math.cos(a-1.57)*w,p.y+Math.sin(a-1.57)*w);c.closePath();c.fill();
   }
+  for(const sp of sparks){const k2=(nowP-sp.t)/350;c.fillStyle='rgba(190,255,240,'+(.8*(1-k2)).toFixed(2)+')';c.beginPath();c.arc(sp.x,sp.y,(2+k2*7)/Math.max(.5,z),0,TAU);c.fill()}
   // portellone aperto e anelli di risucchio
   const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.7*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
   c.restore();
@@ -224,7 +232,7 @@
   }
   for(const p of live){
    if(p.sys!==state.system)continue;
-   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z),p.color,(p.ph*1000)|0);ctx.restore();
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z)*(p.shrink||1),p.color,(p.ph*1000)|0);ctx.restore();
    if(Math.sin(p.rot*2+p.ph)>.97)glint(ctx,p.x,p.y,Math.max(.7,1/z)*(p.tag?.4:1));
   }
   drawTractor(ctx,z);

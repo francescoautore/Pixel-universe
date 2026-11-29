@@ -118,7 +118,7 @@ function sampleSurface(st,X,Y,Z){
 const texCache=new Map();
 function texObj(w,h){return {w,h,rgb:new Uint8ClampedArray(w*h*3),kind:new Uint8Array(w*h)}}
 function fillRows(t,o,y0,y1){
- const st=t.st,seed=t.seed,fineOn=o.w>500,microOn=o.w>1500;
+ const st=t.st,seed=t.seed,fineOn=o.w>500;
  for(let y=y0;y<y1&&y<o.h;y++){
   const lat=(.5-(y+.5)/o.h)*PI,cl=Math.cos(lat),sl=Math.sin(lat);
   for(let x=0;x<o.w;x++){
@@ -126,8 +126,7 @@ function fillRows(t,o,y0,y1){
    const s=sampleSurface(st,X,Y,Z);
    const relief=terrainNoise(X*6.2,Y*6.2,seed+717,Z*6.2);
    const fine=fineOn?terrainNoise(X*19,Y*19,seed+971,Z*19)-.5:0;
-   const micro=microOn?terrainNoise(X*58,Y*58,seed+1291,Z*58)-.5:0; // dettaglio fine extra della texture 2048×1024
-   const g=s.glow?1.1:1+(relief-.5)*.36+fine*.30+micro*.16,i=y*o.w+x;
+   const g=s.glow?1.1:1+(relief-.5)*.36+fine*.30,i=y*o.w+x;
    o.rgb[i*3]=s.r*g;o.rgb[i*3+1]=s.g*g;o.rgb[i*3+2]=s.b*g;o.kind[i]=s.kind;
   }
  }
@@ -135,14 +134,14 @@ function fillRows(t,o,y0,y1){
 function globeTexture(si,p){
  const key=si+':'+p.id+':'+p.type+(p.world||'');let t=texCache.get(key);
  if(t)return t;
- t={key,p,st:planetStyle(si,p),seed:worldSeed(si,p.id),lo:texObj(256,128),hi:texObj(2048,1024),hiRow:0,hiReady:false};
+ t={key,p,st:planetStyle(si,p),seed:worldSeed(si,p.id),lo:texObj(256,128),hi:texObj(1024,512),hiRow:0,hiReady:false};
  fillRows(t,t.lo,0,128);
  texCache.set(key,t);if(texCache.size>5)texCache.delete(texCache.keys().next().value);
  return t;
 }
 function refineTexture(t,budget=7){
  if(t.hiReady)return false;const start=performance.now();
- while(t.hiRow<t.hi.h&&performance.now()-start<budget){fillRows(t,t.hi,t.hiRow,t.hiRow+2);t.hiRow+=2}
+ while(t.hiRow<t.hi.h&&performance.now()-start<budget){fillRows(t,t.hi,t.hiRow,t.hiRow+4);t.hiRow+=4}
  if(t.hiRow>=t.hi.h){t.hiReady=true;return true}return false;
 }
 function terrainAt(si,p,v){const s=sampleSurface(planetStyle(si,p),v[0]*1.9,-v[1]*1.9,v[2]*1.9);return {kind:s.kind,name:s.name,benefit:s.benefit}}
@@ -1279,7 +1278,7 @@ renderSurface=function(now){
  if(surfaceBattle&&!surfacePaused)advanceGroundFront(surfaceBattle,delta);
  const W=surfaceCanvas.width,H=surfaceCanvas.height;
  const moving=G.drag||!!G.anim||Math.abs(G.vel.x)>.05||Math.abs(G.vel.y)>.05||performance.now()-(G.lastMove||0)<180;
- const qHi=Math.min(1,Math.sqrt(2.4e6/(W*H))),qLo=Math.min(qHi,Math.sqrt(4.5e5/(W*H)));
+ const qHi=Math.min(1,Math.sqrt(9e5/(W*H))),qLo=Math.min(qHi,Math.sqrt(2.6e5/(W*H)));
  if(G.dirty||!G.img||(!moving&&G.layerQ!==qHi))renderGlobePixels(moving?qLo:qHi);
  sx.imageSmoothingEnabled=G.layerQ<.75;sx.drawImage(G.layer,0,0,W,H);sx.imageSmoothingEnabled=false;
  const d=surfaceData(surfaceSystem,surfacePlanet),plan=cityPlan(surfaceSystem,surfacePlanet),rt=bioRuntime(G.key);
@@ -1871,22 +1870,29 @@ function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
   const n=row?9:11;
   for(let i=0;i<n;i++){const a=Math.PI/2+(i/(n-1)-.5)*2*spread;feather(0,16*s,a,len,wid,row?'#ffffff':shade)}
  }
- // ali: si alzano a V e scendono lentamente
- const wing=side=>{
-  const raise=(52+22*flap)*Math.PI/180,dirA=-raise,len=58*s,sx=side*7*s,sy=-6*s;
+ // ali: due paia, sfumate. Le superiori si alzano a V, le inferiori più corte si aprono verso il basso, in controfase
+ const wing=(side,o)=>{
+  const A0=c.globalAlpha;
+  const fl=Math.sin(t*1.5+o.ph),raise=(o.base+o.amp*fl)*Math.PI/180,dirA=-raise,len=o.len*s,sx=side*7*s,sy=o.oy*s;
   const dx=Math.cos(dirA)*side,dy=Math.sin(dirA);
-  // remiganti: dalla spalla alla punta, puntano in fuori e in basso, allineate alla punta verso l'estremità
+  // remiganti: più trasparenti verso la punta, così l'ala sfuma
   for(let i=11;i>=0;i--){const p=i/11,bx=sx+dx*len*p*.92,by=sy+dy*len*p*.92;
    const rel=(1-p)*1.25+.12,fa=side>0?dirA+rel:Math.PI-dirA-rel;
-   feather(bx,by,fa,(20+16*p)*s,(6.5-1.5*p)*s,i%2?'#ffffff':shade)}
-  // copritrici: forma morbida lungo il bordo d'attacco
+   c.globalAlpha=A0*o.a*(1-.6*p);feather(bx,by,fa,(20+16*p)*s*o.fk,(6.5-1.5*p)*s*o.fk,i%2?'#ffffff':shade)}
+  c.globalAlpha=A0*o.a*.9;
   c.beginPath();c.moveTo(sx,sy+8*s);
   c.quadraticCurveTo(sx+dx*len*.35-side*2*s,sy+dy*len*.35-10*s,sx+dx*len*.98,sy+dy*len*.98);
   c.quadraticCurveTo(sx+dx*len*.5+side*6*s,sy+dy*len*.5+10*s,sx+side*3*s,sy+16*s);c.closePath();
-  c.fillStyle='#ffffff';c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke();
-  for(let k=1;k<4;k++){c.beginPath();const q=k/4;c.moveTo(sx+dx*len*q*.8,sy+dy*len*q*.8+2*s);c.lineTo(sx+dx*len*(q*.8+.12),sy+dy*len*(q*.8+.12)+7*s);c.strokeStyle='rgba(170,184,204,.35)';c.stroke()}
+  const cg=c.createLinearGradient(sx,sy,sx+dx*len,sy+dy*len);cg.addColorStop(0,'rgba(255,255,255,1)');cg.addColorStop(.7,'rgba(255,255,255,.75)');cg.addColorStop(1,'rgba(255,255,255,.15)');
+  c.fillStyle=cg;c.fill();
+  for(let k=1;k<4;k++){c.beginPath();const q=k/4;c.moveTo(sx+dx*len*q*.8,sy+dy*len*q*.8+2*s);c.lineTo(sx+dx*len*(q*.8+.12),sy+dy*len*(q*.8+.12)+7*s);c.strokeStyle='rgba(170,184,204,.3)';c.stroke()}
+  c.globalAlpha=A0;
  };
- wing(-1);wing(1);
+ const UP={base:52,amp:22,len:58,oy:-6,ph:0,fk:1,a:1},LOW={base:-18,amp:14,len:44,oy:10,ph:1.6,fk:.82,a:.85};
+ const wings=()=>{wing(-1,LOW);wing(1,LOW);wing(-1,UP);wing(1,UP)};
+ // alone morbido delle ali (copia sfocata sotto), poi le ali vere
+ if('filter' in c){c.save();c.filter='blur('+Math.max(1,4*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
+ wings();
  // corpo e testa (vista da dietro)
  c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,4*s,10*s,20*s,0,0,TAU);c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke();
  c.fillStyle=shade;c.beginPath();c.ellipse(0,12*s,7*s,9*s,0,0,TAU);c.fill();
