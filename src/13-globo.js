@@ -1841,7 +1841,7 @@ function walkerAttack(){
    opts: {dir:angolo di volo (rad), boost:0..1 vicinanza a una stella, cone:false per non disegnare i coni, dim:0..1 luce attenuata} */
 function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
  const s=h/100,TAU=Math.PI*2,dir=opts.dir??0,boost=Math.max(0,Math.min(1,opts.boost||0)),dim=1-Math.max(0,Math.min(.6,opts.dim||0));
- const flap=Math.sin(t*1.5),cy=-60*s;
+ const flap=Math.sin(t*.6),cy=-60*s; // ali lente (−60%)
  c.save();c.globalAlpha=alpha;c.translate(x,y);
  c.globalCompositeOperation='lighter';
  // coni di luce: corti (metà di prima) e con sfumatura rapida
@@ -1873,7 +1873,7 @@ function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
  // ali: due paia, sfumate. Le superiori si alzano a V, le inferiori più corte si aprono verso il basso, in controfase
  const wing=(side,o)=>{
   const A0=c.globalAlpha;
-  const fl=Math.sin(t*1.5+o.ph),raise=(o.base+o.amp*fl)*Math.PI/180,dirA=-raise,len=o.len*s,sx=side*7*s,sy=o.oy*s;
+  const fl=Math.sin(t*.6+o.ph),raise=(o.base+o.amp*fl)*Math.PI/180,dirA=-raise,len=o.len*s,sx=side*7*s,sy=o.oy*s;
   const dx=Math.cos(dirA)*side,dy=Math.sin(dirA);
   // remiganti: più trasparenti verso la punta, così l'ala sfuma
   for(let i=11;i>=0;i--){const p=i/11,bx=sx+dx*len*p*.92,by=sy+dy*len*p*.92;
@@ -1888,15 +1888,23 @@ function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
   for(let k=1;k<4;k++){c.beginPath();const q=k/4;c.moveTo(sx+dx*len*q*.8,sy+dy*len*q*.8+2*s);c.lineTo(sx+dx*len*(q*.8+.12),sy+dy*len*(q*.8+.12)+7*s);c.strokeStyle='rgba(170,184,204,.3)';c.stroke()}
   c.globalAlpha=A0;
  };
- const UP={base:52,amp:22,len:58,oy:-6,ph:0,fk:1,a:1},LOW={base:-18,amp:14,len:44,oy:10,ph:1.6,fk:.82,a:.85};
- const wings=()=>{wing(-1,LOW);wing(1,LOW);wing(-1,UP);wing(1,UP)};
+ const UP={base:52,amp:22,len:58,oy:-6,ph:0,fk:1,a:1},MID={base:16,amp:16,len:54,oy:2,ph:1.1,fk:.92,a:.9},LOW={base:-20,amp:13,len:44,oy:10,ph:2.2,fk:.8,a:.82};
+ const wings=()=>{for(const o of [LOW,MID,UP]){wing(-1,o);wing(1,o)}}; // tre paia: sei ali
  // alone morbido delle ali (copia sfocata sotto), poi le ali vere
  if('filter' in c){c.save();c.filter='blur('+Math.max(1,4*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
  wings();
- // corpo e testa (vista da dietro)
- c.fillStyle='#ffffff';c.beginPath();c.ellipse(0,4*s,10*s,20*s,0,0,TAU);c.fill();c.strokeStyle=edge;c.lineWidth=lw;c.stroke();
- c.fillStyle=shade;c.beginPath();c.ellipse(0,12*s,7*s,9*s,0,0,TAU);c.fill();
- c.fillStyle='#ffffff';c.beginPath();c.arc(0,-15*s,6*s,0,TAU);c.fill();c.stroke();
+ // al centro un occhio azzurro, sfumato (niente più testa di colomba)
+ c.save();c.globalCompositeOperation='lighter';
+ const eg=c.createRadialGradient(0,0,0,0,0,34*s);eg.addColorStop(0,'rgba(120,200,255,'+(.55*dim).toFixed(2)+')');eg.addColorStop(.5,'rgba(90,170,255,'+(.18*dim).toFixed(2)+')');eg.addColorStop(1,'rgba(80,160,255,0)');
+ c.fillStyle=eg;c.beginPath();c.arc(0,0,34*s,0,TAU);c.fill();c.restore();
+ c.save();if('filter' in c)c.filter='blur('+Math.max(.6,1.1*s).toFixed(1)+'px)';
+ c.beginPath();c.moveTo(-17*s,0);c.quadraticCurveTo(0,-13*s,17*s,0);c.quadraticCurveTo(0,13*s,-17*s,0);c.closePath();
+ c.fillStyle='rgba(246,250,255,.95)';c.fill();c.clip();
+ const look=Math.sin(t*.23)*2.5*s,ir=c.createRadialGradient(look,0,0,look,0,8*s);ir.addColorStop(0,'#bfeaff');ir.addColorStop(.45,'#4fb2ff');ir.addColorStop(1,'#1653b8');
+ c.fillStyle=ir;c.beginPath();c.arc(look,0,8*s,0,TAU);c.fill();
+ c.fillStyle='rgba(8,20,48,.9)';c.beginPath();c.arc(look,0,3*s,0,TAU);c.fill();
+ c.fillStyle='rgba(255,255,255,.9)';c.beginPath();c.arc(look-2.4*s,-2.4*s,1.4*s,0,TAU);c.fill();
+ c.restore();
  // alone sulla sagoma
  c.globalCompositeOperation='lighter';
  const b=c.createRadialGradient(0,0,0,0,0,60*s);b.addColorStop(0,'rgba(255,255,245,'+(.28*dim).toFixed(2)+')');b.addColorStop(1,'rgba(255,255,245,0)');c.fillStyle=b;c.beginPath();c.arc(0,0,60*s,0,TAU);c.fill();

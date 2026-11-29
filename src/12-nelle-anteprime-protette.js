@@ -2209,10 +2209,32 @@ function withDropShadow(x,y,size,draw){
  ctx.shadowOffsetX=x/d*off;ctx.shadowOffsetY=y/d*off;
  try{draw()}finally{ctx.restore()}
 }
-function drawShipShadow(x,y,angle,width,height,view){
- const orientation=angle-Math.atan2(y,x);
- const radius=Math.hypot(width*.43*Math.sin(orientation),height*.43*Math.cos(orientation));
- drawSystemShadow(x,y,radius,false,view);
+function drawShipShadow(x,y,angle,width,height,view,i,paintScale){
+ // Ombra portata legata alla sagoma reale: la silhouette della nave (o un ovale orientato come lo scafo)
+ // viene ripetuta lungo la direzione opposta alla stella, sempre più chiara: si muove e ruota con la nave.
+ const d=Math.hypot(x,y);if(d<1)return;
+ const orientation=angle-Math.atan2(y,x),radius=Math.hypot(width*.43*Math.sin(orientation),height*.43*Math.cos(orientation));
+ const cone=systemShadowCone(x,y,radius,false);if(!cone)return;
+ const dx=cone.dx,dy=cone.dy,len=Math.min(Math.hypot(cone.ex-x,cone.ey-y),Math.max(width,height)*3.2);
+ if(Math.max(x,cone.ex)+radius<view.left||Math.min(x,cone.ex)-radius>view.right||Math.max(y,cone.ey)+radius<view.top||Math.min(y,cone.ey)-radius>view.bottom)return;
+ const sil=i!=null&&state.ships[i]&&paintScale?shipSilhouette(i):null,N=14;
+ ctx.save();
+ for(let k=N;k>=1;k--){const t=k/N,off=len*Math.pow(t,1.15),a=.2*(1-t)+.025;
+  ctx.globalAlpha=a;
+  if(sil){ctx.save();ctx.translate(x+dx*off,y+dy*off);ctx.rotate(angle);const s=paintScale/sil.k;ctx.scale(s,s);ctx.drawImage(sil.cv,-sil.half,-sil.half);ctx.restore()}
+  else{ctx.fillStyle='rgb(2,4,14)';ctx.beginPath();ctx.ellipse(x+dx*off,y+dy*off,width*.22,height*.44,angle,0,Math.PI*2);ctx.fill()}
+ }
+ ctx.restore();
+}
+// Silhouette nera di una nave, disegnata una volta (angolo 0) e riusata ruotandola.
+const shipSilCache=new Map();
+function shipSilhouette(i){
+ const ship=state.ships[i];let key;try{key=ship.type+'|'+JSON.stringify(ship.modules||'')+'|'+i}catch(e){key=ship.type+'|'+i}
+ let e=shipSilCache.get(key);if(e)return e;
+ const k=3,half=180,cv=document.createElement('canvas');cv.width=cv.height=half*2;const c=cv.getContext('2d');
+ try{paintModularShip(c,ship,half,half,0,k,i,0)}catch(err){return null}
+ c.globalCompositeOperation='source-in';c.fillStyle='rgb(2,4,14)';c.fillRect(0,0,half*2,half*2);
+ e={cv,half,k};shipSilCache.set(key,e);if(shipSilCache.size>40)shipSilCache.delete(shipSilCache.keys().next().value);return e;
 }
 // Coni d’ombra proiettati da una sorgente di luce puntiforme (Plasmoidi): più netti vicino alla sorgente.
 const plasmoidLightRange=340;
@@ -2579,7 +2601,7 @@ function draw(){
  for(const {x,y,radius} of planets)drawSystemShadow(x,y,radius,true,view);
  for(const {x,y,angle,scale,i} of convoys.concat(battleOnMap()?[]:formation)){
   const size=scale*systemShipScale*(state.ships[i].type===planetWeaponType?2:1);
-  drawShipShadow(x,y,angle,48*size,56*size,view);
+  drawShipShadow(x,y,angle,48*size,56*size,view,i,scale*systemShipScale*shipClassScale(state.ships[i].type));
  }
  for(const {x,y,angle} of contacts)drawShipShadow(x,y,angle+Math.PI/2,26,30,view);
  {const st=stationPos();drawSystemShadow(st.x,st.y,62,false,view)}

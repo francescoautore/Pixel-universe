@@ -46,3 +46,16 @@
  setTimeout(fixLoaded,1500);
 })();
 
+/* ═══ v6.0 · Ylem appartiene alla Storia 1 (La Piega di Solaria): è il protagonista di quella storia nel futuro,
+   e parla di pieghe, del padre Elia e di riavvolgere il tempo. Nella Storia 2 (La Foresta Nera) quelle frasi non
+   hanno senso, quindi lì Ylem non compare più a caso. Resta nella Storia 1 e in modalità libera. ═══ */
+(function(){
+ if(typeof ylemPresent!=='function')return;
+ const _yp=ylemPresent;
+ ylemPresent=function(){
+  try{if(state&&state.gameMode==='novel'&&state.novel&&state.novel.campaign==='foresta'){
+   const st=novelChapters?.[state.novel.ch]?.steps?.[state.novel.step];
+   if(!(state.novel.phase==='play'&&st&&st.type==='ylem'))return false}}catch(e){}
+  return _yp.apply(this,arguments);
+ };
+})();

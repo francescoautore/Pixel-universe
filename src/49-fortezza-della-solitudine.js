@@ -1155,9 +1155,31 @@
   const hy=P.lookYaw||0,hp=P.lookPitch||0,hf=[Math.sin(P.yaw+hy)*Math.cos(hp),Math.sin(hp),Math.cos(P.yaw+hy)*Math.cos(hp)],hr=[Math.cos(P.yaw+hy),0,-Math.sin(P.yaw+hy)];
   const hb=va(neck,[0,.02,0]),ht=va(hb,[0,.23*H/1.7,0]);
   prism(L,hb,ht,hr,.13,.15,.16,.18,K.skin,P);
-  const fc=va(vm(va(hb,ht),.5),vm(hf,.09*H/1.7+.005));
-  for(const s of [-1,1]){const e=va(va(fc,vm(hr,.034*s)),[0,.02,0]);L.push({pts:[va(e,vm(hr,-.014)),va(e,vm(hr,.014)),va(va(e,vm(hr,.014)),[0,.012,0]),va(va(e,vm(hr,-.014)),[0,.012,0])],col:K.eyes,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.02,pid:P.id})}
-  if(K.lips){const m=va(fc,[0,-.045,0]);L.push({pts:[va(m,vm(hr,-.02)),va(m,vm(hr,.02)),va(va(m,vm(hr,.02)),[0,.01,0]),va(va(m,vm(hr,-.02)),[0,.01,0])],col:K.lips,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.02,pid:P.id})}
+  const fc=va(vm(va(hb,ht),.5),vm(hf,.09*H/1.7+.006));
+  // ── volto espressivo: occhi che sbattono, sopracciglia, bocca che sorride, ride, parla, mastica ──
+  const FQ=(pts,col,b)=>L.push({pts,col,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:b||.02,pid:P.id});
+  const at=(x,y)=>[fc[0]+hr[0]*x,fc[1]+y,fc[2]+hr[2]*x];
+  const rect=(x,y,w,h,col,b)=>FQ([at(x-w/2,y-h/2),at(x+w/2,y-h/2),at(x+w/2,y+h/2),at(x-w/2,y+h/2)],col,b);
+  const ex=(P.exprT||0)>t?P.expr:P.baseExpr||'smile',talking=P.say&&S&&S.time<P.sayUntil||!!P.talkUntil;
+  const blink=((t+P.ph*3)%4.3)<.13,laugh=ex==='laugh',squint=laugh?.5:1;
+  const eyeH=blink?.003:(ex==='surprise'?.02:.015)*squint;
+  for(const sd of [-1,1]){
+   rect(sd*.034,.018,.026,eyeH+.004,[236,232,226],.02);                                   // bianco dell'occhio
+   if(!blink)rect(sd*.034+(P.lookYaw||0)*-.004,.018,.013,Math.min(.013,eyeH+.002),K.eyes,.03);  // iride
+   const bi=ex==='focus'?-.008:ex==='surprise'||talking?.008:laugh?.006:ex==='sad'?.006:0,bo=ex==='focus'?.006:ex==='sad'?-.006:bi*.5;
+   FQ([at(sd*.016,.04+bi),at(sd*.05,.04+bo),at(sd*.05,.048+bo),at(sd*.016,.048+bi)].map(p=>p),dk(K.hair,.8),.03);  // sopracciglio
+  }
+  const mc=K.lips||dk(K.skin,.62),my=-.045;
+  if(talking||laugh||ex==='surprise'){const open=laugh?.018:ex==='surprise'?.016:.004+Math.abs(Math.sin(t*11))*.012;
+   rect(0,my-open*.3,laugh?.044:.03,open+.006,[70,24,28],.03);if(laugh)rect(0,my+.002,.036,.005,[240,236,230],.035)}
+  else if(ex==='chew'){const ch=Math.abs(Math.sin(t*6))*.004;rect(0,my,.028,.006+ch,mc,.03)}
+  else if(ex==='focus'||ex==='sad'){rect(0,my+(ex==='sad'?-.003:0),.03,.005,mc,.03)}
+  else{ // sorriso: angoli della bocca all'insù
+   FQ([at(-.026,my+.006),at(-.012,my-.002),at(-.012,my+.004),at(-.026,my+.011)],mc,.03);
+   rect(0,my-.001,.026,.006,mc,.03);
+   FQ([at(.012,my-.002),at(.026,my+.006),at(.026,my+.011),at(.012,my+.004)],mc,.03);
+  }
+  if(P.blush)for(const sd of [-1,1])rect(sd*.05,-.012,.022,.012,[232,140,140],.025);
   // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
   prism(L,va(hb,vm(hf,-.025).map((x,i)=>i===1?x+.11:x)),va(ht,[0,.03,0]),hr,.155,.16,.17,.19,K.hair,P);
   if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
@@ -1212,10 +1234,11 @@
  }
  function guestList(){
   const G=[{id:'lira',name:'Lira Venn',kind:'lira',role:'Pilota'}];
-  try{const nv=state.novel;if(nv&&typeof novelChaptersPiega!=='undefined'&&typeof novelCast!=='undefined'){
-   const upto=nv.done?novelChaptersPiega.length:Math.min(novelChaptersPiega.length,(nv.ch||0)+1),cnt={};
+  try{const nv=state.novel;const CH=typeof novelChapters!=='undefined'?novelChapters:typeof novelChaptersPiega!=='undefined'?novelChaptersPiega:null;
+  if(nv&&CH&&typeof novelCast!=='undefined'){
+   const upto=nv.done?CH.length:Math.min(CH.length,(nv.ch||0)+1),cnt={};
    const scan=o=>{if(!o)return;if(Array.isArray(o)){o.forEach(scan);return}if(typeof o==='object'){if(o.who&&o.text)cnt[o.who]=(cnt[o.who]||0)+1;for(const k in o)if(k!=='who'&&typeof o[k]==='object')scan(o[k])}};
-   for(let i=0;i<upto;i++)scan(novelChaptersPiega[i]);
+   for(let i=0;i<upto;i++)scan(CH[i]);
    Object.keys(cnt).filter(k=>!['lira','diario','elia','padre'].includes(k)&&novelCast[k]).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3)
     .forEach(k=>{const m=novelCast[k];G.push({id:'st:'+k,key:k,name:m.name,kind:'story',species:m.species,seed:m.seed,role:m.role})})}}catch(e){}
   try{const seen=new Set();for(const sh of state.ships||[])for(const m of sh.crew?.members||[]){if(G.filter(g=>g.kind==='crew').length>=5||seen.has(m.name))continue;seen.add(m.name);
@@ -1304,6 +1327,9 @@
    if(p.talkUntil){let a=Math.atan2(S.cam.x-p.x,S.cam.z-p.z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));ly=clamp(a,-1.2,1.2)}
    p.lookYaw+=(ly-p.lookYaw)*Math.min(1,dt*2.5);p.lookPitch=p.pose==='arcade'?-.05:p.act==='jug'?-.08:0;
   }
+  for(const p of ps){p.baseExpr=p.act==='play'?'focus':p.act==='eat'?'chew':p.act==='jug'||p.act==='window'?'smile':'smile';p.blush=p.id==='lira'&&!!p.talkUntil;
+   if(S.time>(p.exprT||0)+2&&Math.random()<dt*(p.act==='talk'?.25:p.act==='play'?.12:.06)){p.expr=p.act==='play'?(Math.random()<.5?'surprise':'laugh'):p.act==='window'&&S.weather.flash>.3?'surprise':'laugh';p.exprT=S.time+1.2+Math.random()}
+   if(S.weather.flash>.5&&p.act==='window'){p.expr='surprise';p.exprT=S.time+.8}}
   S.people=ps.filter(p=>!p.gone);
   // nuvolette
   if(S.party){S.party.nextChat-=dt;if(S.party.nextChat<=0){S.party.nextChat=2.5+Math.random()*3;const c=S.people.filter(p=>p.alpha>.9&&CHAT[p.act]);if(c.length){const p=c[Math.floor(Math.random()*c.length)];p.say=pickL(CHAT[p.act],Math.random()*99);p.sayUntil=S.time+3.6}}}
