@@ -59,8 +59,14 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/48-storia-2.js` (2 KB)
 - `src/49-fortezza-della-solitudine.js` (48 KB)
 - `src/50-i-camminatori.js` (11 KB)
+- `src/51-mixer-audio.js` (2 KB) — cursori volume musica/effetti/voci (`audioMix`, `setAudioMix` in src/12)
+- `src/52-portacaccia-lunghi.js` (5 KB) — portacaccia +59% e caccia in decollo dalla rampa dorsale
+- `src/53-stazioni-orbitali.js` (20 KB) — stazioni orbitali dei pianeti posseduti: consiglio, personale, difese, pattuglie, assedi
 
 ## Fortezza della solitudine (src/49-…)
 - Interno: `buildRoom` (piano terra) + `buildUpper` (scala, libreria sotto la scala, piano di sopra). Facce con `lvl` 0/1/2(scala).
 - Esterno: `buildOutside` (legno) / `buildBrutal`; mare: `drawSea`, `stepSpray`. Audio: oggetto `Snd`.
 - Direzione artistica: docs/art-direction-fortezza.md
+
+## Token moduli (src/35-script.js)
+- Per nave: 10 + categoria + 2×classe + 2×licenza + grado del capitano + artefatti. `shipTokenInfo(i)`, `relTokensLeft(ship)`, `tokenTableHtml()`.

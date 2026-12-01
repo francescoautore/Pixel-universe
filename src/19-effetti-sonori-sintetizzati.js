@@ -38,9 +38,10 @@ function arm(){
 }
 function level(){
  if(!sfxEnabled()||document.hidden)return 0;
- return document.body.classList.contains('novel-transmitting')?.32:.62;
+ return (document.body.classList.contains('novel-transmitting')?.32:.62)*(typeof audioMix==='function'?audioMix().sfx:1);
 }
 function syncVolume(){if(ctx)master.gain.setTargetAtTime(level(),ctx.currentTime,.08)}
+window.addEventListener('audiomix',()=>syncVolume());
 function ready(){return ctx&&ctx.state==='running'&&sfxEnabled()&&!document.hidden}
 
 // ── Mattoncini ──

@@ -77,29 +77,64 @@
  const refresh=()=>{FX=null;try{shipCache.clear();syncCargoCapacity()}catch(e){}};
  window.relicFx=fx;
  const slots=()=>3+playerLicence();
- // ---------- Token moduli ----------
- const earned=()=>{let n=10;for(let g=1;g<=playerLicence();g++)n+=4+2*g;return n+fx().tok};
+ // ---------- Token moduli (v5.9: PER NAVE) ----------
+ /* Ogni nave ha la sua dotazione di token: con 10 token puoi montare 10 moduli su OGNI nave, non 10 in tutto.
+    Token di una nave = 10 di base
+      + bonus di categoria (Esplorazione +0, Commercio/Mineraria +1, Coloniale +2, Militare +3, Portacaccia +5)
+      + 2 per ogni classe dello scafo (tier 0…4)
+      + 2 per ogni grado di licenza del comandante
+      + 1 per ogni grado del capitano di quella nave (Capitano 0, veterano 1, Commodoro 2, Generale 3)
+      + i token degli artefatti montati (valgono per ogni nave).
+    I moduli di fabbrica e quelli delle navi usate/in scorta non consumano token. */
+ const CAT_BONUS={Esplorazione:0,Commercio:1,Mineraria:1,Coloniale:2,Militare:3,Portaerei:5};
+ const captainGrade=s=>{try{const c=s.crew?.members?.[0];if(!c)return 0;const r=serviceRank(c);return Math.max(0,captainRanks.findIndex(([n])=>n===r))}catch(e){return 0}};
+ const tokenParts=s=>{const spec=shipTypes[s?.type]||{};return {base:10,cat:spec.starter?0:(CAT_BONUS[spec.family]||0),tier:2*(spec.tier||0),lic:2*playerLicence(),grade:captainGrade(s),relic:fx().tok||0}};
+ const shipEarned=s=>{const p=tokenParts(s);return p.base+p.cat+p.tier+p.lic+p.grade+p.relic};
  const factoryMods=s=>{if(!Number.isFinite(s.factoryMods)){try{shipBlueprint(s,state.ships.indexOf(s))}catch(e){}s.factoryMods=modulesUsed(s)}return s.factoryMods};
- const used=()=>state.ships.reduce((n,s)=>n+(s.usedLocked||s.escortLease?0:Math.max(0,modulesUsed(s)-factoryMods(s))),0);
- const legacy=()=>{if(state.relTokLegacy===undefined)state.relTokLegacy=Math.max(0,used()-earned());return state.relTokLegacy};
- const left=()=>earned()+legacy()-used();
- window.relTokensLeft=left;
- window.relTokensLabel=()=>left()+' disponibili · '+used()+' in uso su '+(earned()+legacy())+' (10 iniziali, +token a ogni grado di licenza)';
+ const free=s=>!!(s?.usedLocked||s?.escortLease);
+ const shipUsed=s=>free(s)?0:Math.max(0,modulesUsed(s)-factoryMods(s));
+ // partite vecchie: se una nave monta già più moduli di quanti ne preveda il nuovo calcolo, li conserva
+ const shipLegacy=s=>{if(s.tokLegacy===undefined)s.tokLegacy=Math.max(0,shipUsed(s)-shipEarned(s));return s.tokLegacy};
+ const shipLeft=s=>free(s)?Infinity:shipEarned(s)+shipLegacy(s)-shipUsed(s);
+ const pick=x=>typeof x==='number'?state.ships[x]:x&&typeof x==='object'?x:state.ships[0];
+ // compatibilità con il resto del gioco: senza argomento = nave ammiraglia
+ window.relTokensLeft=x=>{const s=pick(x);return s?shipLeft(s):0};
+ window.shipTokenInfo=x=>{const s=pick(x);if(!s)return null;return {...tokenParts(s),earned:shipEarned(s)+shipLegacy(s),legacy:shipLegacy(s),used:shipUsed(s),left:shipLeft(s),grade:captainGrade(s),free:free(s)}};
+ window.relTokensLabel=x=>{
+  if(x===undefined){const list=state.ships.filter(s=>!free(s));if(!list.length)return 'nessuna nave';
+   const tot=list.reduce((a,s)=>a+Math.max(0,shipLeft(s)),0);return 'per nave · '+tot+' liberi su '+list.length+' navi (tocca una nave nel cantiere modulare per il dettaglio)'}
+  const s=pick(x),t=window.shipTokenInfo(s);if(!t)return '';if(t.free)return 'moduli fissi, nessun token';
+  return t.left+' liberi su '+t.earned+' di questa nave ('+t.used+' in uso)';
+ };
+ const used=()=>state.ships.reduce((n,s)=>n+shipUsed(s),0);
+ window.tokenTableHtml=function(){
+  const rows=state.ships.map((s,i)=>{const t=window.shipTokenInfo(s);if(!t)return '';
+   if(t.free)return '<tr><td>'+s.name+'</td><td colspan="7" style="opacity:.7">moduli fissi (nave usata o in scorta)</td></tr>';
+   const rk=['Capitano','Cap. veterano','Commodoro','Generale'][t.grade]||'';
+   return '<tr><td>'+s.name+'</td><td>10</td><td>+'+t.cat+'</td><td>+'+t.tier+'</td><td>+'+t.lic+'</td><td title="'+rk+'">+'+t.grade+'</td><td>+'+(t.relic+t.legacy)+'</td><td><b>'+t.left+'</b>/'+t.earned+'</td></tr>'}).join('');
+  return '<div style="overflow-x:auto"><table class="tok-table" style="width:100%;border-collapse:collapse;font-size:11px"><tr style="color:#ffe7a8"><th style="text-align:left">Nave</th><th>Base</th><th>Categ.</th><th>Classe</th><th>Licenza</th><th>Grado</th><th>Extra</th><th>Liberi</th></tr>'+rows+'</table></div>'+
+   '<p class="muted" style="font-size:11px">Base 10 · Categoria: Esplorazione +0, Commercio e Mineraria +1, Coloniale +2, Militare +3, Portacaccia +5 · Classe: +2 per ogni classe dello scafo · Licenza: +2 per ogni grado di licenza · Grado: +1 per ogni promozione del capitano (Capitano veterano, Commodoro, Generale) · Extra: artefatti (valgono su ogni nave) e moduli già montati nelle partite vecchie.</p>';
+ };
+ const left=()=>{const s=state.ships[0];return s?shipLeft(s):0};
+ const earned=()=>{const s=state.ships[0];return s?shipEarned(s):10};
+ const legacy=()=>0;
  // limiti dei potenziamenti: +1 (max +2) dalle tecnologie e dagli artefatti
  const baseMax=moduleMax;
  moduleMax=function(ship,id){const b=baseMax(ship,id);if(ship?.usedLocked)return b;return b+(fx().cap[id]||0)};
  const baseQuote=moduleInstallQuote;
  moduleInstallQuote=function(entries,id){
-  const q=baseQuote(entries,id);if(!q.part)return q;
-  let t=left();const jobs=[];let price=0;q.tokenShort=0;
-  for(const j of q.jobs){
-   if(t<=0){q.tokenShort++;q.maxed++;continue}
-   t--;jobs.push(j);price+=Math.round(q.part[2]*(j.level+1)*(1+j.bp.level*.18)*(1+.25*Math.max(0,j.level-1)));
+  // ogni nave paga col proprio portafoglio di token
+  const out={price:0,jobs:[],maxed:0,part:null,tokenShort:0};
+  for(const e of entries){
+   const q=baseQuote([e],id);out.part=out.part||q.part;out.maxed+=q.maxed||0;if(!q.part||!q.jobs.length)continue;
+   if(shipLeft(e.ship)<1){out.tokenShort++;out.maxed++;continue}
+   for(const j of q.jobs){out.jobs.push(j);out.price+=Math.round(q.part[2]*(j.level+1)*(1+j.bp.level*.18)*(1+.25*Math.max(0,j.level-1)))}
   }
-  q.jobs=jobs;q.price=price;return q;
+  if(!out.part)return baseQuote(entries,id);
+  return out;
  };
  const baseFit=fitStoredModule;
- fitStoredModule=function(index,id,fromStore){if(left()<1&&!state.ships[index]?.usedLocked){toast('Token moduli esauriti: sali di licenza o trova tecnologie');return}return baseFit.apply(this,arguments)};
+ fitStoredModule=function(index,id,fromStore){const sh=state.ships[index];if(sh&&shipLeft(sh)<1){toast('🪙 Token di '+sh.name+' esauriti: sali di licenza, promuovi il capitano o smonta un modulo');return}return baseFit.apply(this,arguments)};
  // ---------- Effetti sulla flotta ----------
  const oSpeed=shipSpeed;shipSpeed=function(s){const v=oSpeed(s);return s.type===planetWeaponType?v:Math.round(v*(1+fx().mul.speed))};
  const oShield=shipShields;shipShields=function(s){return Math.round(oShield(s)*(1+fx().mul.shield))};
@@ -183,7 +218,7 @@
   const eq=r.eq.map(id=>artById[id]).filter(Boolean),stock=r.inv.map(id=>artById[id]).filter(Boolean);
   const card=(a,act)=>'<div class="line"><span>'+a.icon+' <b>'+a.name+'</b> <small style="color:'+(a.rar==='leggendario'?'#ffcf5a':a.rar==='raro'?'#8fd0ff':'#b8c4d0')+'">'+a.rar+' · '+raceName(a.race)+'</small><small>'+a.text+'<br>'+fxText(a.fx)+'</small></span>'+act+'</div>';
   openMenu('relics',relicMenu,'<h2>🔱 Reliquie e tecnologie</h2>'+
-   '<p>🪙 Token moduli: <b>'+left()+'</b> liberi · '+used()+' in uso su '+(earned()+legacy())+'<small style="display:block;opacity:.7">Si parte con 10 e se ne ottengono altri a ogni grado di licenza. Le navi usate hanno moduli fissi e non li consumano.</small></p>'+
+   '<p>🪙 Token moduli <b>per nave</b>'+(fx().tok?' · gli artefatti aggiungono +'+fx().tok+' a ogni nave':'')+'</p>'+(window.tokenTableHtml?window.tokenTableHtml():'')+
    '<p>Effetti totali · '+(fxText(f)||'nessuno')+'</p>'+
    (state.arks?.length?'<p>🛸 Arche a bordo: '+state.arks.length+' (piantale su un pianeta vuoto: le razze buone o neutrali cedono tecnologie ogni 25 giorni, le malefiche ogni 40)</p>':'')+
    '<h3>Artefatti montati '+eq.length+'/'+sl+'</h3>'+(eq.length?eq.map(a=>card(a,btn('Smonta',()=>{r.eq.splice(r.eq.indexOf(a.id),1);r.inv.push(a.id);refresh();save(0,false);relicMenu()}))).join(''):'<p class="muted">Nessuno: gli artefatti valgono per tutta la flotta e si possono smontare quando vuoi.</p>')+

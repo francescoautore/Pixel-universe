@@ -871,8 +871,16 @@
   let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
   sc.level=sc.level||0;
   if(sc.sit){const st=sc.sit;if(keys.w||keys.s||keys.a||keys.d){standUp();return}cam.x=st.x;cam.z=st.z;cam.y=st.lvl*ROOM.h+st.seat+.74;return}
-  if(sc.onSt){nz=clamp(nz,ST.za+.25,ST.zb-.15);if(nx>ST.xb+.05){sc.onSt=false;sc.level=1}else if(nx<ST.xa-.05){sc.onSt=false;sc.level=0}}
-  else if(sc.level===0&&nz<ST.zb+.05&&nx<ST.xa+.35){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
+  // v5.9: in fondo alla scala c'era una «barriera invisibile»: appena scesi si veniva rimessi sulla scala (che blocca il
+  // movimento verso la stanza) e da lì si riscendeva, all'infinito. Ora si sale solo attraversando davvero il primo gradino
+  // o entrando di lato dai gradini bassi, e dai primi gradini si può scendere di lato verso la stanza.
+  if(sc.onSt){
+   if(nx>ST.xb+.05){sc.onSt=false;sc.level=1}
+   else if(nx<ST.xa-.05){sc.onSt=false;sc.level=0}
+   else if(nx<ST.xa+.35&&nz>ST.zb-.15&&vz>0){sc.onSt=false;sc.level=0}
+   else nz=clamp(nz,ST.za+.25,ST.zb-.15);
+  }
+  else if(sc.level===0&&nz<ST.zb&&nz>ST.za&&((cam.x<ST.xa-.02&&nx>=ST.xa-.02)||(nx>=ST.xa-.02&&nx<ST.xa+.35&&nz<ST.zb-.2&&cam.z>=ST.zb-.2))){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
   else if(sc.level===1&&nz<ST.zb+.05&&nx<ST.xb&&nx>ST.xb-.4&&cam.x>=ST.xb-.05){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
   if(!sc.onSt)for(const [a,b,c2,d] of (sc.level?SOLID1:SOLID)){const pad=.22;if(nx>a-pad&&nx<c2+pad&&nz>b-pad&&nz<d+pad){if(!(cam.x>a-pad&&cam.x<c2+pad))nx=cam.x;else nz=cam.z}}
   const moving=Math.hypot(nx-cam.x,nz-cam.z)>1e-4;cam.x=nx;cam.z=nz;
@@ -884,7 +892,8 @@
     sui vetri). Riverbero a convoluzione con risposta all'impulso generata, compressore finale. */
  const Snd=(()=>{
   let ctx=null,master=null,parts=null,muted=false,timer=0;
-  const VOL=.9;
+  const VOLB=.9,vol=()=>VOLB*(typeof audioMix==='function'?audioMix().sfx:1);
+  window.addEventListener('audiomix',()=>{try{if(master&&!muted)master.gain.setTargetAtTime(vol(),ctx.currentTime,.1)}catch(e){}});
   function stereoBuf(sec,gen){const b=ctx.createBuffer(2,ctx.sampleRate*sec,ctx.sampleRate);for(let ch=0;ch<2;ch++)gen(b.getChannelData(ch));return b}
   const white=d=>{for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
   const pink=d=>{let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}};
@@ -901,7 +910,7 @@
    try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ctx=ctx||new C();if(ctx.state==='suspended')ctx.resume()}catch(e){return}
    if(parts)return;
    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=3.5;comp.attack.value=.01;comp.release.value=.3;
-   master=g(muted?0:VOL);chain(master,comp,ctx.destination);
+   master=g(muted?0:vol());chain(master,comp,ctx.destination);
    const verb=ctx.createConvolver();verb.buffer=impulse(3.2,3.2);const verbOut=g(.5);chain(verb,verbOut,master);
    const room=ctx.createConvolver();room.buffer=impulse(.9,4);const roomOut=g(.35);chain(room,roomOut,master);
    const WN=seam(stereoBuf(3,white)),PN=seam(stereoBuf(4,pink)),BN=seam(stereoBuf(5,brown));
@@ -981,7 +990,7 @@
    const sd=g(.5);g2.connect(sd);sd.connect(parts.verb);s2.start(t,Math.random()*3);s2.stop(t+2.9);
   }
   function stop(){clearInterval(timer);timer=0;if(master){try{master.gain.setTargetAtTime(0,ctx.currentTime,.2)}catch(e){}const m=master;setTimeout(()=>{try{m.disconnect()}catch(e){}},800)}parts=null;master=null}
-  function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:VOL,ctx.currentTime,.1);return muted}
+  function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:vol(),ctx.currentTime,.1);return muted}
   // pagina che si gira: fruscio di carta
   function page(){if(!ctx||!parts)return;burst(parts.PN,parts.inBus,2600,.7,.16,.22,(Math.random()-.5)*.4);setTimeout(()=>{try{burst(parts.WN,parts.inBus,4200,1,.05,.08,0)}catch(e){}},120)}
   // verso etereo di un animale del pianeta: due voci sinusoidali che scivolano, vibrato, respiro, tanto riverbero
@@ -2002,8 +2011,9 @@
  function segB64(src){try{return src[0]==='x'?gameMusicExtra[+src.slice(1)]:gameMusicData[+src.slice(1)]}catch(e){return null}}
  function safeG(i){try{return gameMusicData[i]||null}catch(e){return null}}
  const J={cur:-1,list:null,loop:false,els:{},nodes:{},seq:null,bus:null,lp:null,muted:false};
+ window.addEventListener('audiomix',()=>{try{const mv=typeof audioMix==='function'?audioMix().music:1;if(J.bus)J.bus.gain.setTargetAtTime(.9*mv,J.bus.context.currentTime,.1);for(const k in J.els){const e=J.els[k];if(e&&!J.nodes[k])e.volume=.7*mv}}catch(e){}});
  function jBus(){const ctx=Snd.ctxRef(),inb=Snd.inBusRef();if(!ctx||!inb)return null;
-  if(!J.bus||J.bus.context!==ctx||J.inb!==inb){J.inb=inb;J.bus=ctx.createGain();J.bus.gain.value=.9;J.lp=ctx.createBiquadFilter();J.lp.type='lowpass';J.lp.frequency.value=16000;J.bus.connect(J.lp);J.lp.connect(inb);
+  if(!J.bus||J.bus.context!==ctx||J.inb!==inb){J.inb=inb;J.bus=ctx.createGain();J.bus.gain.value=.9*(typeof audioMix==='function'?audioMix().music:1);J.lp=ctx.createBiquadFilter();J.lp.type='lowpass';J.lp.frequency.value=16000;J.bus.connect(J.lp);J.lp.connect(inb);
    for(const k in J.nodes){try{J.nodes[k].disconnect();J.nodes[k].connect(J.bus)}catch(e){}}}return J.bus}
  function muteGame(on){window.__musicSuspended=!!on;try{if(typeof music!=='undefined'&&music&&music.master){if(on){music.master.gain.setTargetAtTime(0,music.ctx.currentTime,.4);if(typeof stopGameTracks==='function')stopGameTracks(false)}else if(typeof syncMusicVolume==='function')syncMusicVolume()}}catch(e){}J.muted=on}
  function stopJ(keepList){
@@ -2018,7 +2028,7 @@
     try{if(bus){const src=Snd.ctxRef().createMediaElementSource(el);src.connect(bus);J.nodes[t.id]=src}}catch(e){}
     el.addEventListener('ended',()=>{if(J.cur===i)nextJ()});
     if(t.seg)el.addEventListener('timeupdate',()=>{if(J.cur===i&&el.currentTime>=t.seg.to){if(J.list)nextJ();else el.currentTime=t.seg.from}})}
-   el.currentTime=t.seg?t.seg.from:0;el.volume=J.nodes[t.id]?1:.7;const p=el.play();if(p&&p.catch)p.catch(()=>{});
+   el.currentTime=t.seg?t.seg.from:0;el.volume=J.nodes[t.id]?1:.7*(typeof audioMix==='function'?audioMix().music:1);const p=el.play();if(p&&p.catch)p.catch(()=>{});
   }else if(t.syn&&bus){ // le musiche sintetizzate del gioco, suonate dal jukebox
    const ctx=Snd.ctxRef(),score=(typeof soundtrack!=='undefined'&&soundtrack[t.syn])||null;if(!score){nextJ();return}
    const calm=!['orbit','ground','tensione'].includes(t.syn),seq={next:ctx.currentTime+.1,beat:0,start:ctx.currentTime};
