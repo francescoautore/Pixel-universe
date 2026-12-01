@@ -69,7 +69,9 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Esterno: `buildOutside` (legno) / `buildBrutal`; mare: `drawSea`, `stepSpray`. Audio: oggetto `Snd`.
 - Direzione artistica: docs/art-direction-fortezza.md
 - Cielo: `drawDeck` (coltre di nubi su un piano, trama periodica con livelli sfocati, palette `DECK_PAL` per clima). Panorama coi colori reali del pianeta: `env.pal` in `siteFor` (via `window.__globeColor` in src/13).
-- Sentiero sulla scogliera: `buildCliffPath` (mare → approdo; senza mare → grotta col fuoco, `sc.caveFire`).
+- Sentiero sulla scogliera: `buildDoorStair` (scala di legno dalla porta al pianoro) + `buildCliffPath` (mare → approdo; senza mare → grotta col fuoco, `sc.caveFire`). Percorso a piedi in `sc.walkRoute`.
+- Porta: tocco → `openDoor` / `stepDoor` (anta che gira, vano `doorgap`) → `enterWalk`; camminata `stepWalk`/`walkCam`, si rientra tornando alla porta (`leaveWalk`).
+- Dal piano di sopra i gradini sotto il solaio sono ritagliati sul vano scala (`it.below` in `drawInterior`).
 - Libri: `buildBooks` (50 classici + lore fino a `LIB_TOTAL`), `throwAway` / `putBack`, libri buttati in `state.booksThrown`.
 
 ## Token moduli (src/35-script.js)

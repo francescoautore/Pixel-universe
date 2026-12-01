@@ -175,8 +175,11 @@
    quad(sc,[[x0,ya,z0],[x1,ya,z0],[x1,yb,z0],[x0,yb,z0]],i%2?P.wall2:P.wall,'wall');   // sud, normale +z
   }
   // porta
+  quad(sc,[[1.3,0,z0+.012],[2.3,0,z0+.012],[2.3,2.1,z0+.012],[1.3,2.1,z0+.012]],[20,24,30],'doorgap',{bias:.03});   // v5.9c: vano della porta (si vede quando si apre)
+  const nD=sc.faces.length;
   quad(sc,[[1.3,0,z0+.02],[2.3,0,z0+.02],[2.3,2.1,z0+.02],[1.3,2.1,z0+.02]],wood?[92,58,32]:[70,70,68],'solid',{bias:.04});
-  quad(sc,[[1.42,1.0,z0+.03],[1.48,1.0,z0+.03],[1.48,1.12,z0+.03],[1.42,1.12,z0+.03]],[200,170,90],'solid',{bias:.08});
+  quad(sc,[[2.12,1.0,z0+.03],[2.18,1.0,z0+.03],[2.18,1.12,z0+.03],[2.12,1.12,z0+.03]],[200,170,90],'solid',{bias:.08});
+  sc.doorF=sc.faces.slice(nD).map(f=>({f,pts:f.pts.map(p=>p.slice()),n:f.n.slice()}));
   // camino: base, petto e canna fumaria
   box(sc,x0,0,-.95,x0+.65,.18,.95,[P.stone,P.stone2],'solid','tnse');
   box(sc,x0,.18,-.8,x0+.55,1.15,.8,[P.stone,P.stone,P.stone2,P.stone2,P.stone,P.stone],'solid','tnse');
@@ -393,6 +396,7 @@
   if(f.kind==='ceil')return sc.env.style==='wood'?'clap':'ceilc';
   if(f.kind==='rug')return 'fabric';
   if(f.kind==='rock'||f.kind==='ground'||f.kind==='path')return 'rock';
+  if(f.kind==='stair')return sc.env.style==='wood'?'grain':'speck';
   if(f.kind==='solid'||f.kind==='shell'||f.kind==='outside'||f.kind==='roof'){if(f.texN!==undefined)return f.texN;const c=f.col,sat=Math.max(...c)-Math.min(...c);f.texN=c[0]>c[2]+18&&sat>25?'grain':'speck';if(f.kind==='shell'&&sc.env.style!=='wood')f.texN='concrete';return f.texN}
   return null;
  }
@@ -717,8 +721,11 @@
    let depth=0;for(const q of cp)depth+=Math.hypot(q[0],q[1],q[2]);depth/=cp.length;
    depth-=f.bias||0;
    const layer=f.kind==='outside'?0:(f.kind==='floor'||f.kind==='wall'||f.kind==='ceil'||f.kind==='glass')?1:f.kind==='rug'?1.5:2;
-   list.push({f,cp,depth,cen,layer});
+   const below=up&&lvl===2&&Math.max(...f.pts.map(p=>p[1]))<ROOM.h-.01;
+   list.push({f,cp,depth,cen,layer,below});
   }
+  // v5.9c: il vano scala visto dall'alto, per ritagliare i gradini che stanno sotto il pavimento
+  let hole=null;if(up){const hp=clipNear([[ST.xa,ROOM.h,ROOM.z0],[ST.xb,ROOM.h,ROOM.z0],[ST.xb,ROOM.h,ST.zb],[ST.xa,ROOM.h,ST.zb]].map(p=>toCam(cam,p)));hole=hp.length>=3?hp.map(scr):[]}
   {const w=sc.weather,b=w.bolt;if(b&&b.I>.05&&!sc.outside){const fy=up?ROOM.h+.01:.01,hh=up?ROOM.h2:ROOM.h,dx=Math.sin(b.az),dz=Math.cos(b.az),dy=.42,{x0,x1,z0,z1}=ROOM;
    const panes=[];if(dz>.15)for(let i=0;i<4;i++){const a=x0+.1+i*1.5,e=a+1.3;panes.push([[a,fy+.15,z1],[e,fy+.15,z1],[e,fy+hh-.2,z1],[a,fy+hh-.2,z1]])}
    if(dx>.15)for(let i=0;i<3;i++){const a=z0+.1+i*1.65,e=a+1.45;panes.push([[x1,fy+.15,a],[x1,fy+.15,e],[x1,fy+hh-.2,e],[x1,fy+hh-.2,a]])}
@@ -729,24 +736,27 @@
   list.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
   for(const it of list){
    if(it.boltPane){const pp=it.cp.map(scr);c.save();c.globalCompositeOperation='lighter';c.beginPath();c.moveTo(pp[0][0],pp[0][1]);for(let i=1;i<pp.length;i++)c.lineTo(pp[i][0],pp[i][1]);c.closePath();c.fillStyle='rgba(200,212,255,'+Math.min(.6,it.k).toFixed(3)+')';c.fill();c.restore();continue}
+   const drawIt=()=>{
    const f=it.f,pts=it.cp.map(scr);
    c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
-   if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);continue}
-   if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();continue}
-   if(f.kind==='screen'){drawScreen(c,sc,f,pts);continue}
-   if(f.kind==='neon'||f.kind==='jpanel'||f.kind==='jglass'){drawJukeFace(c,sc,f,pts);continue}
-   if(f.kind==='marquee'){c.fillStyle=rgb(mix(f.col,[255,255,255],.15));c.fill();continue}
-   if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();c.save();c.clip();drawFire(c,sc);c.restore();continue}
+   if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);return}
+   if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();return}
+   if(f.kind==='screen'){drawScreen(c,sc,f,pts);return}
+   if(f.kind==='neon'||f.kind==='jpanel'||f.kind==='jglass'){drawJukeFace(c,sc,f,pts);return}
+   if(f.kind==='marquee'){c.fillStyle=rgb(mix(f.col,[255,255,255],.15));c.fill();return}
+   if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();c.save();c.clip();drawFire(c,sc);c.restore();return}
+   if(f.kind==='doorgap'){if(!sc.doorOpen)return;const sk=skyColors(sc,sun),ys=pts.map(p=>p[1]),g=c.createLinearGradient(0,Math.min(...ys),0,Math.max(...ys));g.addColorStop(0,rgb(sk.top));g.addColorStop(.75,rgb(sk.hor));g.addColorStop(1,rgb(dk(sc.fogC||sk.hor,.55)));c.fillStyle=g;c.fill();return}
    let L=(f.lvl===1)?lightUp(sc,sun,f,it.cen):lightAt(sc,sun,f,it.cen);
    if(f.kind==='outside'){const d=sun.dayL*(1-sc.weather.storm*.5);L=[.15+d*.7+sc.weather.flash,.15+d*.7+sc.weather.flash,.18+d*.75+sc.weather.flash]}
    const col=[f.col[0]*Math.min(1.35,L[0]),f.col[1]*Math.min(1.35,L[1]),f.col[2]*Math.min(1.35,L[2])];
-   if(f.alpha!=null&&f.alpha<1){c.globalAlpha=f.alpha;c.fillStyle=rgb(col);c.fill();c.globalAlpha=1;continue}
+   if(f.alpha!=null&&f.alpha<1){c.globalAlpha=f.alpha;c.fillStyle=rgb(col);c.fill();c.globalAlpha=1;return}
    c.fillStyle=rgb(col);c.fill();
    if(f.kind!=='person'&&sc.texOn!==false)applyTex(c,sc,f,it.cen,f.n,(L[0]+L[1]+L[2])/3,pts);
    if(f.kind==='person'){c.strokeStyle=rgb(col);c.lineWidth=.5;c.stroke()}
    if((f.kind==='floor'||f.kind==='wall')&&!f.sub){c.strokeStyle=rgb(dk(col,.82),.6);c.lineWidth=1;c.stroke()}
    if(f.kind==='rug'){c.strokeStyle=rgb(dk(col,1.25),.5);c.lineWidth=2;c.stroke()}
-   if(f.isCatSeat){}
+   };
+   if(it.below){if(!hole||hole.length<3)continue;c.save();c.beginPath();c.moveTo(hole[0][0],hole[0][1]);for(let i=1;i<hole.length;i++)c.lineTo(hole[i][0],hole[i][1]);c.closePath();c.clip();drawIt();c.restore()}else drawIt();
   }
   {const cy=catPt(sc)[1],cl=cy>ROOM.h-.1?1:cy>1.3?2:0;if(cl===2||(cl===1)===up)drawCat(c,sc,sun);else sc.catScreen=null}
   if(!up)drawSteam(c,sc);
@@ -1108,6 +1118,7 @@
   if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
    if(hitJuke(px,py)){tapJuke();return}
    if(hitLibrary(px,py)){openShelf();return}
+   if(hitDoor(px,py)){openDoor();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
    for(const t of S.trophies||[]){if((S.cam.y>ROOM.h+.15)!==true)break;const q=project(S.cam,[t.x,t.y,t.z]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.25)){toast('🦌 '+t.name+' · '+S.env.planet);return}}}
   if(talkEl.classList.contains('on'))talkEl.classList.remove('on');
@@ -1118,12 +1129,13 @@
   if(!S||!look||look.id!==e.pointerId)return;
   const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;
   if(look.pet){pet(.35);return}
+  if(S.outside&&S.walk){S.walk.ly+=dx*.006;S.walk.lp=clamp(S.walk.lp-dy*.005,-1.1,1.0);return}
   if(S.outside){const o=S.orb;o.yaw+=dx*.006;o.el=clamp(o.el+dy*.004,-.04,.95);o.idle=0;return}
   S.cam.yaw+=dx*.006;S.cam.pitch=clamp(S.cam.pitch-dy*.005,-1.1,1.0);
  });
  const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
  cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
- cv.addEventListener('wheel',e=>{if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,34);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
+ cv.addEventListener('wheel',e=>{if(S&&S.outside&&S.walk){e.preventDefault();return}if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,34);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joyEl.setPointerCapture?.(e.pointerId)}catch(_){}moveJoy(e)});
  joyEl.addEventListener('pointermove',e=>{if(joyId===e.pointerId)moveJoy(e)});
  const endJoy=e=>{if(joyId!==e.pointerId)return;joyId=null;joy.x=joy.y=0;knob.style.transform=''};
@@ -1136,7 +1148,7 @@
  root.querySelector('#fzexit').addEventListener('click',()=>closeFortress());
  const viewBtn=root.querySelector('#fzview');
  function setOutside(on){
-  if(!S)return;S.outside=on;
+  if(!S)return;S.outside=on;if(!on&&S.walk)leaveWalk();S.walk=null;root.classList.remove('walking');
   if(on){S.icam=S.icam||S.cam;S.cam=S.ocam;orbitCam(S)}else{S.cam=S.icam}
   root.classList.toggle('out',on);try{talkEl.classList.remove('on')}catch(e){}viewBtn.textContent=on?'🛋️ Entra':'🏡 Fuori';
   hintEl.textContent=on?'Trascina per girarle intorno · joystick: ruota e avvicina · 📷 foto':'Trascina per guardarti intorno · joystick per camminare · tocca Micu, il gatto';
@@ -1163,10 +1175,36 @@
  function faceTo(L,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){pts=pts.slice().reverse();n=normalOf(pts)}L.push({pts,col,kind,n,...(extra||{})})}
  /* v5.9b · sentiero scavato nella scogliera: scende a spirale lungo lo sperone.
     Con il mare finisce su un approdo di pietra a pelo d'acqua; senza mare entra in una grotta illuminata da un fuoco. */
- function buildCliffPath(sc,L,rings,cx,cz,C){
+ /* v5.9c · dalla porta si esce su un pianerottolo e una scala di legno scende lungo la parete sud fino al pianoro */
+ function buildDoorStair(sc,L,C){
+  const door=L.find(f=>f.kind==='door');const xs=door?door.pts.map(p=>p[0]):[1,1.9],dz=door?door.pts[0][2]:ROOM.z0-.14;
+  const xa=Math.min(...xs),xb=Math.max(...xs),wood=sc.env.style!=='brutal';
+  const plank=wood?[118,82,50]:[120,118,112],dark=dk(plank,.7),post=wood?[70,52,36]:[90,90,88],zO=dz-.95,zI=dz-.06,EYE=1.6;
+  const top=(a,b,y)=>faceTo(L,[[a,y,zO],[b,y,zO],[b,y,zI],[a,y,zI]],plank,'stair',[0,1,0]);
+  // pianerottolo davanti alla porta
+  top(xa-.2,xb+.25,0);faceTo(L,[[xa-.2,-.14,zO],[xb+.25,-.14,zO],[xb+.25,0,zO],[xa-.2,0,zO]],dark,'stair',[0,0,-1]);
+  const N=15,rise=.2,run=sc.env.seaStack?.16:.24,route=[[ (xa+xb)/2,EYE,dz-.5],[xa-.05,EYE,dz-.5]];
+  for(let i=0;i<N;i++){const x1=xa-.2-i*run,x0=x1-run,y=-(i+1)*rise;
+   top(x0,x1,y);
+   faceTo(L,[[x1,y,zO],[x1,y,zI],[x1,y+rise,zI],[x1,y+rise,zO]],dk(plank,.82),'stair',[1,0,0]);   // alzata
+   faceTo(L,[[x0,y-.06,zO],[x1,y-.06,zO],[x1,y,zO],[x0,y,zO]],dark,'stair',[0,0,-1]);
+   if(i%3===0){const px=x1-.05;faceTo(L,[[px-.03,y,zO+.04],[px+.03,y,zO+.04],[px+.03,y+.95,zO+.04],[px-.03,y+.95,zO+.04]],post,'stair',[0,0,-1])}
+   route.push([(x0+x1)/2,y+EYE,dz-.5]);
+  }
+  // corrimano e cosciale
+  const xe=xa-.2-N*run;
+  faceTo(L,[[xa-.2,.9,zO+.04],[xe,-N*rise+.9,zO+.04],[xe,-N*rise+.96,zO+.04],[xa-.2,.96,zO+.04]],post,'stair',[0,0,-1]);
+  faceTo(L,[[xa-.2,-.2,zO],[xe,-N*rise-.2,zO],[xe,-N*rise,zO],[xa-.2,0,zO]],dk(dark,.9),'stair',[0,0,-1]);
+  for(const k of [4,9,14]){const x=xa-.2-k*run-run/2;faceTo(L,[[x-.06,-3,zO+.3],[x+.06,-3,zO+.3],[x+.06,-(k+1)*rise,zO+.3],[x-.06,-(k+1)*rise,zO+.3]],post,'stair',[0,0,-1])}
+  const foot=[xe-(sc.env.seaStack?.15:.35),-3,dz-.5];route.push([foot[0],-3+EYE,foot[2]]);
+  sc.walkStart=route;return foot;
+ }
+ function buildCliffPath(sc,L,rings,cx,cz,C,foot){
   const e=sc.env,sd=e.seed,sea=!!e.seaStack;
   const rAt=y=>{for(let k=0;k<rings.length-1;k++){const [ya,ra]=rings[k],[yb,rb]=rings[k+1];if(y<=ya&&y>=yb)return ra+(rb-ra)*(ya-y)/(ya-yb)}return rings[rings.length-1][1]};
-  const yEnd=sea?-11.55:-8.2,turns=sea?1.05:.72,a0=R(sd+901)*TAU,steps=sea?52:30;
+  // il sentiero parte dal bordo del pianoro, proprio dove arriva la scala della porta
+  const yEnd=sea?-11.55:-8.2,turns=sea?1.05:.72,a0=foot?Math.atan2(foot[2]-cz,(foot[0]-cx)/1.12)+.25:R(sd+901)*TAU,steps=sea?52:30;
+  const route=(sc.walkStart||[]).slice(),EYE=1.6;
   const stone=mix(C.rock,[150,140,128],.35),dark=dk(stone,.72);
   sc.pathPts=[];
   for(let i=0;i<steps;i++){
@@ -1182,6 +1220,7 @@
    // paletti con la corda ogni 4 gradini, sul lato verso il vuoto
    if(i%4===0){const b=P(out-.06,0,y),pw=.04;faceTo(L,[[b[0]-pw,y,b[2]],[b[0]+pw,y,b[2]],[b[0]+pw,y+.55,b[2]],[b[0]-pw,y+.55,b[2]]],[70,52,36],'path',[ca,0,sa])}
    sc.pathPts.push(P(out-.06,0,y+.5));
+   const m=P((inr+out)/2+.05,0,y);route.push([m[0],y+EYE,m[2]]);
   }
   const tEnd=a0+turns*TAU,ce=Math.cos(tEnd),se=Math.sin(tEnd),rEnd=rAt(yEnd)*1.17+.15;
   const Q=(rr,tt,yy)=>[cx+(ce*rr-se*tt)*1.12,yy,cz+se*rr+ce*tt];
@@ -1192,6 +1231,7 @@
    faceTo(L,[Q(rEnd+1.6,-1.1,y-.5),Q(rEnd+1.6,1.1,y-.5),Q(rEnd+1.6,1.1,y),Q(rEnd+1.6,-1.1,y)],dk(stone,.6),'path',[ce,0,se]);
    const b=Q(rEnd+1.35,.8,y);faceTo(L,[[b[0]-.07,y,b[2]],[b[0]+.07,y,b[2]],[b[0]+.07,y+.9,b[2]],[b[0]-.07,y+.9,b[2]]],[64,46,32],'path',[ce,0,se]);
    sc.caveFire=null;
+   {const m=Q(rEnd+.9,0,y);route.push([m[0],y+EYE,m[2]])}sc.walkEnd={kind:'sea',look:[ce,se]};
   }else{
    // grotta: imboccatura ad arco scavata nella roccia, con un fuoco acceso dentro
    const y=yEnd-.05,rr=rAt(y)*1.17+.02,wd=.95,hg=1.75,M=(tt,yy)=>Q(rr,tt,yy);
@@ -1199,7 +1239,10 @@
    faceTo(L,arch,[16,10,8],'cave',[ce,0,se],{bias:.5});
    faceTo(L,[M(-wd*1.25,y-.02),M(wd*1.25,y-.02),Q(rr+1.2,wd*1.25,y-.02),Q(rr+1.2,-wd*1.25,y-.02)],dk(stone,.8),'path',[0,1,0]);
    sc.caveFire=Q(rr-.25,0,y+.35);sc.caveN=[ce,0,se];
+   {const m=Q(rr+1.0,0,y);route.push([m[0],y+EYE,m[2]])}sc.walkEnd={kind:'cave',look:[-ce,-se]};
   }
+  // lunghezze cumulative del percorso a piedi (porta → scala → pianoro → sentiero → fondo)
+  let acc=0;sc.walkRoute=route.map((p,i)=>{if(i)acc+=Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1],p[2]-route[i-1][2]);return {p,s:acc}});
  }
  function buildOutside(sc){
   const e=sc.env,sd=e.seed,C=extColors(e),{x0,x1,z0,z1}=ROOM,h=ROOM.h+ROOM.h2,L=[],B={faces:L};sc.ext=L;
@@ -1231,8 +1274,8 @@
      for(let s=0;s<4;s++){const p=q[s],p2=q[(s+1)%4];faceTo(L,[p,p2,[x,yt,z]],dk(col,.86+s*.05),'tree',[(p[0]+p2[0])/2-x,.25,(p[2]+p2[2])/2-z])}});
    }
   }
-  buildCliffPath(sc,L,rings,cx,cz,C);
-  if(e.style==='brutal'){buildBrutal(sc,L,boxL);return}
+  const finish=()=>{const foot=buildDoorStair(sc,L,C);buildCliffPath(sc,L,rings,cx,cz,C,foot)};
+  if(e.style==='brutal'){buildBrutal(sc,L,boxL);finish();return}
   // pavimento sospeso
   boxL(x0-.12,-.36,z0-.12,x1+.06,-.02,z1+.06,[C.fascia,dk(C.fascia,.7),dk(C.fascia,.95),dk(C.fascia,.85),C.fascia,C.fascia],'shell','bnsew');
   // pareti esterne a doghe (ovest e sud)
@@ -1274,6 +1317,7 @@
   boxL(x0,.92,z1+.62,x1+.7,.98,z1+.7,rc,'rail','tnsew');
   boxL(x1+.62,.92,z0,x1+.7,.98,z1+.7,rc,'rail','tew');
   sc.shadowPts=[[x0-.9,-.36,z0-.6],[x1+.7,-.36,z0-.6],[x0-.9,-.36,z1+.7],[x1+.7,-.36,z1+.7],[ex0,ye,zs],[ex1,ye,zs],[ex0,ye,zn],[ex1,ye,zn],[ex0,rh,zm],[ex1,rh,zm],sc.chimTop];
+  finish();
  }
  /* ── stile brutalista (solo alcune fortezze: quelle con env.style==='brutal'). Vedi docs/art-direction-fortezza.md
     Masse ortogonali in cemento a vista, lastra del tetto spessa e molto sporgente, casa a sbalzo su un unico nucleo,
@@ -1462,13 +1506,21 @@
   drawExterior(c,sc,sun);
   const fogC=sc.fogC,{top,hor}=skyColors(sc,sun),cam=sc.cam,w=sc.weather,day=sun.dayL;
   const ground=[],items=[],glass=[];
-  for(const f of sc.ext){const it=prep(sc,f,true);if(!it)continue;(f.kind==='ground'||f.kind==='rock'||f.kind==='path'||f.kind==='cave'?ground:items).push(it)}
+  const steps=[],axR=Math.hypot((cam.x-.3)/1.12,cam.z-.2);
+  for(const f of sc.ext){
+   if(f.kind==='path'||f.kind==='stair'){const c0=f.pts[0];const ax=(c0[0]-.3)/1.12,az=c0[2]-.2,bx=(cam.x-.3)/1.12,bz=cam.z-.2;
+    // dall'altra parte dello sperone rispetto alla camera: nascosto dalla roccia
+    if(f.kind==='path'&&(ax*bx+az*bz)/(Math.hypot(ax,az)*axR||1)<-.15&&cam.y<c0[1]+6)continue}
+   const it=prep(sc,f,true);if(!it)continue;
+   if(f.kind==='path'||f.kind==='stair')steps.push(it);else (f.kind==='ground'||f.kind==='rock'||f.kind==='cave'?ground:items).push(it)}
   for(const f of sc.faces){
    if(f.kind==='glass'){const it=prep(sc,f,true,true);if(it){it.glass=true;glass.push(it);items.push(it)}}
    else if(f.kind==='outside'||f.shell){if(f.terrace&&sc.env.style==='brutal')continue;const it=prep(sc,f,true);if(it)items.push(it)}
   }
   if(sc.env.seaStack){drawSea(c,sc,sun,fogC,hor);drawFoamSpray(c,sc,sun,fogC,false)}
   ground.sort((a,b)=>b.depth-a.depth);for(const it of ground)drawFace(c,sc,sun,it,fogC);
+  steps.sort((a,b)=>b.depth-a.depth);for(const it of steps)if(it.f.kind==='path')drawFace(c,sc,sun,it,fogC);
+  for(const it of steps)if(it.f.kind==='stair')items.push(it);
   if(sc.env.seaStack)drawFoamSpray(c,sc,sun,fogC,true);
   // ombra della casa sul pianoro e pozza di luce calda davanti alle vetrate di notte
   c.save();
@@ -1491,6 +1543,8 @@
    c.save();c.beginPath();for(const it of gl){const p=it.cp.map(scr);c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()}c.clip();
    drawInterior(c,sc,sun,f=>f.kind!=='outside'&&!f.shell&&f.kind!=='glass',view);c.restore()}
   for(const it of front){if(it.glass)glassOut(c,sc,sun,it,top,hor);else if(it.f.kind==='win'){pathPts(c,it.cp.map(scr));c.fillStyle='#1e1812';c.fill();glassOut(c,sc,sun,it,top,hor);if(day<.7){pathPts(c,it.cp.map(scr));c.fillStyle='rgba(255,170,90,'+((.7-day)*.8).toFixed(3)+')';c.fill()}}else drawFace(c,sc,sun,it,fogC)}
+  // v5.9c · a piedi sotto il bordo del pianoro: la parete di roccia davanti a te nasconde casa, alberi e massi lassù
+  if(sc.walk&&cam.y<-3.4){for(const it of ground)if(it.f.kind==='rock'||it.f.kind==='cave')drawFace(c,sc,sun,it,fogC);for(const it of steps)if(it.f.kind==='path')drawFace(c,sc,sun,it,fogC)}
   drawSmoke(c,sc,sun);
   // bagliori: vetrate, finestrella e lanterna
   c.save();c.globalCompositeOperation='lighter';
@@ -1506,10 +1560,12 @@
   }
   c.restore();
   // la base dello sperone svanisce nella nebbia (o negli spruzzi del mare)
-  const qb=project(cam,[HT[0],sc.caveFire?-9.5:-6,HT[2]]),yb=qb?qb.y:RH*.75;
-  if(yb<RH&&!sc.env.seaStack){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH);
-   mg.addColorStop(0,rgb(mistC,0));mg.addColorStop(.45,rgb(mistC,(sea?.3:.7).toFixed(2)));mg.addColorStop(1,rgb(mistC,(sea?.5:.94).toFixed(2)));c.fillStyle=mg;c.fillRect(0,yb-RH*.04,RW,RH);
-   c.fillStyle=rgb(mistC,.14);for(let i=0;i<7;i++){const x=((sc.time*(4+i*1.3)*(.4+w.wind)+i*173)%(RW*1.8))-RW*.4,y=yb+(i%4)*RH*.05+Math.sin(sc.time*.3+i)*4;c.beginPath();c.ellipse(x,y,RW*.32,RH*.025,0,0,TAU);c.fill()}}
+  // a piedi sul sentiero la nebbia resta lontana, sotto di te: non deve coprire i gradini
+  const wk=!!sc.walk,fdx=Math.sin(cam.yaw),fdz=Math.cos(cam.yaw);
+  const qb=wk?project(cam,[cam.x+fdx*40,-15,cam.z+fdz*40]):project(cam,[HT[0],sc.caveFire?-9.5:-6,HT[2]]),yb=qb?qb.y:RH*(wk?1.2:.75);
+  if(yb<RH&&!sc.env.seaStack){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH),mk=wk?.45:1;
+   mg.addColorStop(0,rgb(mistC,0));mg.addColorStop(.45,rgb(mistC,((sea?.3:.7)*mk).toFixed(2)));mg.addColorStop(1,rgb(mistC,((sea?.5:.94)*mk).toFixed(2)));c.fillStyle=mg;c.fillRect(0,yb-RH*.04,RW,RH);
+   c.fillStyle=rgb(mistC,.14);if(!wk)for(let i=0;i<7;i++){const x=((sc.time*(4+i*1.3)*(.4+w.wind)+i*173)%(RW*1.8))-RW*.4,y=yb+(i%4)*RH*.05+Math.sin(sc.time*.3+i)*4;c.beginPath();c.ellipse(x,y,RW*.32,RH*.025,0,0,TAU);c.fill()}}
   weatherFx(c,sc,sun,fogC);
   // riflessi della lente quando il sole è in campo
   const sd=sunDir(sun),qs=toCam(cam,[cam.x+sd[0]*1e3,cam.y+sd[1]*1e3,cam.z+sd[2]*1e3]);
@@ -1525,6 +1581,66 @@
   grain(c);
  }
  function orbitCam(sc){const o=sc.orb,ce=Math.cos(o.el),fx=Math.sin(o.yaw)*ce,fy=-Math.sin(o.el),fz=Math.cos(o.yaw)*ce,c=sc.ocam;c.x=HT[0]-fx*o.dist;c.y=Math.max(-1.5,HT[1]-fy*o.dist);c.z=HT[2]-fz*o.dist;c.yaw=o.yaw;c.pitch=-o.el+.07}
+ /* ───────── v5.9c · la porta si apre: si esce a piedi e si scende fino alla grotta o al mare ─────────
+    Tocca la porta al piano terra: si apre, esci sul pianerottolo, la scala di legno porta al pianoro e il sentiero
+    scende lungo la scogliera. Joystick avanti/indietro per camminare, trascina per guardarti intorno.
+    Tornando indietro fino alla porta rientri in casa. */
+ function hitDoor(px,py){
+  if(!S||S.outside||S.cam.y>ROOM.h+.15||S.doorAnim)return false;
+  const z=ROOM.z0+.02,poly=[[1.3,0,z],[2.3,0,z],[2.3,2.1,z],[1.3,2.1,z]].map(p=>project(S.cam,p));if(poly.some(q=>!q))return false;
+  if(Math.hypot(S.cam.x-1.8,S.cam.z-z)>4.2)return false;
+  let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x)inside=!inside}
+  return inside;
+ }
+ function setDoor(sc,a){
+  sc.doorOpen=a;if(!sc.doorF)return;const ca=Math.cos(a),sa=Math.sin(a),hx=2.3;   // cardine a destra, si apre verso l'interno
+  for(const d of sc.doorF){d.f.pts=d.pts.map(p=>{const dx=p[0]-hx,dz=p[2]-(ROOM.z0+.02);return [hx+dx*ca-dz*sa,p[1],ROOM.z0+.02+dx*sa+dz*ca]});d.f.n=[d.n[0]*ca-d.n[2]*sa,0,d.n[0]*sa+d.n[2]*ca]}
+ }
+ window.__fzDoor=()=>openDoor();
+ function openDoor(){if(!S)return;S.doorAnim={t:0,dir:1};try{Snd.page()}catch(_){}hintEl.textContent='La porta si apre…';hintEl.style.opacity='1'}
+ function stepDoor(sc,dt){
+  const A=sc.doorAnim;if(!A)return;A.t+=dt;
+  const k=clamp(A.t/.8,0,1),e=k*k*(3-2*k);
+  if(A.dir>0){setDoor(sc,-e*1.45);if(k>=1){sc.doorAnim=null;enterWalk()}}
+  else{setDoor(sc,-(1-e)*1.45);if(k>=1){sc.doorAnim=null;setDoor(sc,0)}}
+ }
+ function enterWalk(){
+  if(!S)return;if(!S.ext)buildOutside(S);if(!S.walkRoute){setOutside(true);return}
+  S.icam=S.icam||S.cam;S.outside=true;S.cam=S.ocam;S.walk={s:0,ly:0,lp:-.12,yaw:null,arrived:false};walkCam(S,1);
+  root.classList.add('out','walking');viewBtn.textContent='🚪 Rientra';
+  hintEl.textContent='Joystick avanti per scendere '+(S.env.seaStack?'fino al mare':'fino alla grotta')+' · indietro per tornare alla porta · trascina per guardarti intorno';
+  hintEl.style.opacity='1';clearTimeout(setOutside.t);setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},6000);
+ }
+ function leaveWalk(){
+  S.walk=null;root.classList.remove('walking');
+  const ic=S.icam||S.cam;Object.assign(ic,{x:1.8,z:ROOM.z0+.75,yaw:0,pitch:0});S.level=0;S.onSt=false;
+  S.doorAnim={t:0,dir:-1};
+ }
+ function routeAt(sc,s){
+  const R2=sc.walkRoute;if(s<=0)return R2[0].p.slice();const last=R2[R2.length-1];if(s>=last.s)return last.p.slice();
+  let i=1;while(i<R2.length&&R2[i].s<s)i++;const a=R2[i-1],b=R2[i],t=(s-a.s)/((b.s-a.s)||1);
+  return [a.p[0]+(b.p[0]-a.p[0])*t,a.p[1]+(b.p[1]-a.p[1])*t,a.p[2]+(b.p[2]-a.p[2])*t];
+ }
+ function walkCam(sc,snap){
+  const w=sc.walk,c=sc.ocam,R2=sc.walkRoute,tot=R2[R2.length-1].s,p=routeAt(sc,w.s);
+  let ty;
+  if(w.s>=tot-.05&&sc.walkEnd){ty=Math.atan2(sc.walkEnd.look[0],sc.walkEnd.look[1])}
+  else{const q=routeAt(sc,Math.min(tot,w.s+1.1));ty=Math.atan2(q[0]-p[0],q[2]-p[2]);if(!isFinite(ty))ty=w.yaw||0}
+  if(w.yaw==null||snap)w.yaw=ty;else{let d=((ty-w.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;w.yaw+=d*.08}
+  const bob=Math.sin(w.s*5.2)*.025;
+  c.x=p[0];c.y=p[1]+bob;c.z=p[2];c.yaw=w.yaw+w.ly;c.pitch=w.lp;
+ }
+ function stepWalk(sc,dt){
+  const w=sc.walk;if(!sc.walkRoute){sc.walk=null;return}
+  let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
+  const tot=sc.walkRoute[sc.walkRoute.length-1].s;
+  if(Math.abs(jy)>.15){w.s+=-jy*dt*1.35;if(Math.abs(jy)>.3)w.ly*=Math.pow(.25,dt)}
+  if(Math.abs(jx)>.15)w.ly+=jx*dt*1.4;
+  if(w.s<-.15){setOutside(false);return}
+  if(w.s>=tot){w.s=tot;if(!w.arrived){w.arrived=true;toast(sc.walkEnd&&sc.walkEnd.kind==='sea'?'🌊 Sei sull’approdo, a pelo d’acqua':'🔥 La grotta: dentro c’è un fuoco acceso');w.ly=0}}
+  else if(w.s<tot-1)w.arrived=false;
+  walkCam(sc);
+ }
  function stepOrbit(sc,dt){
   const o=sc.orb;o.idle+=dt;o.t+=dt;
   let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
@@ -2025,10 +2141,10 @@
  const lcss=document.createElement('style');lcss.textContent=`
 #fzshelf,#fzbook{position:absolute;left:0;right:0;bottom:0;display:none;z-index:4}
 #fzshelf.on,#fzbook.on{display:block}
-#fzshelf{top:22%;background:linear-gradient(#2a1a10ee,#1a0f08f5);border-top:3px solid #6b4a2c;overflow:auto;padding:10px 8px 20px}
+#fzshelf{top:22%;background:linear-gradient(#2a1a10ee,#1a0f08f5);border-top:3px solid #6b4a2c;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 8px calc(140px + env(safe-area-inset-bottom));max-height:78dvh}
 #fzshelf h3{margin:2px 6px 8px;color:#ffd9a8;font:bold 13px monospace}
 #fzshelf .row{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;border-bottom:6px solid #4a2f1b;padding:6px 4px 0;margin-bottom:10px}
-#fzshelf .sp{all:unset;cursor:pointer;width:26px;height:108px;border-radius:2px 2px 0 0;writing-mode:vertical-rl;transform:rotate(180deg);font:10px Georgia,serif;color:#f6ead2;padding:4px 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(255,255,255,.12)}
+#fzshelf .sp{all:unset;cursor:pointer;width:28px;height:108px;border-radius:2px 2px 0 0;writing-mode:vertical-rl;transform:rotate(180deg);font:10px Georgia,serif;color:#f6ead2;padding:4px 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset -3px 0 0 rgba(0,0,0,.25),inset 2px 0 0 rgba(255,255,255,.12)}
 #fzbook{height:58%;perspective:900px}
 #fzbook .bk{position:absolute;left:3%;right:3%;top:0;bottom:4%;background:#3a2414;border-radius:6px;box-shadow:0 -8px 30px rgba(0,0,0,.55);transform:rotateX(14deg);transform-origin:50% 100%;padding:9px 10px 12px}
 #fzbook .pages{position:absolute;inset:9px 10px 12px;display:flex;border-radius:3px;overflow:hidden;background:#efe3c8}
@@ -2049,10 +2165,24 @@
  const shelfEl=document.createElement('div');shelfEl.id='fzshelf';root.appendChild(shelfEl);
  const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="back">📚 Posa</button><button data-a="throw">🗑️ Butta</button><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div><div class="endq"><b>Hai finito il libro.</b><span>Che ne fai?</span><button data-a="back">📚 Posalo sullo scaffale</button><button data-a="throw">🗑️ Buttalo via</button><button data-a="keep">📖 Tienilo in mano</button></div>';root.appendChild(bookEl);
  let BOOKS=null,open=null;
+ // v5.9c · il titolo sul dorso si adatta: una riga se ci sta, altrimenti due righe con il carattere più piccolo
+ const spMeas=document.createElement('canvas').getContext('2d');
+ let spFam=null;
+ function fitSpine(el,t,avail){
+  if(!spFam){const tb=document.createElement('button');tb.className='sp';shelfEl.appendChild(tb);spFam=getComputedStyle(tb).fontFamily||'monospace';tb.remove()}
+  spMeas.font='10px '+spFam;const w10=spMeas.measureText(t).width;
+  let fs=Math.min(11,10*avail/w10);
+  if(fs>=7.5){el.style.fontSize=fs.toFixed(1)+'px';el.style.whiteSpace='nowrap';el.style.lineHeight='1.1';return}
+  // due righe: spezza vicino a metà, su uno spazio
+  const mid=t.length/2;let cut=-1,bd=1e9;for(let i=0;i<t.length;i++)if(t[i]===' '&&Math.abs(i-mid)<bd){bd=Math.abs(i-mid);cut=i}
+  const a=cut>0?t.slice(0,cut):t,b2=cut>0?t.slice(cut+1):'';const wl=Math.max(spMeas.measureText(a).width,spMeas.measureText(b2).width);
+  fs=Math.max(6,Math.min(10,10*avail/wl));el.style.fontSize=fs.toFixed(1)+'px';el.style.whiteSpace='pre';el.style.lineHeight='1.05';el.textContent=b2?a+'\n'+b2:a;
+  if(10*avail/wl<6)el.style.textOverflow='ellipsis';
+ }
  function openShelf(){
   BOOKS=buildBooks();const R2=state.booksRead||[];shelfEl.innerHTML='<h3>📚 Libreria sotto la scala · '+BOOKS.length+' libri · letti '+BOOKS.filter(b=>R2.includes(b.title)).length+' <button style="float:right" data-a="x">✕</button></h3>';
   for(let r=0;r<BOOKS.length;r+=10){const row=document.createElement('div');row.className='row';
-   BOOKS.slice(r,r+10).forEach((b,i)=>{const s=document.createElement('button');s.className='sp';const hh=96+((r+i)*37%28);s.textContent=b.title;s.style.background='url('+spineURL(b,hh)+')';s.style.height=hh+'px';s.style.paddingBottom='30px';const lum=b.col[0]*.3+b.col[1]*.59+b.col[2]*.11;s.style.color=lum>170?'#2a1a0a':'#f6ead2';if(R2.includes(b.title))s.style.opacity='.8';s.onclick=e=>{e.stopPropagation();openBook(r+i)};row.appendChild(s)});shelfEl.appendChild(row)}
+   BOOKS.slice(r,r+10).forEach((b,i)=>{const s=document.createElement('button');s.className='sp';const hh=96+((r+i)*37%28);s.textContent=b.title;s.style.background='url('+spineURL(b,hh)+')';s.style.height=hh+'px';s.style.paddingBottom='30px';fitSpine(s,b.title,hh-38);const lum=b.col[0]*.3+b.col[1]*.59+b.col[2]*.11;s.style.color=lum>170?'#2a1a0a':'#f6ead2';if(R2.includes(b.title))s.style.opacity='.8';s.onclick=e=>{e.stopPropagation();openBook(r+i)};row.appendChild(s)});shelfEl.appendChild(row)}
   shelfEl.querySelector('[data-a=x]').onclick=e=>{e.stopPropagation();shelfEl.classList.remove('on')};
   shelfEl.classList.add('on');
  }
@@ -2292,7 +2422,7 @@
   raf=requestAnimationFrame(frame);
   const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
   S.time+=dt;{const su=sunState(S);S.day+=dt*S.dayRate*(S.fast?24:1)*(su.el>0?1.5:.5)}
-  stepWeather(S,dt);if(S.outside){stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
+  stepWeather(S,dt);stepDoor(S,dt);if(S.outside){if(S.walk)stepWalk(S,dt);else stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
   stepPeople(dt);try{Snd.maybeCall(S);stepJ()}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
