@@ -1,6 +1,7 @@
 
 (function(){
- const flagLevel=()=>moduleLevel(state.ships[0],'warp');
+ // v5.9.2: la flotta in formazione salta insieme se almeno una delle sue navi ha il motore a curvatura
+ const flagLevel=()=>{let L=moduleLevel(state.ships[0],'warp');try{for(const s of formation())L=Math.max(L,moduleLevel(s,'warp'))}catch(e){}return L};
  const COOL=[0,40,25,12];
  let W0=null,readyAt=0;
  function wormhole(c,x,y,r,t,a,ang){
@@ -24,10 +25,11 @@
  }
  function startWarp(pos){
   const L=flagLevel();if(!L||W0||state.mode!=='system'||state.docked)return;
-  if(typeof battle!=='undefined'&&battle&&!battle.result)return;
-  const now=performance.now();if(now<readyAt)return;
-  const dx=pos.x-state.x,dy=pos.y-state.y,d=Math.hypot(dx,dy);if(d<450)return;
+  if(typeof battle!=='undefined'&&battle&&!battle.result){toast('🌀 Curvatura bloccata durante la battaglia');return}
+  const now=performance.now(),dx=pos.x-state.x,dy=pos.y-state.y,d=Math.hypot(dx,dy);if(d<450)return; // troppo vicino: si vola normalmente
+  if(now<readyAt){toast('🌀 Curvatura in ricarica · ancora '+Math.ceil((readyAt-now)/1000)+' s: volo normale');return}
   const ux=dx/d,uy=dy/d,stop=Math.min(150,d*.25);
+  window.__warpBusyUntil=now+2000+1500;
   W0={t0:now,dur:2000,from:{x:state.x,y:state.y},to:{x:pos.x-ux*stop,y:pos.y-uy*stop},ux,uy,done:false,ang:Math.atan2(uy,ux)};
   readyAt=now+COOL[Math.min(3,L)]*1000;
   state.warpBoostUntil=state.playtime+700;

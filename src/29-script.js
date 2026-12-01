@@ -28,11 +28,22 @@
    cost+=Math.round(n*k[2]*.55*t.cost);qs+=n*t.q;es+=n*t.e;w+=n;count+=n}
   return {cost,q:qs/w,e:es/w,count};
  }
+ // v5.9.2: ogni postazione richiede il suo tempo; nessuna nave esce dalla linea in meno di 25 giorni (5 minuti)
+ const MIN_DAYS=25,TIER_TIME={eco:.85,std:1,pro:1.25};
+ function stationDays(model,st){
+  if(st.k==='frame')return 8*(TIER_TIME[model.frame||'std']||1);
+  if(st.k==='paint')return 2;if(st.k==='test')return 3;if(st.k==='add')return 0;
+  const n=(model.mods||{})[st.id]||0;return 1.6*n*(TIER_TIME[(model.tiers||{})[st.id]||'std']||1);
+ }
+ function lineDays(y,model){
+  const S=stationsFor(model,false);let raw=0;for(const st of S)raw+=stationDays(model,st);
+  const L=y.level||1,k=1-.05*(L-1);return Math.max(MIN_DAYS,Math.round(raw*k*1.6));
+ }
  function stats(y,model){
   const d=design(model);if(!d)return null;const L=y.level||1;
   const q=d.q*(.85+.03*L),e=d.e,price=Math.round(d.cost*(1.32+.28*q*Math.sqrt(e)));
-  const step=(.18+.07*L)/(1+.04*d.count);
-  return {cost:d.cost,q,e,price,step,days:Math.ceil(1/step),count:d.count};
+  const days=lineDays(y,model),step=1/days;
+  return {cost:d.cost,q,e,price,step,days,count:d.count};
  }
  function draft(model,only){
   const d={type:model.type,name:'bozza'};shipBlueprint(d,0);
@@ -157,12 +168,20 @@
   ui.key=key;ui.si=si;ui.pi=pi;
   if(ui.design.type===null||!shipTypes[ui.design.type]){const h=hullOk();ui.design.type=(h[0]||{i:0}).i}
   ov=document.createElement('div');ov.id='yardOverlay';
-  ov.innerHTML='<header><b id="yardTitle"></b><button type="button" id="yardX">✕ Chiudi</button></header><canvas id="yardCv" width="420" height="230"></canvas><div id="yardTabs"></div><div id="yardBody"></div>';
+  ov.innerHTML='<header><b id="yardTitle"></b><button type="button" id="yardX">✕ Chiudi</button></header><div id="yardScroll" style="overflow-x:auto;overflow-y:hidden;flex:none;-webkit-overflow-scrolling:touch"><canvas id="yardCv" width="420" height="230" style="width:auto;max-width:none"></canvas></div><div id="yardTabs"></div><div id="yardBody"></div>';
   document.body.appendChild(ov);
   $('yardX').onclick=()=>{closeYard();try{updateUI()}catch(e){}};
+  $('yardScroll').addEventListener('scroll',()=>{userScrollAt=performance.now()},{passive:true});
+  $('yardCv').addEventListener('click',ev=>{ // tocco su una postazione: macchinario + operai
+   const y=yards()[ui.key];if(!y)return;const cv=$('yardCv'),r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*cv.width,yy=(ev.clientY-r.top)/r.height*cv.height;
+   const model=curModel(y),g=lineGeom(model,ui.view==='design'||!y.order),sp=(g.W-LEFT-RIGHT)/g.n,i=Math.floor((x-LEFT)/sp);
+   if(yy<30||i<0||i>=g.n){ui.station=null;return renderUI()}
+   ui.station=ui.station===i?null:i;renderUI();$('yardBody').scrollTop=0;
+  });
   renderUI();loop();
  }
- function curModel(y){if(ui.sel){const m=y.models.find(x=>x.id===ui.sel);if(m)return m}
+ function curModel(y){if(ui.view==='design'||!y.order&&!ui.sel)return {...ui.design,name:ui.design.name||'Anteprima'};
+  if(ui.sel){const m=y.models.find(x=>x.id===ui.sel);if(m)return m}
   if(y.order){const m=y.models.find(x=>x.id===y.order.model);if(m)return m}
   return {...ui.design,name:ui.design.name||'Anteprima'}}
  function renderUI(){
@@ -170,14 +189,34 @@
   $('yardTitle').textContent='🏭 '+y.name+' · Livello '+y.level;
   $('yardTabs').innerHTML=[['line','Catena'],['design','Progetta'],['market','Mercato'],['plant','Impianto']].map(([k,l])=>'<button type="button" data-t="'+k+'" class="'+(ui.tab===k?'on':'')+'">'+l+'</button>').join('');
   $('yardTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.t;renderUI()});
-  const body=$('yardBody');body.innerHTML=({line:tabLine,design:tabDesign,market:tabMarket,plant:tabPlant})[ui.tab](y);
+  const body=$('yardBody');body.innerHTML=stationEditor(y)+({line:tabLine,design:tabDesign,market:tabMarket,plant:tabPlant})[ui.tab](y);
   body.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>act(b.dataset.a,b.dataset.v,b)});
   body.querySelectorAll('select[data-s],input[data-s]').forEach(s=>s.onchange=()=>act(s.dataset.s,s.value,s));
+ }
+ // scheda della postazione toccata: tipo di modulo, quantità e qualità
+ function stationEditor(y){
+  if(ui.station==null)return '';
+  const edit=ui.view==='design'||!y.order,model=curModel(y),S=stationsFor(model,edit),st=S[ui.station];
+  if(!st){ui.station=null;return ''}
+  const d=ui.design,days=Math.round(stationDays(model,st)*10)/10;
+  let h='<div class="card" style="border-color:#ffe08a"><div class="row"><b>'+st.ic+' Postazione '+(ui.station+1)+' · '+st.n+'</b><button type="button" data-a="sclose">✕</button></div>';
+  if(!edit)return h+'<small>Sulla linea c’è un ordine in corso: le postazioni lavorano su «'+(model.name||'')+'». Per cambiarle prepara una copia del progetto.</small><div class="row"><button type="button" data-a="editcopy">✏️ Modifica una copia</button>'+(y.order?'':'')+'</div></div>';
+  const tierSel=(id,v)=>'<select data-s="tier:'+id+'">'+Object.entries(TIERS).map(([k,t])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+t.n+'</option>').join('')+'</select>';
+  if(st.k==='frame')h+='<small>Saldatura del telaio · '+days+' g</small><div class="row"><select data-s="hull" style="flex:1">'+hullOk().map(({m,i})=>'<option value="'+i+'"'+(i===d.type?' selected':'')+'>'+m.name+'</option>').join('')+'</select>'+tierSel('frame',d.frame||'std')+'</div>';
+  else if(st.k==='mod'||st.k==='add'){
+   const used=new Set(Object.entries(d.mods).filter(([,n])=>n>0).map(([k])=>k));
+   const opts=moduleKinds.filter(([,id])=>!(MISSILE_LEVEL[id]>y.level)&&(id===st.id||!used.has(id)));
+   h+='<small>'+(st.k==='add'?'Scegli il modulo che questo macchinario monterà':'Montaggio · '+days+' g · ≈ '+money(Math.round((cat(st.id)?.[2]||0)*.55*TIERS[d.tiers[st.id]||'std'].cost))+' cad.')+'</small>';
+   h+='<div class="row"><select data-s="stype" style="flex:1">'+(st.k==='add'?'<option value="">Tipo di modulo…</option>':'')+opts.map(([label,id])=>'<option value="'+id+'"'+(id===st.id?' selected':'')+'>'+label+'</option>').join('')+'</select></div>';
+   if(st.k==='mod')h+='<div class="row"><span>Quantità</span><button type="button" data-a="sdec">−</button><b>'+(d.mods[st.id]||0)+'</b><button type="button" data-a="sinc">+</button><span>Qualità</span>'+tierSel(st.id,d.tiers[st.id]||'std')+'<button type="button" data-a="srem">🗑️ Rimuovi</button></div>';
+  }else if(st.k==='paint')h+='<small>Verniciatura con la livrea di fabbrica · '+days+' g</small><div>'+['#5fa8ff','#ff6f6f','#6fe0b0','#ffcf5a','#c79bff','#e8eef5','#ff9f43'].map(c=>'<span class="sw'+(y.paint===c?' on':'')+'" data-a="paint" data-v="'+c+'" style="background:'+c+'"></span>').join('')+'</div>';
+  else h+='<small>Collaudo finale · '+days+' g. Tempo totale del progetto: '+(stats(y,model)?.days||MIN_DAYS)+' giorni (minimo '+MIN_DAYS+', cioè 5 minuti di gioco).</small>';
+  return h+'</div>';
  }
  function statsLine(s){return s?'Costo '+money(s.cost)+' · Qualità '+Math.round(s.q*100)+' · Efficienza '+Math.round(s.e*100)+' · Prezzo clienti ~'+money(s.price)+' · '+s.days+' g/unità':''}
  function tabLine(y){
   const o=y.order,m=o&&y.models.find(x=>x.id===o.model),w=worksOf(ui.key);
-  let h='<div class="card">'+(o&&m?'<b>In produzione: '+m.name+'</b> · unità '+Math.min(o.qty,o.done+1)+'/'+o.qty+'<small>'+(y.msg||statsLine(stats(y,m)))+'</small>'+'<div class="row">'+'<button type="button" data-a="cancel">Annulla ordine</button>'+'</div>':'<b>Linea ferma</b><small>L’anteprima mostra il progetto che stai preparando nella scheda «Progetta». Crea un modello e avvia un ordine.</small>')+'</div>';
+  let h=(o&&ui.view==='design'?'<div class="card"><small>Stai guardando il progetto, non l’ordine.</small><div class="row"><button type="button" data-a="view" data-v="order">↩ Torna all’ordine in corso</button></div></div>':'')+'<div class="card">'+(o&&m?'<b>In produzione: '+m.name+'</b> · unità '+Math.min(o.qty,o.done+1)+'/'+o.qty+'<small>'+(y.msg||statsLine(stats(y,m)))+'</small>'+'<div class="row">'+'<button type="button" data-a="cancel">Annulla ordine</button>'+'</div>':'<b>Linea ferma</b><small>La linea mostra il progetto che stai preparando: tocca una postazione (macchinario e operai) per sceglierne modulo, quantità e qualità, oppure usa la scheda «Progetta». Ogni nave richiede almeno '+MIN_DAYS+' giorni di lavoro (5 minuti di gioco).</small>')+'</div>';
   h+='<div class="card"><b>Magazzino: '+(w.builds.filter(b=>b.model).length)+' navi pronte</b><small>I clienti le comprano da soli; più fama e pubblicità, più visitatori. Visitatori oggi: '+(y.visitors||0)+' · Fama '+Math.round(y.fame)+'</small></div>';
   return h;
  }
@@ -186,7 +225,7 @@
   const temp={type:cur,frame:d.frame,mods:d.mods,tiers:d.tiers},s=stats(y,temp),slots=Math.min(moduleSlots({type:cur}),99);
   const used=Object.values(d.mods).reduce((a,b)=>a+b,0);
   const tierSel=(id,v)=>'<select data-s="tier:'+id+'">'+Object.entries(TIERS).map(([k,t])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+t.n+'</option>').join('')+'</select>';
-  let h=(y.models.length?'':'<div class="card"><b>Come si mette in produzione una nave</b><small>1 · scegli il telaio e la qualità · 2 · aggiungi i moduli con + (massimo '+CAP+' per tipo) · 3 · in fondo dai un nome e tocca «💾 Salva modello» · 4 · sotto al modello tocca «Produci ×1» o «×5»: ogni unità costa il prezzo indicato e la vedi avanzare nella «Catena» · 5 · le navi finite vanno nel magazzino: i clienti le comprano da soli, oppure in «Mercato» scegli «Tieni» (entra in flotta) o «Vendi ora».</small></div>')+'<div class="card"><div class="row"><span><b>Telaio</b><select data-s="hull" style="width:100%">'+hulls.map(({m,i})=>'<option value="'+i+'"'+(i===cur?' selected':'')+'>'+m.name+' ('+m.family+')</option>').join('')+'</select></span>'+tierSel('frame',d.frame)+'</div>';
+  let h=(y.models.length?'':'<div class="card"><b>Come si mette in produzione una nave</b><small>1 · scegli il telaio e la qualità · 2 · aggiungi i moduli con + (massimo '+CAP+' per tipo) oppure tocca le postazioni sulla linea · 3 · in fondo dai un nome e tocca «💾 Salva modello» · 4 · sotto al modello tocca «Produci ×1» o «×5»: ogni unità costa il prezzo indicato e la vedi avanzare nella «Catena» · 5 · le navi finite vanno nel magazzino: i clienti le comprano da soli, oppure in «Mercato» scegli «Tieni» (entra in flotta) o «Vendi ora».</small></div>')+'<div class="card"><div class="row"><span><b>Telaio</b><select data-s="hull" style="width:100%">'+hulls.map(({m,i})=>'<option value="'+i+'"'+(i===cur?' selected':'')+'>'+m.name+' ('+m.family+')</option>').join('')+'</select></span>'+tierSel('frame',d.frame)+'</div>';
   h+='<small>'+statsLine(s)+'</small><small>Moduli '+used+'/'+slots+' · massimo '+CAP+' per tipo</small></div>';
   h+=moduleKinds.map(([label,id,price])=>{const lock=MISSILE_LEVEL[id]&&MISSILE_LEVEL[id]>y.level,n=d.mods[id]||0;
    return '<div class="row"><span>'+label+'<small>'+(lock?'Richiede cantiere livello '+MISSILE_LEVEL[id]:'≈ '+money(Math.round(price*.55*TIERS[d.tiers[id]||'std'].cost))+' cad.')+'</small></span>'+(lock?'':'<button type="button" data-a="dec" data-v="'+id+'">−</button><b>'+n+'</b><button type="button" data-a="inc" data-v="'+id+'">+</button>'+tierSel(id,d.tiers[id]||'std'))+'</div>'}).join('');
@@ -215,19 +254,34 @@
  }
  function act(a,v,el){
   const y=yards()[ui.key];if(!y)return;const d=ui.design;
-  if(a==='hull'){d.type=Number(v);d.mods={};d.tiers={};return renderUI()}
-  if(a.startsWith('tier:')){const id=a.slice(5);if(id==='frame')d.frame=v;else d.tiers[id]=v;return renderUI()}
+  if(a==='hull'){d.type=Number(v);d.mods={};d.tiers={};d.order=[];ui.view='design';return renderUI()}
+  if(a==='sclose'){ui.station=null;return renderUI()}
+  if(a==='editcopy'){const m=curModel(y);ui.design={type:m.type,frame:m.frame,mods:{...m.mods},tiers:{...m.tiers},order:[...(m.order||[])],name:(m.name||'')+' bis'};ui.view='design';ui.sel=null;return renderUI()}
+  if(a==='stype'||a==='sinc'||a==='sdec'||a==='srem'){
+   const S=stationsFor(curModel(y),true),st=S[ui.station];if(!st)return;ui.view='design';ui.sel=null;d.order=d.order&&d.order.length?d.order:S.filter(x=>x.k==='mod').map(x=>x.id);
+   const slots=moduleSlots({type:d.type}),used=Object.values(d.mods).reduce((x,z)=>x+z,0);
+   if(a==='stype'&&v){
+    if(st.k==='add'){if(used>=slots){toast('Slot dei moduli esauriti per questo telaio');return renderUI()}d.mods[v]=1;d.order.push(v)}
+    else if(v!==st.id){const n=Math.min(d.mods[st.id]||1,moduleMax({type:d.type},v));d.mods[v]=n;d.tiers[v]=d.tiers[st.id]||'std';d.mods[st.id]=0;d.order=d.order.map(x=>x===st.id?v:x)}
+   }
+   if(a==='sinc'){const n=d.mods[st.id]||0;if(n>=moduleMax({type:d.type},st.id)||used>=slots){toast('Limite di moduli raggiunto');return}d.mods[st.id]=n+1}
+   if(a==='sdec'){const n=d.mods[st.id]||0;d.mods[st.id]=Math.max(0,n-1);if(!d.mods[st.id]){d.order=d.order.filter(x=>x!==st.id);ui.station=null}}
+   if(a==='srem'){d.mods[st.id]=0;d.order=d.order.filter(x=>x!==st.id);ui.station=null}
+   return renderUI();
+  }
+  if(a.startsWith('tier:')){const id=a.slice(5);if(id==='frame')d.frame=v;else d.tiers[id]=v;ui.view='design';return renderUI()}
   if(a==='mname'){d.name=v;return}
   if(a==='yname'){y.name=String(v).slice(0,28)||y.name;$('yardTitle').textContent='🏭 '+y.name+' · Livello '+y.level;return}
   if(a==='inc'||a==='dec'){const n=d.mods[v]||0,slots=moduleSlots({type:d.type}),used=Object.values(d.mods).reduce((x,z)=>x+z,0);
-   if(a==='inc'){if(n>=moduleMax({type:d.type},v)||used>=slots){toast('Limite di moduli raggiunto');return}d.mods[v]=n+1}else if(n>0)d.mods[v]=n-1;return renderUI()}
+   ui.view='design';ui.sel=null;d.order??=[];
+   if(a==='inc'){if(n>=moduleMax({type:d.type},v)||used>=slots){toast('Limite di moduli raggiunto');return}d.mods[v]=n+1;if(!d.order.includes(v))d.order.push(v)}else if(n>0){d.mods[v]=n-1;if(!d.mods[v])d.order=d.order.filter(x=>x!==v)}return renderUI()}
   if(a==='save'){if(y.models.length>=3+y.level){toast('Troppi modelli: eliminane uno');return}
    const used=Object.values(d.mods).reduce((x,z)=>x+z,0);if(!used){toast('Aggiungi almeno un modulo');return}
-   const id='m'+Date.now().toString(36);y.models.push({id,name:(d.name||shipTypes[d.type].name+' '+(y.models.length+1)).slice(0,24),type:d.type,frame:d.frame,mods:{...d.mods},tiers:{...d.tiers},sold:0});d.name='';toast('Modello salvato');return renderUI()}
-  if(a==='load'){const m=y.models.find(x=>x.id===v);if(m){ui.design={type:m.type,frame:m.frame,mods:{...m.mods},tiers:{...m.tiers},name:m.name};y.models=y.models.filter(x=>x!==m);renderUI()}return}
+   const id='m'+Date.now().toString(36);y.models.push({id,name:(d.name||shipTypes[d.type].name+' '+(y.models.length+1)).slice(0,24),type:d.type,frame:d.frame,mods:{...d.mods},tiers:{...d.tiers},order:[...(d.order||[])],sold:0});d.name='';toast('Modello salvato');return renderUI()}
+  if(a==='load'){const m=y.models.find(x=>x.id===v);if(m){ui.design={type:m.type,frame:m.frame,mods:{...m.mods},tiers:{...m.tiers},order:[...(m.order||[])],name:m.name};ui.view='design';y.models=y.models.filter(x=>x!==m);renderUI()}return}
   if(a==='del'){y.models=y.models.filter(x=>x.id!==v);if(y.order?.model===v)y.order=null;return renderUI()}
   if(a==='order'){const [id,q]=v.split(':'),m=y.models.find(x=>x.id===id);if(!m)return;if(y.order){toast('C’è già un ordine in corso');return}
-   y.order={model:id,qty:Number(q),done:0,prog:0,prev:0,running:false};ui.tab='line';ui.sel=id;toast('Ordine avviato: '+m.name+' ×'+q);return renderUI()}
+   y.order={model:id,qty:Number(q),done:0,prog:0,prev:0,running:false};ui.tab='line';ui.sel=id;ui.view='order';ui.station=null;toast('Ordine avviato: '+m.name+' ×'+q);return renderUI()}
   if(a==='cancel'){y.order=null;return renderUI()}
   if(a==='ad'){const cost=600*y.level;if(state.credits<cost){toast('Crediti insufficienti');return}state.credits-=cost;y.ad={days:10,model:v};y.fame=Math.min(60,y.fame+3);toast('📣 Campagna avviata');updateUI();return renderUI()}
   if(a==='keep'||a==='sell'){const w=worksOf(ui.key),b=w.builds[Number(v)];if(!b)return;
@@ -235,87 +289,103 @@
    w.builds.splice(Number(v),1);save(0,false);updateUI();return renderUI()}
   if(a==='up'){const cost=4350*y.level;if(y.level>=6||state.credits<cost){toast('Livello massimo o crediti insufficienti');return}state.credits-=cost;y.level++;updateUI();return renderUI()}
   if(a==='paint'){y.paint=v;return renderUI()}
+  if(a==='view'){ui.view=v;ui.station=null;return renderUI()}
   if(a==='ind'){closeYard();industryMenu(ui.si,ui.pi);return}
  }
  // ───────── animazione catena di montaggio ─────────
- function stationsFor(model){
-  const have=new Set(Object.entries(model.mods||{}).filter(([,n])=>n>0).map(([k])=>k));
-  const S=[{k:'frame',n:'Telaio',ic:'🔩',col:'#8fb4d0',ids:[]}];
-  for(const [n,ic,col,ids] of GROUPS){const used=ids.filter(i=>have.has(i));if(used.length)S.push({k:n,n,ic,col,ids:used})}
+ // v5.9.2: una postazione (macchinario + operai) per ogni tipo di modulo, nell'ordine in cui li monta
+ function stationsFor(model,withAdd){
+  const mods=model.mods||{},S=[{k:'frame',n:'Telaio',ic:'🔩',col:'#8fb4d0',ids:[]}];
+  const order=model.order&&model.order.length?model.order.filter(id=>mods[id]>0):[];
+  for(const [,id] of moduleKinds)if(mods[id]>0&&!order.includes(id))order.push(id);
+  for(const id of order){const g=GROUPS.find(G=>G[3].includes(id))||GROUPS[2],k=cat(id);
+   S.push({k:'mod',id,n:(k?k[0]:id).split(' ')[0].slice(0,9)+' ×'+mods[id],ic:g[1],col:TIER_COL[(model.tiers||{})[id]||'std'],gcol:g[2],ids:[id]})}
+  if(withAdd)S.push({k:'add',n:'+ Postazione',ic:'➕',col:'#5c7290',ids:[]});
   S.push({k:'paint',n:'Vernice',ic:'🎨',col:'#ff9f43',ids:[]},{k:'test',n:'Collaudo',ic:'✅',col:'#6fe08a',ids:[]});
   return S;
  }
  const off=document.createElement('canvas');off.width=120;off.height=100;
+ const SPACING=92,LEFT=70,RIGHT=80,LH=230;
+ function lineGeom(model,withAdd){const S=stationsFor(model,withAdd),n=S.length,W=Math.max(420,LEFT+RIGHT+n*SPACING);return {S,n,W}}
+ // avanzamento lungo la linea: ogni postazione occupa una quota proporzionale al suo tempo di lavoro
+ function lineMap(model,S){const w=S.map(st=>st.k==='add'?0:Math.max(.6,stationDays(model,st)));const tot=w.reduce((a,b)=>a+b,0)||1;let acc=0;return S.map((st,i)=>{const a=acc/tot;acc+=w[i];return {a,b:acc/tot}})}
+ function stationAt(map,p){for(let i=0;i<map.length;i++)if(p<map[i].b||i===map.length-1)return {i,u:Math.max(0,Math.min(1,(p-map[i].a)/Math.max(1e-6,map[i].b-map[i].a)))};return {i:0,u:0}}
+ let userScrollAt=0;
  function loop(){
   raf=requestAnimationFrame(loop);const cv=$('yardCv');if(!cv)return;
   const y=yards()[ui.key];if(!y)return;
-  drawLine(cv.getContext('2d'),performance.now()/1000,y);
+  const model=curModel(y),edit=ui.view==='design'||!y.order,g=lineGeom(model,edit);
+  if(cv.width!==g.W){cv.width=g.W;cv.height=LH}
+  const box=$('yardScroll');if(box){const k=box.clientWidth/420;cv.style.width=Math.round(g.W*k)+'px';cv.style.height=Math.round(LH*k)+'px'}
+  drawLine(cv.getContext('2d'),performance.now()/1000,y,model,g,edit);
  }
- function drawLine(c,t,y){
-  const W=420,H=230;c.imageSmoothingEnabled=false;
-  const model=curModel(y),S=stationsFor(model),n=S.length,o=y.order;
-  // sfondo
-  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#101a2e');g.addColorStop(.62,'#18263d');g.addColorStop(.63,'#222c3a');g.addColorStop(1,'#151b26');c.fillStyle=g;c.fillRect(0,0,W,H);
+ function drawLine(c,t,y,model,g,edit){
+  const {S,n,W}=g,H=LH;c.imageSmoothingEnabled=false;
+  const o=(!edit&&y.order)?y.order:null,map=lineMap(model,S);
+  // sfondo del capannone, lungo quanto la linea
+  let gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#101a2e');gr.addColorStop(.62,'#18263d');gr.addColorStop(.63,'#222c3a');gr.addColorStop(1,'#151b26');c.fillStyle=gr;c.fillRect(0,0,W,H);
   c.fillStyle='#1b2a44';for(let x=0;x<W;x+=42)c.fillRect(x,22,2,100);
   for(let x=14;x<W;x+=42){c.fillStyle=(Math.floor(t*.7+x)%7)?'#294a74':'#0f1b2e';c.fillRect(x,34,22,12);c.fillRect(x,54,22,12)}
   c.fillStyle='#2b3b57';c.fillRect(0,14,W,7);c.fillStyle='#46618a';c.fillRect(0,14,W,1);
   for(let x=24;x<W;x+=70){c.fillStyle='#3a4a66';c.fillRect(x,21,2,6);const fl=.7+.3*Math.sin(t*3+x);c.fillStyle='rgba(255,240,190,'+fl.toFixed(2)+')';c.fillRect(x-3,27,8,3);c.fillStyle='rgba(255,240,190,.07)';c.beginPath();c.moveTo(x-3,30);c.lineTo(x+5,30);c.lineTo(x+22,120);c.lineTo(x-20,120);c.fill()}
-  // corridoio posteriore con operai che trasportano casse
   c.fillStyle='#202b3d';c.fillRect(0,100,W,6);c.fillStyle='#d8b030';for(let x=0;x<W;x+=16)c.fillRect(x,104,8,2);
-  for(let i=0;i<4;i++){const wx=((t*14*(i%2?1:-1)+i*113)%(W+30)+W+30)%(W+30)-15,dir=i%2?1:-1;worker(c,wx,98,t*5+i,['#ffd24a','#ff7a5c','#7ad0ff','#a0e07a'][i],dir,true)}
-  // nastro trasportatore lungo
-  const x0=34,L=W-92,by=150;
+  for(let i=0;i<Math.max(4,n/2|0);i++){const wx=((t*14*(i%2?1:-1)+i*113)%(W+30)+W+30)%(W+30)-15,dir=i%2?1:-1;worker(c,wx,98,t*5+i,['#ffd24a','#ff7a5c','#7ad0ff','#a0e07a'][i%4],dir,true)}
+  // nastro trasportatore
+  const x0=LEFT,L=W-LEFT-RIGHT,by=150;
   c.fillStyle='#10161f';c.fillRect(x0-18,by+12,L+44,4);
-  c.fillStyle='#2a3342';c.fillRect(x0-20,by,L+48,14);c.fillStyle='#3d4a60';c.fillRect(x0-20,by,L+48,2);
-  c.fillStyle='#1b222d';const off2=(t*26)%12;for(let x=x0-20-12+off2;x<x0+L+28;x+=12){if(x>x0-22)c.fillRect(Math.round(x),by+3,2,9)}
-  for(let x=x0;x<x0+L+20;x+=40){c.fillStyle='#232b38';c.fillRect(x,by+16,5,28);c.fillStyle='#2f3a4c';c.fillRect(x-3,by+42,11,3)}
-  // avanzamento unità
-  const idle=!o||!o.running;
+  c.fillStyle='#2a3342';c.fillRect(x0-40,by,L+68,14);c.fillStyle='#3d4a60';c.fillRect(x0-40,by,L+68,2);
+  c.fillStyle='#1b222d';const off2=(t*26)%12;for(let x=x0-40-12+off2;x<x0+L+28;x+=12){if(x>x0-42)c.fillRect(Math.round(x),by+3,2,9)}
+  for(let x=x0-30;x<x0+L+20;x+=40){c.fillStyle='#232b38';c.fillRect(x,by+16,5,28);c.fillStyle='#2f3a4c';c.fillRect(x-3,by+42,11,3)}
+  // avanzamento: la linea parte da zero
   let p;
   if(o&&o.running){const f=Math.min(1,(performance.now()-lastDay)/12000);p=Math.min(.999,(o.prev||0)+((o.prog||0)-(o.prev||0))*f)}
-  else if(!o)p=(t/11)%1;else p=0;
-  // stazioni
-  const sp=L/n;
+  else if(!o)p=(t/40)%1;else p=0;
+  const at=stationAt(map,p),sp=L/n;
+  // ingresso: pila di lamiere grezze da cui nasce il telaio
+  c.fillStyle='#4a5566';for(let k=0;k<3;k++)c.fillRect(x0-56+k*2,by-6-k*4,22,3);c.fillStyle='#6d7a8e';c.fillRect(x0-56,by-18,22,1);
   S.forEach((st,i)=>{
-   const sx=x0+(i+.5)*sp,active=(!o||o.running)&&Math.floor(p*n)===i,u=p*n-i;
-   // portale
-   c.fillStyle='#34445f';c.fillRect(sx-24,60,4,92);c.fillRect(sx+20,60,4,92);c.fillStyle=st.col;c.fillRect(sx-26,56,52,5);c.fillStyle='#0c1322';c.fillRect(sx-24,61,48,3);
+   const sx=x0+(i+.5)*sp,active=(!o||o.running)&&at.i===i&&st.k!=='add',u=at.i===i?at.u:0,sel=ui.station===i;
+   if(st.k==='add'){c.strokeStyle='#5c7290';c.setLineDash([4,4]);c.strokeRect(sx-24,60,48,90);c.setLineDash([]);c.font='18px monospace';c.textAlign='center';c.fillStyle='#8fb4d0';c.fillText('+',sx,112);c.font='8px monospace';c.fillText('Postazione',sx,53);return}
+   c.fillStyle='#34445f';c.fillRect(sx-24,60,4,92);c.fillRect(sx+20,60,4,92);c.fillStyle=st.gcol||st.col;c.fillRect(sx-26,56,52,5);c.fillStyle='#0c1322';c.fillRect(sx-24,61,48,3);
    c.fillStyle='rgba(255,255,255,.12)';c.fillRect(sx-26,56,52,1);
-   c.font='8px monospace';c.textAlign='center';c.fillStyle='#0c1322';c.fillRect(sx-24,45,48,10);c.fillStyle=st.col;c.fillText(st.n,sx,53);
-   // sportello rifornimento dall'alto
+   c.font='8px monospace';c.textAlign='center';c.fillStyle=sel?'#2a4a72':'#0c1322';c.fillRect(sx-30,44,60,11);c.fillStyle=st.col;c.fillText(st.n,sx,52);
+   if(sel){c.strokeStyle='#ffe08a';c.lineWidth=1;c.strokeRect(sx-29.5,43.5,59,12)}
+   // macchinario dedicato: fornitore del modulo dall'alto
    c.fillStyle='#3a4a66';c.fillRect(sx-3,26,6,30);
-   if(st.ids.length){const col=TIER_COL[(model.tiers||{})[st.ids[0]]||'std'];const ph=(t*.8+i*.3)%1;if(active){c.fillStyle=col;c.fillRect(sx-3,Math.round(30+ph*22),6,5);c.fillStyle='#fff';c.fillRect(sx-3,Math.round(30+ph*22),6,1)}}
-   // braccio robotico
-   const swing=active?Math.sin(t*5+i)*.5+.5:0,tipX=sx+(active?Math.sin(t*3+i)*6:0),tipY=by-36+(active?swing*14:-8)+(i%2?0:0);
+   if(st.k==='mod'&&active){const ph=(t*.8+i*.3)%1;c.fillStyle=st.col;c.fillRect(sx-3,Math.round(30+ph*22),6,5);c.fillStyle='#fff';c.fillRect(sx-3,Math.round(30+ph*22),6,1)}
+   const swing=active?Math.sin(t*5+i)*.5+.5:0,tipX=sx+(active?Math.sin(t*3+i)*6:0),tipY=by-36+(active?swing*14:-8);
    c.strokeStyle='#8c9bb5';c.lineWidth=3;c.beginPath();c.moveTo(sx-8,64);c.lineTo(sx-8+(tipX-sx+8)*.5,64+(tipY-64)*.35-6);c.lineTo(tipX,tipY);c.stroke();
    c.fillStyle='#bcc8de';c.fillRect(Math.round(tipX)-2,Math.round(tipY),4,4);
-   if(active&&u>.15&&u<.85){for(let k=0;k<5;k++){const a=Math.random()*6.28,r=Math.random()*9;c.fillStyle=k%2?'#fff3a0':'#ffb030';c.fillRect(Math.round(tipX+Math.cos(a)*r),Math.round(tipY+3+Math.sin(a)*r*.6),1+(k%2),1)}c.fillStyle='rgba(255,230,140,.25)';c.beginPath();c.arc(tipX,tipY+4,10,0,6.28);c.fill()}
-   // operai in primo piano
-   worker(c,sx-18,188,t*6+i*2,st.col,1,active);worker(c,sx+16,188,t*5.3+i*3+1,'#ffd24a',-1,active);
-   // schermo olografico
-   if(active){c.fillStyle='rgba(120,220,255,.16)';c.fillRect(sx-14,64,28,16);c.fillStyle='#8fe9ff';c.fillRect(sx-12,66,Math.round(24*Math.max(0,Math.min(1,u))),2);c.fillRect(sx-12,70,14,1);c.fillRect(sx-12,73,18,1)}
+   if(active&&u>.1&&u<.9){for(let k=0;k<5;k++){const a=Math.random()*6.28,r=Math.random()*9;c.fillStyle=k%2?'#fff3a0':'#ffb030';c.fillRect(Math.round(tipX+Math.cos(a)*r),Math.round(tipY+3+Math.sin(a)*r*.6),1+(k%2),1)}c.fillStyle='rgba(255,230,140,.25)';c.beginPath();c.arc(tipX,tipY+4,10,0,6.28);c.fill()}
+   worker(c,sx-18,188,t*6+i*2,st.gcol||st.col,1,active);worker(c,sx+16,188,t*5.3+i*3+1,'#ffd24a',-1,active);
+   if(active){c.fillStyle='rgba(120,220,255,.16)';c.fillRect(sx-14,64,28,16);c.fillStyle='#8fe9ff';c.fillRect(sx-12,66,Math.round(24*u),2);c.fillRect(sx-12,70,14,1);c.fillRect(sx-12,73,18,1)}
   });
-  // telai in attesa
-  if(o){c.fillStyle='#4a5a74';for(let k=0;k<Math.min(3,o.qty-o.done-1);k++)c.fillRect(x0-28-k*5,by-9,12,8);c.font='8px monospace';c.textAlign='left';c.fillStyle='#8fb4d0';if(o.qty-o.done-1>0)c.fillText('×'+(o.qty-o.done-1),x0-30,by-12)}
-  // unità in lavorazione
-  const done=Math.max(0,Math.min(n,Math.floor(p*n-.5)+1)),use=new Set();
-  for(let i=0;i<done;i++)for(const id of S[i].ids)use.add(id);
-  const spr=sprite(model,use);
-  const sx2=x0+p*L;
+  if(o){c.fillStyle='#4a5a74';for(let k=0;k<Math.min(3,o.qty-o.done-1);k++)c.fillRect(x0-60-k*5,by-30,12,8);c.font='8px monospace';c.textAlign='left';c.fillStyle='#8fb4d0';if(o.qty-o.done-1>0)c.fillText('×'+(o.qty-o.done-1),x0-62,by-34)}
+  // l'unità: niente all'inizio, poi il telaio cresce, ogni postazione aggiunge il suo modulo
+  const use=new Set();for(let i=0;i<at.i;i++)for(const id of S[i].ids)use.add(id);
+  if(S[at.i].k==='mod'&&at.u>.6)for(const id of S[at.i].ids)use.add(id);
+  const spr=sprite(model,use),unitX=x0+(at.i+at.u)*sp;
   if(spr){
    const oc=off.getContext('2d');oc.clearRect(0,0,120,100);oc.save();oc.translate(60,50);oc.rotate(Math.PI/2);oc.imageSmoothingEnabled=false;
-   if(done===0){oc.filter='grayscale(1) brightness(.7)';oc.globalAlpha=.55}
-   oc.drawImage(spr,-34,-40,68,80);oc.restore();oc.filter='none';oc.globalAlpha=1;
-   const pi=n-2,pdone=p*n-.5-pi;if(pdone>0){oc.globalCompositeOperation='source-atop';oc.fillStyle=y.paint;oc.globalAlpha=Math.min(.5,pdone*.6);oc.fillRect(0,0,120,100);oc.globalAlpha=1;oc.globalCompositeOperation='source-over'}
-   c.drawImage(off,0,0,120,100,Math.round(sx2-60),by-68,120,100);
-   if(p*n>n-.5){c.fillStyle='rgba(120,255,160,'+(.4+.3*Math.sin(t*8)).toFixed(2)+')';c.font='bold 12px monospace';c.textAlign='center';c.fillText('✔',sx2,by-56)}
+   const frameStage=at.i===0;
+   if(frameStage){oc.filter='grayscale(1) brightness(.75)';oc.beginPath();oc.rect(-40,-40,80,80*at.u);oc.clip()} // il telaio viene saldato a partire dalla prua
+   else if(!use.size){oc.filter='grayscale(1) brightness(.8)'}
+   oc.drawImage(spr,-34,-40,68,80);oc.restore();oc.filter='none';
+   const pIdx=S.findIndex(st=>st.k==='paint');if(at.i>=pIdx&&pIdx>=0){const pd=at.i>pIdx?1:at.u;oc.globalCompositeOperation='source-atop';oc.fillStyle=y.paint;oc.globalAlpha=Math.min(.5,pd*.6);oc.fillRect(0,0,120,100);oc.globalAlpha=1;oc.globalCompositeOperation='source-over'}
+   if(frameStage&&at.u>.05){for(let k=0;k<4;k++){c.fillStyle=k%2?'#fff3a0':'#ffb030';c.fillRect(Math.round(unitX+40-80*at.u+Math.random()*3),by-26+Math.round(Math.random()*18),2,1)}}
+   c.drawImage(off,0,0,120,100,Math.round(unitX-60),by-68,120,100);
+   if(S[at.i].k==='test'&&at.u>.5){c.fillStyle='rgba(120,255,160,'+(.4+.3*Math.sin(t*8)).toFixed(2)+')';c.font='bold 12px monospace';c.textAlign='center';c.fillText('✔',unitX,by-56)}
   }
-  // uscita: navi complete
   if(o&&o.done>0){for(let k=0;k<Math.min(3,o.done);k++){const m=sprite(model,new Set(Object.keys(model.mods||{})));if(m){c.save();c.translate(x0+L+34+k*3,by-10-k*13);c.rotate(Math.PI/2);c.drawImage(m,-14,-16,28,32);c.restore()}}}
+  // etichetta fissa sul bordo visibile
+  const box=$('yardScroll'),sl=box?box.scrollLeft/(box.clientWidth/420):0;
   c.fillStyle='rgba(8,14,26,.82)';c.fillRect(0,0,W,12);c.font='9px monospace';c.textAlign='left';c.fillStyle='#bfe0ff';
-  const lbl=o?(o.running?'Produzione '+Math.round(p*100)+'% · stadio '+S[Math.min(n-1,Math.floor(p*n))].n:'In attesa di fondi'):'Anteprima del progetto';
-  c.fillText(lbl,4,9);
-  c.fillStyle='#1d2c47';c.fillRect(W-90,3,84,6);c.fillStyle=y.paint;c.fillRect(W-90,3,Math.round(84*p),6);
+  const days=stats(y,model)?.days||MIN_DAYS;
+  const lbl=o?(o.running?'Produzione '+Math.round(p*100)+'% · '+S[at.i].n+' · '+days+' g/unità':'In attesa di fondi'):(edit?'Progetto · tocca una postazione per cambiarla · '+days+' g/unità':'Anteprima');
+  c.fillText(lbl,4+sl,9);
+  c.fillStyle='#1d2c47';c.fillRect(sl+330,3,84,6);c.fillStyle=y.paint;c.fillRect(sl+330,3,Math.round(84*p),6);
+  // durante la produzione la vista segue l'unità, se non stai scorrendo tu
+  if(box&&o&&o.running&&performance.now()-userScrollAt>4000){const k=box.clientWidth/420,want=Math.max(0,unitX*k-box.clientWidth/2);if(Math.abs(box.scrollLeft-want)>4)box.scrollLeft+=(want-box.scrollLeft)*.08}
  }
  function worker(c,x,y,ph,col,dir,busy){
   x=Math.round(x);const b=busy?Math.round(Math.sin(ph)*1.4):0;

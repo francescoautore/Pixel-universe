@@ -64,6 +64,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/53-stazioni-orbitali.js` (20 KB) — stazioni orbitali dei pianeti posseduti (stesso sprite `paintOrbital`): consiglio, personale a percentuale, difese, pattuglie, assedi
 - `src/54-biblioteca-lore.js` (16 KB) — generatore di libri della Fortezza: misteri, creature, avvenimenti, regole, leggi, racconti (`fortressLoreBooks`)
 - `src/55-luce-sulle-navi.js` (4 KB) — chiaroscuro della stella sugli scafi (maschera per 16 direzioni) e cono d'ombra per le navi disegnate fuori dal traffico
+- `src/56-battaglie-nel-sistema.js` (13 KB) — battaglie nello spazio reale del sistema: arena invisibile 3600 (`combatWidth/Height` sono `let`), nemici fuori schermo, ostacoli (`obstacles`) che bloccano i colpi con impatto, coperture/schivate/fuga, telecamera che segue l'ammiraglia, barra comandi compatta
 
 ## Fortezza della solitudine (src/49-…)
 - Interno: `buildRoom` (piano terra) + `buildUpper` (scala, libreria sotto la scala, piano di sopra). Facce con `lvl` 0/1/2(scala).
@@ -75,6 +76,10 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Dal piano di sopra i gradini sotto il solaio sono ritagliati sul vano scala (`it.below` in `drawInterior`).
 - Modellino dell'ammiraglia sopra la libreria: `buildFlagshipModel` (posizione `MODEL`, luce calda in `lightAt`).
 - Libri: `buildBooks` (50 classici + lore fino a `LIB_TOTAL`), `throwAway` / `putBack`, libri buttati in `state.booksThrown`.
+
+## Cantiere (src/29-script.js)
+- Linea con una postazione per tipo di modulo (`stationsFor`, ordine in `model.order`), tempi per postazione `stationDays`, minimo `MIN_DAYS`=25 giorni (5 minuti). Tocco sulla canvas → `stationEditor` (tipo, quantità, qualità). `ui.view` 'design'/'order'.
+- Curvatura nel sistema (src/30): salta se una nave in formazione ha il modulo; menu d'arrivo ritardato con `window.__warpBusyUntil`.
 
 ## Token moduli (src/35-script.js)
 - Per nave: 10 + categoria + 2×classe + 2×licenza + grado del capitano + artefatti. `shipTokenInfo(i)`, `relTokensLeft(ship)`, `tokenTableHtml()`.

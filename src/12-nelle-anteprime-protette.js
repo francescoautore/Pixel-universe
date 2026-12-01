@@ -5116,8 +5116,12 @@ if(d<=stop+Math.max(2,sp*dt)){
   toast('⚓ Aggancio completato');
   // Arrivo diretto al menu del luogo, senza la vista intermedia di rotazione.
   leaveEncounter();
-  if(a.kind==='asteroid')showAsteroid(asteroids()[a.id]);
-  else{const p=a.kind==='planet'?current().planets[a.id]:null;showLocation(p?{kind:'planet',p,pos:planetPos(p)}:{kind:'station',pos:stationPos()})}
+  // v5.9.2: dopo un salto a curvatura il menu compare 1,5 s dopo la fine dell'animazione
+  const dock0=state.docked,sys0=state.system,openArrival=()=>{if(state.docked!==dock0||state.system!==sys0||state.mode!=='system')return;
+   if(a.kind==='asteroid'){const ast=asteroids()[a.id];if(ast)showAsteroid(ast)}
+   else{const p=a.kind==='planet'?current().planets[a.id]:null;showLocation(p?{kind:'planet',p,pos:planetPos(p)}:{kind:'station',pos:stationPos()})}};
+  const warpWait=(window.__warpBusyUntil||0)-performance.now();
+  if(warpWait>0)setTimeout(openArrival,warpWait);else openArrival();
  }
 }
 else{let vx=(a.x-state.x)/d,vy=(a.y-state.y)/d;state.x+=vx*Math.min(sp*dt,d-stop);state.y+=vy*Math.min(sp*dt,d-stop);state.heading=Math.atan2(vy,vx)+Math.PI/2}}
@@ -6084,7 +6088,7 @@ function advanceGroundExperience(round){
 
 const battleRepairCost=35;
 const reducedBattleMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const combatWidth=576,combatHeight=304,combatStep=1/60;
+let combatWidth=576,combatHeight=304;const combatStep=1/60; // v5.9.2: nel sistema l'arena è grande (src/56)
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 function combatSquad(specs,hostile,seed){
  const rows=Math.min(specs.length,5);
@@ -6213,14 +6217,15 @@ function battleTap(screenX,screenY){
 // Disegna lo scontro nel contesto della mappa: coordinate già trasformate nello spazio dell’arena.
 function drawBattleArena(c,b){
  const reduced=reducedBattleMotion.matches;
+ if(b.view==='galaxy'){ // v5.9.2: nel sistema stellare nessun riquadro: si combatte nello spazio reale
  c.save();
- c.fillStyle=b.view==='galaxy'?'#050a18f4':'#0a102030';
+ c.fillStyle='#050a18f4';
  c.fillRect(-12,-12,combatWidth+24,combatHeight+24);
- c.strokeStyle=b.view==='galaxy'?'#ff9b8a88':'#7fd6ff40';c.lineWidth=1.2;c.setLineDash([7,6]);
+ c.strokeStyle='#ff9b8a88';c.lineWidth=1.2;c.setLineDash([7,6]);
  c.strokeRect(-12,-12,combatWidth+24,combatHeight+24);c.setLineDash([]);
  c.fillStyle='#ffcf9f';c.font='10px monospace';c.textAlign='left';
  c.fillText('⚔ '+b.name,-8,-17);
- c.restore();
+ c.restore();}
  const plasma=b.plasmaPassage;
  if(plasma&&b.time>=plasma.start&&b.time<plasma.end){
   const px=(b.time-plasma.start)/(plasma.end-plasma.start)*combatWidth;
@@ -6237,7 +6242,7 @@ function drawBattleArena(c,b){
  for(const fx of b.effects)drawCombatImpact(c,b,fx,reduced);
  c.restore();
  drawPeacefulField(b,c);
- if(b.paused&&!b.result){
+ if(b.paused&&!b.result&&b.view==='galaxy'){
   c.fillStyle='#050d1da0';c.fillRect(0,combatHeight/2-19,combatWidth,38);
   c.font='bold 18px monospace';c.fillStyle='#ebf5ff';c.textAlign='center';c.fillText('PAUSA',combatWidth/2,combatHeight/2+6);
  }
@@ -6317,8 +6322,8 @@ function launchCarrierFighters(b,carrier,count){
 }
 // La portaerei avanza lenta, ruota verso il nemico e spara con le batterie laterali.
 function carrierManeuver(b,ship,target,dt){
- const home=ship.hostile?combatWidth-70:70;
- const hy=combatHeight/2+Math.sin(b.time*.25+ship.seed%7)*34;
+ const home=ship.homeX??(ship.hostile?combatWidth-70:70);
+ const hy=(ship.homeY??combatHeight/2)+Math.sin(b.time*.25+ship.seed%7)*34;
  const tx=home+(target.x-home)*.12,ty=hy;
  const desired=Math.atan2(target.y-ship.y,target.x-ship.x);
  const turn=angleDelta(ship.angle,desired);
@@ -9539,9 +9544,9 @@ function produceInColony(key,record){
   if(product.startsWith('good:')){
    const amount=Math.max(0,Math.min(120-stored,Math.floor((level*3+1)*(1+bonus('Industria')))));
    record.stock[product]=stored+amount;
-  }else if(state.day%(product==='ships'?4:2)===0){
+  }else if(state.day%(product==='ships'?25:2)===0){ // v5.9.2: uno scafo ogni 25 giorni (5 minuti di gioco)
    const minerals=product==='ships'?12:5,alloys=product==='ships'?8:2;
-   const batches=Math.max(0,Math.min(level,18-stored,Math.floor(p.stock[0]/minerals),Math.floor(p.stock[5]/alloys)));
+   const batches=Math.max(0,Math.min(product==='ships'?1:level,18-stored,Math.floor(p.stock[0]/minerals),Math.floor(p.stock[5]/alloys)));
    p.stock[0]-=batches*minerals;p.stock[5]-=batches*alloys;record.stock[product]=stored+batches;
   }
  }
