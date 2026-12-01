@@ -1,0 +1,166 @@
+package it.pixeluniverse.game;
+
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.webkit.WebViewAssetLoader;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
+/** Pixel Universe per Android: il gioco HTML in una WebView a schermo intero. */
+public class MainActivity extends Activity {
+    private static final String START = "https://appassets.androidplatform.net/assets/index.html";
+    private static final int PICK_FILE = 41;
+    private WebView web;
+    private ValueCallback<Uri[]> pendingChooser;
+
+    // I salvataggi esportati dal gioco (link «download» con dati blob) arrivano qui e finiscono in Download.
+    private static final String BRIDGE_JS =
+        "(function(){if(window.__apkBridge)return;window.__apkBridge=1;" +
+        "const send=(name,blob)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result);AndroidGame.save(name||'pixel-universe.json',blob.type||'application/octet-stream',s.slice(s.indexOf(',')+1))};r.readAsDataURL(blob)};" +
+        "const click=HTMLAnchorElement.prototype.click;" +
+        "HTMLAnchorElement.prototype.click=function(){const h=this.href||'';if(this.hasAttribute('download')&&(h.startsWith('blob:')||h.startsWith('data:'))){fetch(h).then(x=>x.blob()).then(b=>send(this.getAttribute('download'),b)).catch(e=>console.error(e));return}return click.call(this)};" +
+        "})();";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        web = new WebView(this);
+        setContentView(web);
+        immersive();
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setTextZoom(100);
+        web.setBackgroundColor(0xFF000000);
+
+        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if ("appassets.androidplatform.net".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;
+            }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript(BRIDGE_JS, null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (pendingChooser != null) pendingChooser.onReceiveValue(null);
+                pendingChooser = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try { startActivityForResult(Intent.createChooser(i, "Carica salvataggio"), PICK_FILE); }
+                catch (Exception e) { pendingChooser = null; return false; }
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "AndroidGame");
+        if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else web.loadUrl(START);
+    }
+
+    private void immersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) immersive();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == PICK_FILE && pendingChooser != null) {
+            Uri[] r = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            pendingChooser.onReceiveValue(r);
+            pendingChooser = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    // Indietro: chiude il menu aperto; se non c'è niente da chiudere, manda il gioco in secondo piano.
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript(
+            "(function(){const o=document.getElementById('overlay');if(o&&o.classList.contains('show')){const b=document.getElementById('escOverlay');if(b){b.click();return 'closed'}}" +
+            "const y=document.getElementById('yardX');if(y){y.click();return 'closed'}return 'none'})()",
+            v -> { if (v == null || !v.contains("closed")) moveTaskToBack(true); });
+    }
+
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); }
+    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void save(String name, String mime, String base64) {
+            byte[] data = Base64.decode(base64, Base64.DEFAULT);
+            String where;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PixelUniverse");
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) { os.write(data); }
+                    where = "Download/PixelUniverse/" + name;
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    File f = new File(dir, name);
+                    try (FileOutputStream os = new FileOutputStream(f)) { os.write(data); }
+                    where = f.getAbsolutePath();
+                }
+                final String msg = "Salvato in " + where;
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Salvataggio non riuscito: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }
+    }
+}

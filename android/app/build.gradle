@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+def vCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'it.pixeluniverse.game'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'it.pixeluniverse.game'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName "5.9." + vCode
+    }
+    signingConfigs {
+        // chiave fissa (segreti del repository): ogni nuova APK si installa sopra la precedente senza perdere i salvataggi
+        game {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'pixeluniverse'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.game : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    androidResources { noCompress += ['html'] }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

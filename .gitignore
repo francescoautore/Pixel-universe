@@ -1,1 +1,7 @@
 dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+*.keystore
+*.jks
