@@ -30,6 +30,7 @@ if(typeof drawAlienShip==='function'){
  const _alien=drawAlienShip;
  drawAlienShip=function(x,y,color,faction,angle,role,id,...rest){
   const heading=id==null?angle:steer('npc:'+id+':'+state.system+':'+state.mode,x,y,angle);
+  window.__alienHeading=heading;
   return _alien(x,y,color,faction,heading,role,id,...rest);
  };
 }

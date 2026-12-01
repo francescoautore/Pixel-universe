@@ -124,7 +124,7 @@
  function addCloud(sys,x,y,wrecks,color){
   const list=clouds()[sys]??=[];
   const near=list.find(c=>Math.hypot(c.x-x,c.y-y)<600);
-  if(near){near.n=Math.min(260,near.n+30+wrecks*14);near.c=Math.min(18,(near.c||0)+wrecks*2);bandCache.delete('dc'+sys+':'+near.seed);return near}
+  if(near){const add=30+wrecks*14,w=near.n/(near.n+add);near.x=Math.round(near.x*w+x*(1-w));near.y=Math.round(near.y*w+y*(1-w));near.n=Math.min(260,near.n+add);near.c=Math.min(18,(near.c||0)+wrecks*2);bandCache.delete('dc'+sys+':'+near.seed);return near}
   const c={x:Math.round(x),y:Math.round(y),seed:(Math.random()*1e6)|0,n:60+wrecks*22,c:Math.min(14,2+wrecks*2),day:state.day,col:color||'#9fb4c8'};
   list.push(c);while(list.length>14)list.shift();return c;
  }
@@ -183,6 +183,8 @@
     }
     const lost=(b.enemies||[]).filter(u=>u.hull<=0).length+(b.allies||[]).filter(u=>u.hull<=0&&!u.drone).length;
     if(lost>0){addCloud(sys,centre.x,centre.y,lost,b.color);save(0,false)}
+    // v5.9.1: i rottami sciolti dello scontro confluiscono nella nube (niente «cappello» rotondo sopra la fascia)
+    const nowF=performance.now();for(const p of live)if(p.sys===sys&&!p.tag&&!p.fade)p.fade=nowF+1500+Math.random()*2500;
    }
   }catch(e){console.error(e)}
   return r;
@@ -225,6 +227,7 @@
   const nowP=performance.now(),h=hatch();
   for(let i=live.length-1;i>=0;i--){
    const p=live[i];
+   if(p.fade&&nowP>p.fade+2500){live.splice(i,1);continue}
    if(p.pull&&nowP>=p.pull&&p.sys===state.system){
     // come attratto da una calamita: parte piano, accelera sempre di più, una leggera spirale, entra nel portellone
     if(!p.mg){const d0=Math.hypot(h.x-p.x,h.y-p.y);p.mg={x0:p.x,y0:p.y,t0:nowP,dur:(700+Math.min(900,d0*2.2)+Math.random()*300)*2,sp:(Math.random()<.5?-1:1)*(.5+Math.random()*.7)}}
@@ -296,12 +299,14 @@
   }
   for(const p of live){
    if(p.sys!==state.system)continue;
+   const fa=p.fade?Math.max(0,1-(now-p.fade)/2500):1;if(fa<=0)continue;ctx.globalAlpha=Math.min(1,fa);
    // rottami degli scafi: piccoli e scuri come quelli della nube, da sprite in cache
    if(!p.tag&&(p.kind==='plate'||p.kind==='strut'||p.kind==='crate')){const k=Math.max(p.s*.5,.65/z)*(p.shrink||1)/3,spr=darkSprite(p.kind,(p.ph*1000|0)%5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(spr,-20*k,-20*k,40*k,40*k);ctx.restore();if(Math.sin(p.rot*2+p.ph)>.985)glint(ctx,p.x,p.y,Math.max(.5,.6/z));continue}
    const bk=p.kind==='body'?1.3:1;
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z)*(p.shrink||1)*bk,p.color,(p.ph*1000)|0,p.species);ctx.restore();
    if(Math.sin(p.rot*2+p.ph)>.97)glint(ctx,p.x,p.y,Math.max(.7,1/z)*(p.tag?.4:1));
   }
+  ctx.globalAlpha=1;
   drawBooms(ctx,z);
   drawTractor(ctx,z);
  }

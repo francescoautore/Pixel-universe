@@ -16,12 +16,12 @@
   const d=Math.hypot(x,y);if(d<1)return;
   const sys=current(),sun=sunRadiusFor(sys)*(80/52),dx=x/d,dy=y/d,nx=-dy,ny=dx;
   const strength=1-k;                         // 1 = nave in pieno disco
-  const reach=Math.max(size*6,(sun*1.18-d)+size*4); // i fasci escono oltre il bordo della stella
+  const reach=Math.max(size*6,(sun*1.18-d)+size*4)*.1; // v5.9.1: fasci accorciati del 90%
   const across=Math.abs(Math.sin(angle-Math.atan2(y,x)))*.5+.5; // sagoma vista di fianco = fascio più largo
-  const half=size*.75*across,N=6,t=performance.now()/1000;
+  const half=size*.75*across*1.5,N=6,t=performance.now()/1000;
   ctx.save();
   for(let i=0;i<N;i++){
-   const u=(i/(N-1)-.5)*2,off=u*half,w=size*(.022+.018*((i*37)%3)),flick=.85+.15*Math.sin(t*1.7+i*2.1);
+   const u=(i/(N-1)-.5)*2,off=u*half,w=size*(.022+.018*((i*37)%3))*1.5,flick=.85+.15*Math.sin(t*1.7+i*2.1);
    const L=reach*(.55+.45*Math.abs(Math.sin(i*12.9898)))*flick,sx=x+nx*off,sy=y+ny*off,spread=1+L/Math.max(40,d)*.35;
    const ex=sx+dx*L+nx*off*(spread-1),ey=sy+dy*L+ny*off*(spread-1);
    const g=ctx.createLinearGradient(sx,sy,ex,ey);

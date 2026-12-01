@@ -234,6 +234,28 @@
  const stairH=x=>clamp((x-ST.xa)/(ST.xb-ST.xa),0,1)*ROOM.h;
  function qo(sc,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)pts=pts.slice().reverse();quad(sc,pts,col,kind,extra)}
  const ARCADE=[{z:2.15,body:[28,26,40],side:[200,40,120],mq:[255,80,180],game:0,name:'GALAXY RAID'},{z:1.45,body:[24,30,36],side:[40,170,220],mq:[90,220,255],game:1,name:'MAZE MUNCH'},{z:.8,body:[36,28,24],side:[240,170,40],mq:[255,200,80],game:2,name:'NEON RACER'}];
+ // colore medio dello scafo dell'ammiraglia (dallo sprite vero), per dipingere il modellino
+ function flagshipTint(){
+  try{const sp=spriteForShip(state.ships[0],0),w=sp.width,h=sp.height,d=sp.getContext('2d').getImageData(0,0,w,h).data;let r=0,g=0,b=0,n=0;
+   for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+   if(n){const k=210/Math.max(1,r/n,g/n,b/n);return [r/n*k,g/n*k,b/n*k]}}catch(e){} // tinta schiarita: è un modellino verniciato
+  return [150,160,175];
+ }
+ const MODEL={x:.62,y:LIB[2][2],z:ROOM.z0+.19}; // sopra il ripiano più capiente sotto la scala
+ function buildFlagshipModel(sc,P){
+  const {x,y:Y,z}=MODEL,hull=flagshipTint(),lt=dk(hull,1.18),dark=dk(hull,.62),warm=[255,206,140];
+  const B=(x0,y0,z0,x1,y1,z1,col,kind,sides)=>box(sc,x+x0,Y+y0,z+z0,x+x1,Y+y1,z+z1,col,kind,sides);
+  B(-.22,0,-.11,.22,.04,.09,dk(P.frame,.7),'solid','tnsew');          // base di legno
+  B(-.19,.04,-.09,.19,.052,.07,warm,'lamp','tnsew');                   // piastra luminosa
+  B(-.015,.052,-.02,.015,.12,0,[60,58,54],'solid','nsew');              // asta
+  B(-.2,.12,-.035,.18,.17,.035,[lt,dark,hull,hull,lt,dark],'solid');   // fusoliera
+  B(.18,.13,-.025,.24,.16,.025,[lt,dark,lt,lt,lt,lt],'solid');         // prua
+  B(.08,.17,-.02,.15,.19,.02,[[150,200,235],[90,130,170]],'solid','tnsew'); // cabina
+  B(-.1,.135,-.14,.04,.15,.14,[hull,dark,dark,dark,hull,dark],'solid'); // ali
+  B(-.2,.17,-.006,-.14,.23,.006,[lt,dark,hull,hull,lt,dark],'solid','tnsew'); // deriva
+  B(-.215,.125,-.03,-.2,.165,.03,[255,170,90],'lamp','tnsew');         // ugelli accesi
+  for(let i=sc.faces.length-12;i<sc.faces.length;i++)if(sc.faces[i])sc.faces[i].bias=.02;
+ }
  function buildUpper(sc){
   const P=sc.P,{x0,x1,z0,z1,h}=ROOM,H2=ROOM.h2,U=h,wood=sc.env.style==='wood',lv=(from,v)=>{for(let i=from;i<sc.faces.length;i++)sc.faces[i].lvl=v};
   // scala a giorno: dodici pedate, cosciale e corrimano verso la stanza
@@ -254,6 +276,8 @@
      if(rr<.12&&b-x>.2){const n=2+(R(sc.env.seed+k*5)*3|0),pw=.16+R(sc.env.seed+k*7)*.05;for(let j=0;j<n;j++){const th=.035+R(sc.env.seed+k*11+j)*.02,yy=y+j*.045;if(yy+th>y+Math.min(.27,room))break;quad(sc,[[x,yy,z0+.34],[x+pw,yy,z0+.34],[x+pw,yy+th,z0+.34],[x,yy+th,z0+.34]],bookCols[(k+j)%bookCols.length],'solid',{bias:.03})}x+=pw+.01;k++;continue}
      const w=.035+R(sc.env.seed+k*3)*.04,hh=Math.min(.2+R(sc.env.seed+k*3+1)*.08,room);if(hh>.1)quad(sc,[[x,y,z0+.34],[x+w,y,z0+.34],[x+w,y+hh,z0+.34],[x,y+hh,z0+.34]],dk(bookCols[k%bookCols.length],.85+R(sc.env.seed+k)*.3),'solid',{bias:.03});x+=w+.004;k++}}
   }
+  // v5.9.1: modellino della nave ammiraglia sopra la libreria, su una base che si illumina di luce calda
+  buildFlagshipModel(sc,P);
   // soffitto del piano terra con il vano scala, e pavimento del piano di sopra
   const XS=[x0,ST.xa,ST.xa+(ST.xb-ST.xa)*.25,ST.xa+(ST.xb-ST.xa)*.5,ST.xa+(ST.xb-ST.xa)*.75,ST.xb,2.25,x1];
   for(let i=0;i<XS.length-1;i++){const a=XS[i],b=XS[i+1],inHole=a>=ST.xa-.01&&b<=ST.xb+.01,za=inHole?ST.zb:z0;
@@ -704,7 +728,10 @@
   const lamp=.7/(1+e2*.4)*(.3+.7*clamp((f.n[0]*ex+f.n[1]*ey+f.n[2]*ez)/el,0,1));
   const win=dayL*(.35+.4*clamp(-f.n[2]*.7-f.n[0]*.5+.3,0,1))+.05;
   const sky=mix([70,80,110],[230,235,245],sun.dayL);
-  const bl=boltLight(sc,sun,f,cen),r=win*sky[0]/255+fire*1.0+lamp*1.0+w.flash*.5+bl*.86,g=win*sky[1]/255+fire*.62+lamp*.82+w.flash*.5+bl*.9,b=win*sky[2]/255+fire*.32+lamp*.55+w.flash*.6+bl;
+  // v5.9.1: luce calda del modellino dell'ammiraglia sulla libreria
+  const mx=MODEL.x-cen[0],my=MODEL.y+.1-cen[1],mz=MODEL.z+.26-cen[2],m2=mx*mx+my*my+mz*mz,ml=Math.sqrt(m2)||1;
+  const mdl=(.75+.1*Math.sin(sc.time*1.3))/(1+m2*1.8)*(.3+.7*clamp((f.n[0]*mx+f.n[1]*my+f.n[2]*mz)/ml,0,1));
+  const bl=boltLight(sc,sun,f,cen),r=win*sky[0]/255+fire*1.0+lamp*1.0+mdl+w.flash*.5+bl*.86,g=win*sky[1]/255+fire*.62+lamp*.82+mdl*.72+w.flash*.5+bl*.9,b=win*sky[2]/255+fire*.32+lamp*.55+mdl*.38+w.flash*.6+bl;
   return [r+.05,g+.05,b+.07];
  }
  function drawInterior(c,sc,sun,only,view){

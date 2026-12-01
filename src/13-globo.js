@@ -2076,11 +2076,18 @@ const gBtn=document.createElement('button');gBtn.id='quickGalaxy';gBtn.type='but
 const wBtn=document.createElement('button');wBtn.id='quickWalker';wBtn.type='button';wBtn.title='Camminatore del Vuoto';wBtn.setAttribute('aria-label','Camminatore del Vuoto');wBtn.innerHTML='<span class="mission-symbol">✧</span>';wBtn.onclick=walkerMenu;wBtn.hidden=true;
 quick?.prepend(wBtn);quick?.appendChild(gBtn);
 const hud=document.createElement('button');hud.id='darkHud';hud.type='button';hud.hidden=true;hud.onclick=intergalacticMenu;document.body.appendChild(hud);
+function placeDarkHud(){
+ try{if(hud.hidden)return;const hint=document.getElementById('hint'),hr=hint&&!hint.hidden&&getComputedStyle(hint).display!=='none'?hint.getBoundingClientRect():null;
+  if(hr&&hr.height>0){hud.style.top=Math.round(hr.bottom+6)+'px';hud.style.left=Math.round(hr.left)+'px'}else{hud.style.removeProperty('top');hud.style.removeProperty('left')}}catch(e){}
+}
+try{const hintEl=document.getElementById('hint');if(hintEl&&typeof ResizeObserver==='function')new ResizeObserver(placeDarkHud).observe(hintEl);addEventListener('resize',placeDarkHud)}catch(e){}
 function hudTick(){
  const d=state.darkGalaxy;wBtn.hidden=!walkerHere();
  if(inDark()&&d){const st=d.strikes?.filter(s=>s.system===state.system).sort((a,b)=>a.day-b.day)[0];
   hud.hidden=false;hud.innerHTML='🌑 Firma <b>'+Math.round(d.exposure)+'%</b>'+(d.silent?' · 🔇':'')+(state.day<(d.sigilloUntil||0)?' · 🌙':'')+(st?' · <span class="warn">⚠️ colpo tra '+Math.max(0,st.day-state.day)+' g</span>':'');
-  hud.classList.toggle('alarm',!!st||d.exposure>60)}
+  hud.classList.toggle('alarm',!!st||d.exposure>60);
+  // v5.9.1: il riquadro Firma/silenzio sta sotto le scritte del suggerimento, senza coprirle
+  placeDarkHud()}
  else hud.hidden=true;
 }
 setInterval(()=>{try{dgSync();walkerTick();hudTick()}catch(e){console.error(e)}},1000);

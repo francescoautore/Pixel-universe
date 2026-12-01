@@ -2054,7 +2054,7 @@ function planetSprite(system,p,phase=0,mark=planetMark(system,p),animated=false,
 }
 function paintPlanet(context,system,p,x,y,r,phase=planetRotationPhase(),lightAngle=null){
  const scale=r/31;
- const detail=(()=>{const px=r*(context===ctx?state.zoom:1);return px>=120?3:px>=45?2:1})(); // v5.9: terzo livello di dettaglio quando il pianeta è grande sullo schermo
+ const detail=(()=>{const px=r*(context===ctx?state.zoom:1);return px>=45?2:1})(); // v5.9.1: tolto il terzo livello di dettaglio (pianeti di nuovo più pixellati)
  if(system===solarSystemId&&p.id===5){
   context.save();context.strokeStyle='#c3ae88ae';context.lineWidth=r*.19;
   context.beginPath();context.ellipse(x,y,r*1.8,r*.50,-.30,0,Math.PI*2);context.stroke();context.restore();
@@ -2607,10 +2607,10 @@ function draw(){
  }
  for(const {x,y,radius} of planets)drawSystemShadow(x,y,radius,true,view);
  for(const {x,y,angle,scale,i} of convoys.concat(battleOnMap()?[]:formation)){
-  const size=scale*systemShipScale*(state.ships[i].type===planetWeaponType?2:1);
+  const size=scale*systemShipScale*(state.ships[i].type===planetWeaponType?2:1)*shipClassScale(state.ships[i].type);
   drawShipShadow(x,y,angle,48*size,56*size,view,i,scale*systemShipScale*shipClassScale(state.ships[i].type));
  }
- for(const {x,y,angle} of contacts)drawShipShadow(x,y,angle+Math.PI/2,26,30,view);
+ for(const {x,y,angle,n} of contacts){const sc=n&&n.carrier?npcRoleScale.Portaerei*(window.CARRIER_STRETCH||1):(n&&npcRoleScale[n.role])||1;drawShipShadow(x,y,angle+Math.PI/2,26*sc,30*sc,view)} // v5.9.1: ombra in scala con la nave
  {const st=stationPos();drawSystemShadow(st.x,st.y,62,false,view)}
  try{for(const a of asteroids())if(a&&a.pos&&a.size>2)drawSystemShadow(a.pos.x,a.pos.y,a.size*.9,false,view)}catch(e){}
  try{if(window.drawExtraSystemShadows)window.drawExtraSystemShadows(view)}catch(e){}
@@ -3915,7 +3915,7 @@ function createNation(systemId,planetId,origin=-1){
  if(systems[systemId].owner===origin)systems[systemId].owner=id;
  politicalEvent('Nasce '+name+' sul pianeta '+p.name);return id;
 }
-function dynamicNationsMenu(){let dyn=civs.map((c,i)=>({c,i})).filter(x=>x.i>=6&&!x.c.frontierKey);let html='<h2>🌠 Nuove nazioni</h2><p class="muted">Le secessioni fondano stati indipendenti. Una specie può appartenere a nazioni diverse. Gli stati possono aderire a federazioni.</p><p>Stati indipendenti generati: <b>'+dyn.length+'</b></p><div class="chips">'+btn('👑 Politica',politicsReport)+btn('🏛️ Civiltà',showCivs)+'</div>';for(let {c,i} of dyn){let n=systems.reduce((sum,s)=>sum+s.planets.filter(p=>p.owner===i).length,0);html+='<div class="line"><span><b style="color:'+c.color+'">'+c.name+'</b><small>'+n+' pianeti • '+(species[c.speciesId]?.name||'Specie sconosciuta')+' • '+(c.federation?'Federata':'Indipendente')+'</small></span>'+btn('Dettagli',()=>showSociety(i))+'</div>'}if(!dyn.length)html+='<p>Non sono ancora nate nazioni separatiste. Le crisi dei settori possono crearne.</p>';openMenu('dynamicNationsMenu',dynamicNationsMenu,html)}
+function dynamicNationsMenu(){let dyn=civs.map((c,i)=>({c,i})).filter(x=>x.i>=6&&!x.c.frontierKey);let html='<h2>🌠 Nuove nazioni</h2><p class="muted">Le secessioni fondano stati indipendenti. Una specie può appartenere a nazioni diverse. Gli stati possono aderire a federazioni.</p><p>Stati indipendenti: <b>'+dyn.length+'</b></p><div class="chips">'+btn('👑 Politica',politicsReport)+btn('🏛️ Civiltà',showCivs)+'</div>';for(let {c,i} of dyn){let n=systems.reduce((sum,s)=>sum+s.planets.filter(p=>p.owner===i).length,0);html+='<div class="line"><span><b style="color:'+c.color+'">'+c.name+'</b><small>'+n+' pianeti • '+(species[c.speciesId]?.name||'Specie sconosciuta')+' • '+(c.federation?'Federata':'Indipendente')+'</small></span>'+btn('Dettagli',()=>showSociety(i))+'</div>'}if(!dyn.length)html+='<p>Non sono ancora nate nazioni separatiste. Le crisi dei settori possono crearne.</p>';openMenu('dynamicNationsMenu',dynamicNationsMenu,html)}
 function proposeFederation(i){let c=civs[i];if(!c||i<6||c.frontierKey){toast('Disponibile per le nuove nazioni');return}let price=220;if(state.credits<price){toast('Servono 220 crediti');return}state.credits-=price;let chance=Math.max(.1,Math.min(.85,(c.trade+(state.rep[i]||0)+c.stability)/260));if(rand(state.day*31+i*19)<chance){c.federation='Federazione del giocatore';c.state='Alleanza';state.rep[i]=Math.max(35,state.rep[i]||0);log(c.name+' entra nella federazione');toast('🤝 Accordo federale firmato')}else{state.rep[i]=(state.rep[i]||0)-5;toast('Proposta rifiutata')}showSociety(i)}
 
 
@@ -5145,7 +5145,7 @@ function drawNeighbourGalaxies(left,top,right,bottom){
   ctx.fillText(g.name,g.x,g.y+r*.84);ctx.restore();
  }
 }
-function neighbourInfo(g){openMenu('neighbour:'+g.id,()=>neighbourInfo(g),'<h2>🌌 '+g.name+'</h2><canvas data-live-galaxy="'+g.id+'" width="240" height="240" style="display:block;margin:6px auto;width:200px;height:200px;background:#040611"></canvas><p>Galassia generata proceduralmente · 144 sistemi rilevati · Nebulose, stelle e singolarità ancora inesplorate.</p><p>🔒 Viaggio intergalattico non ancora disponibile. Puoi osservarla dalla mappa, ma non raggiungerla.</p>')}
+function neighbourInfo(g){openMenu('neighbour:'+g.id,()=>neighbourInfo(g),'<h2>🌌 '+g.name+'</h2><canvas data-live-galaxy="'+g.id+'" width="240" height="240" style="display:block;margin:6px auto;width:200px;height:200px;background:#040611"></canvas><p>144 sistemi rilevati · Nebulose, stelle e singolarità ancora inesplorate.</p><p>🔒 Viaggio intergalattico non ancora disponibile. Puoi osservarla dalla mappa, ma non raggiungerla.</p>')}
 function captainAffirm(){ensureCrew();speakCrew('Sì signore',state.ships[0]?.crew?.members?.[0],true)}
 function quickAutoPilot(){
  toast('🧑‍✈️ Pilota automatico: raggiungo la destinazione selezionata');
@@ -6934,7 +6934,7 @@ function showBattle(){
     })}
    </div><small class="muted">Tocca una nave nemica sulla mappa per concentrare il fuoco.</small>`}
  `);
- if(b.result&&b.view==='system')resetSystemCamera();
+ if(b.result&&b.view==='system'&&!b.camReleased){b.camReleased=true;resetSystemCamera()} // v5.9.1: aspirazione/riciclo non spostano più la visuale
  updateBattleHud(b);
 }
 function updateBattleHud(b){
@@ -9504,9 +9504,9 @@ function configureIndustryShip(si,pi){
  const key=si+':'+pi,works=industryState(key);
  if(!state.owned.includes(key)||!(works.stock.ships>0))return;
  const types=shipTypes.map((model,i)=>({model,i})).filter(({model,i})=>i!==planetWeaponType&&!model.retired&&shipLicensed(i));
- openMenu('industryFit:'+key,()=>configureIndustryShip(si,pi),'<h2>Configura navicella</h2><p>Moduli disponibili nel magazzino '+(works.stock.modules||0)+'</p>'+
+ openMenu('industryFit:'+key,()=>configureIndustryShip(si,pi),'<h2>Configura navicella</h2><p>Assemblaggio rapido dell’Industria: trasforma uno scafo grezzo del magazzino in una nave, montando i moduli prodotti dalla linea «Moduli». Scafi grezzi '+(works.stock.ships||0)+' · Moduli disponibili '+(works.stock.modules||0)+'.</p>'+((works.stock.modules||0)?'':'<p class="muted">Nessun modulo in magazzino: puoi completare lo scafo vuoto, costruire la linea «Moduli» nell’Industria, oppure progettare la nave nel Cantiere (scheda «Progetta»), dove i moduli si pagano direttamente.</p>')+
   '<label>Scafo <select id="factoryHull">'+types.map(({model,i})=>'<option value="'+i+'">'+model.name+'</option>').join('')+'</select></label>'+
-  moduleKinds.map(([label,id])=>'<div class="line"><label>'+label+' <input id="fit-'+id+'" type="number" min="0" max="'+MODULE_MAX+'" value="0"></label></div>').join('')+
+  moduleKinds.map(([label,id])=>'<div class="line"><label>'+label+' <input id="fit-'+id+'" type="number" min="0" max="'+Math.min(MODULE_MAX,works.stock.modules||0)+'" value="0"'+((works.stock.modules||0)?'':' disabled')+'></label></div>').join('')+
   btn('Completa',()=>{
    if(!state.owned.includes(key)||!(works.stock.ships>0))return;
    const type=Number($('factoryHull').value);
