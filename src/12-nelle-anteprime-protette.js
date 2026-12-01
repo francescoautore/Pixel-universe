@@ -1216,9 +1216,10 @@ frontierStatus();
 const catalogueFamilies=[
  ['Esplorazione','Cristallino',[34,175,16,10],.8,['Sestante','Prisma','Parallasse','Astrolabio','Meridiano']],
  ['Commercio','Industriale',[80,118,13,25],1,['Corriere Lince','Spola Argo','Portacasse Delta','Chiusa d’Oro','Ponte dei Sistemi']],
- ['Militare','Militare',[24,180,42,12],1.25,['Falco','Giavellotto','Bastione','Lancia Stellare','Fortilizio']],
+ // v5.9b: navi da guerra ordinate secondo la classica gerarchia navale: corvetta < fregata < cacciatorpediniere < incrociatore < corazzata
+ ['Militare','Militare',[24,180,42,12],1.25,['Corvetta Falco','Fregata Giavellotto','Cacciatorpediniere Bastione','Incrociatore Lancia Stellare','Corazzata Fortilizio']],
  ['Mineraria','Sintetico',[60,126,22,18],.95,['Sonda Selce','Setaccio','Cercavena','Geode','Mantello Profondo']],
- ['Coloniale','Industriale',[58,112,24,32],1.1,['Avamposto','Seme Stellare','Habitat Aurora','Arca di Lume','Città Varco']],
+ ['Coloniale','Industriale',[58,112,24,32],1.1,['Nave colonia','Seme Stellare','Habitat Aurora','Arca di Lume','Città Varco']],
  ['Portaerei','Militare',[40,92,60,40],2.4,['Arca da Guerra','Bastione Volante','Cielo di Ferro','Stormo Madre','Leviatano']]
 ];
 const catalogueTierPrices=[1600,4200,9500,21000,46000];
@@ -1231,6 +1232,10 @@ const shipCatalogue=catalogueFamilies.flatMap(([family,style,[capacity,speed,pow
 shipTypes[0].capacity=Math.ceil(shipTypes[0].capacity*1.10);
 shipCatalogue.forEach(model=>{model.capacity=Math.ceil(model.capacity*1.10)});
 shipTypes.push(...shipCatalogue);
+// v5.9b: più la classe è pesante, più la nave è lenta e corazzata (le corvette restano le più veloci)
+shipCatalogue.forEach(m=>{if(m.family==='Militare'){m.speed=180-m.tier*9;m.capacity=Math.round(m.capacity*(1-m.tier*.08))}});
+// v5.9b: un solo tipo di nave colonia in vendita; i vecchi modelli restano a chi li possiede già
+shipCatalogue.forEach(m=>{if(m.family==='Coloniale'&&m.tier>0)m.retired=true});
 function modelIndex(family,tier=0){
  const i=shipTypes.findIndex(model=>!model.starter&&model.family===family&&model.tier===Math.max(0,Math.min(4,tier)));
  return i<0?1:i;
@@ -1274,7 +1279,7 @@ function shipyard(selected=1,quantity=1,family=shipTypes[selected]?.family||'Com
  const spec=shipTypes[choice];
  const categories=catalogueFamilies.map(([name])=>btn((name===family?'✓ ':'')+(name==='Portaerei'?'Portacaccia interstellare':name),()=>shipyard(-1,1,name))).join('');
  const list=shipTypes.map((model,i)=>{
-  if(model.family!==family||i===planetWeaponType||model.starter)return '';
+  if(model.family!==family||i===planetWeaponType||model.starter||model.retired)return '';
   const licensed=shipLicensed(i),affordable=state.credits>=shipBuildPrice(i);
   return '<div class="line ship-model '+(licensed&&affordable?'':'career-locked')+'"><canvas width="48" height="56" data-hull="'+i+'" aria-label="'+model.name+'"></canvas>'+
    '<span><b>'+model.name+'</b><small>'+fleetCredits(shipBuildPrice(i))+' · '+serviceLicences[model.tier]+'</small><small>Stiva '+model.capacity+' · Velocità '+model.speed+' · Potenza '+model.power+(model.family==='Portaerei'?' · Fino a '+(10+2*model.tier)+' caccia · '+(4+2*model.tier)+' postazioni di difesa':'')+'</small>'+
@@ -9498,7 +9503,7 @@ function loadIndustryCargo(si,pi){
 function configureIndustryShip(si,pi){
  const key=si+':'+pi,works=industryState(key);
  if(!state.owned.includes(key)||!(works.stock.ships>0))return;
- const types=shipTypes.map((model,i)=>({model,i})).filter(({model,i})=>i!==planetWeaponType&&shipLicensed(i));
+ const types=shipTypes.map((model,i)=>({model,i})).filter(({model,i})=>i!==planetWeaponType&&!model.retired&&shipLicensed(i));
  openMenu('industryFit:'+key,()=>configureIndustryShip(si,pi),'<h2>Configura navicella</h2><p>Moduli disponibili nel magazzino '+(works.stock.modules||0)+'</p>'+
   '<label>Scafo <select id="factoryHull">'+types.map(({model,i})=>'<option value="'+i+'">'+model.name+'</option>').join('')+'</select></label>'+
   moduleKinds.map(([label,id])=>'<div class="line"><label>'+label+' <input id="fit-'+id+'" type="number" min="0" max="'+MODULE_MAX+'" value="0"></label></div>').join('')+

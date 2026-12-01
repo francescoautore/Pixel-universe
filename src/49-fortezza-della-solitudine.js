@@ -32,6 +32,15 @@
   const env={seaStack,lavaCol:st?.v?.crack||'#ff6e28',type:p.type,world:p.world||'',cold,coast:seaStack||best.coast||p.world==='ocean',gas:p.world==='gas',lava:p.type===3,desert:p.type===1&&!cold,forest:p.type===2,
    style:seaStack?'brutal':cold||R(seed+9)<.5?(R(seed+11)<.55?'wood':'brutal'):(R(seed+12)<.5?'wood':'brutal'),catCoat:Math.floor(R(seed+13)*4),seed,name:best.name,planet:p.name,sys:systems[si].name,
    sky2:(systems[si].planets.filter(q=>q!==p&&!q.gone)[0]||null)};
+  // v5.9b · panorama coi colori veri del pianeta: si campiona la superficie del globo intorno alla Fortezza
+  try{const GC=window.__globeColor;if(GC&&!env.gas){
+   const acc={near:[0,0,0,0],far:[0,0,0,0],sea:[0,0,0,0]};
+   for(let k=0;k<72;k++){const ring=k<24?.012:k<48?.05:.12,a=k*2.39996+R(seed+600+k)*.4,lat=best.lat+Math.cos(a)*ring*(.4+R(seed+700+k)*.6),lon=best.lon+Math.sin(a)*ring/Math.max(.25,Math.cos(best.lat));
+    const c=GC(si,pi,vec(lat,lon));if(!c)continue;const t=c[3]===1?acc.sea:k<24?acc.near:acc.far;t[0]+=c[0];t[1]+=c[1];t[2]+=c[2];t[3]++}
+   const avg=t=>t[3]?[t[0]/t[3],t[1]/t[3],t[2]/t[3]]:null;
+   const near=avg(acc.near)||avg(acc.far),far=avg(acc.far)||near,sea=avg(acc.sea);
+   if(near)env.pal={ground:near,far,rock:near.map(v=>v*.62+40*.38),sea};
+  }}catch(e){}
   const out={lat:best.lat,lon:best.lon,v:vec(best.lat,best.lon),env};
   siteCache.set(key,out);return out;
  }
@@ -236,8 +245,11 @@
   const bookCols=[[150,40,40],[40,80,130],[200,170,80],[60,110,70],[120,70,130],[210,200,180],[90,60,40],[30,30,34]];let k=0;
   for(const [a,b,top] of LIB){
    box(sc,a,0,z0,b,top,z0+.38,[P.frame,P.frame,dk(P.frame,.7),P.frame,P.frame,P.frame],'solid','tnew');
-   for(let y=.1;y<top-.2;y+=.46){box(sc,a+.02,y-.03,z0,b-.02,y,z0+.36,P.frame,'solid','tn');let x=a+.04;
-    while(x<b-.08){const w=.04+R(sc.env.seed+k*3)*.05,hh=Math.min(.28+R(sc.env.seed+k*3+1)*.14,top-y-.06);if(hh>.12)quad(sc,[[x,y,z0+.34],[x+w,y,z0+.34],[x+w,y+hh,z0+.34],[x,y+hh,z0+.34]],bookCols[k%bookCols.length],'solid',{bias:.03});x+=w+.006;k++}}
+   // v5.9b: scaffali pieni zeppi — un ripiano ogni 32 cm, libri dritti e ogni tanto una pila coricata
+   for(let y=.08;y<top-.14;y+=.32){box(sc,a+.02,y-.03,z0,b-.02,y,z0+.36,P.frame,'solid','tn');let x=a+.035;
+    while(x<b-.05){const rr=R(sc.env.seed+k*3+2),room=top-y-.05;
+     if(rr<.12&&b-x>.2){const n=2+(R(sc.env.seed+k*5)*3|0),pw=.16+R(sc.env.seed+k*7)*.05;for(let j=0;j<n;j++){const th=.035+R(sc.env.seed+k*11+j)*.02,yy=y+j*.045;if(yy+th>y+Math.min(.27,room))break;quad(sc,[[x,yy,z0+.34],[x+pw,yy,z0+.34],[x+pw,yy+th,z0+.34],[x,yy+th,z0+.34]],bookCols[(k+j)%bookCols.length],'solid',{bias:.03})}x+=pw+.01;k++;continue}
+     const w=.035+R(sc.env.seed+k*3)*.04,hh=Math.min(.2+R(sc.env.seed+k*3+1)*.08,room);if(hh>.1)quad(sc,[[x,y,z0+.34],[x+w,y,z0+.34],[x+w,y+hh,z0+.34],[x,y+hh,z0+.34]],dk(bookCols[k%bookCols.length],.85+R(sc.env.seed+k)*.3),'solid',{bias:.03});x+=w+.004;k++}}
   }
   // soffitto del piano terra con il vano scala, e pavimento del piano di sopra
   const XS=[x0,ST.xa,ST.xa+(ST.xb-ST.xa)*.25,ST.xa+(ST.xb-ST.xa)*.5,ST.xa+(ST.xb-ST.xa)*.75,ST.xb,2.25,x1];
@@ -380,7 +392,7 @@
   if(f.kind==='wall')return sc.env.style==='wood'?'clap':'concrete';
   if(f.kind==='ceil')return sc.env.style==='wood'?'clap':'ceilc';
   if(f.kind==='rug')return 'fabric';
-  if(f.kind==='rock'||f.kind==='ground')return 'rock';
+  if(f.kind==='rock'||f.kind==='ground'||f.kind==='path')return 'rock';
   if(f.kind==='solid'||f.kind==='shell'||f.kind==='outside'||f.kind==='roof'){if(f.texN!==undefined)return f.texN;const c=f.col,sat=Math.max(...c)-Math.min(...c);f.texN=c[0]>c[2]+18&&sat>25?'grain':'speck';if(f.kind==='shell'&&sc.env.style!=='wood')f.texN='concrete';return f.texN}
   return null;
  }
@@ -495,6 +507,95 @@
   PB.c.putImageData(PB.img,0,0);
   c.save();c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=false;c.drawImage(PB.cv,0,0,gw*PX,gh*PX);c.restore();
  }
+ /* ───────── v5.9b · cielo: coltre di nubi omogenea ─────────
+    Ispirata a un cielo di stratocumuli al tramonto: un'unica coltre grigio-azzurra con rilievi, zone più sottili
+    e luminose, e sotto, all'orizzonte, una fascia arancio-rosa. I colori cambiano col clima del luogo. */
+ const DECK_PAL={
+  temperate:{shd:[70,80,104],lit:[172,182,204],glow:[252,150,108],sky:[120,150,196]},
+  cold:{shd:[90,104,130],lit:[210,222,240],glow:[246,168,196],sky:[150,180,220]},
+  desert:{shd:[116,94,88],lit:[234,200,170],glow:[255,148,76],sky:[200,170,150]},
+  forest:{shd:[68,82,90],lit:[162,176,178],glow:[242,160,112],sky:[120,150,170]},
+  lava:{shd:[56,36,36],lit:[130,90,80],glow:[255,92,40],sky:[120,70,60]},
+  gas:{shd:[98,78,124],lit:[214,184,214],glow:[255,170,140],sky:[170,140,200]}};
+ function deckTex(sc){
+  if(sc.deckTex)return sc.deckTex;
+  const N=256,T=new Float32Array(N*N),rr=texRng(sc.env.seed*31+7);
+  // rumore a valori periodico (si ripete senza cuciture) sommato su 5 ottave, più onde lunghe per i "rulli" dello strato
+  const lat=(n)=>{const g=new Float32Array(n*n);for(let i=0;i<g.length;i++)g[i]=rr();return g};
+  const oct=[[4,.8],[8,1],[16,.75],[32,.5],[64,.28],[128,.12]].map(([n,a])=>({n,a,g:lat(n)}));
+  const sm=t=>t*t*(3-2*t);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let v=0,ws=0;
+   for(const o of oct){const fx=x/N*o.n,fy=y/N*o.n,x0=fx|0,y0=fy|0,tx=sm(fx-x0),ty=sm(fy-y0),n=o.n,x1=(x0+1)%n,y1=(y0+1)%n;
+    const a=o.g[y0*n+x0],b=o.g[y0*n+x1],c=o.g[y1*n+x0],d=o.g[y1*n+x1];v+=(a+(b-a)*tx+(c-a+(a-b-c+d)*tx)*ty)*o.a;ws+=o.a}
+   v/=ws;const roll=.5+.5*Math.sin((x/N)*TAU*5+v*5.5);T[y*N+x]=v*.85+roll*.15}
+  // normalizza 0..1
+  let mn=1,mx=0;for(const v of T){if(v<mn)mn=v;if(v>mx)mx=v}for(let i=0;i<T.length;i++)T[i]=(T[i]-mn)/(mx-mn||1);
+  const blur=(A,r)=>{const B=new Float32Array(N*N),C2=new Float32Array(N*N),k=2*r+1;
+   for(let y=0;y<N;y++){let a=0;for(let x=-r;x<=r;x++)a+=A[y*N+((x+N)%N)];for(let x=0;x<N;x++){B[y*N+x]=a/k;a+=A[y*N+((x+r+1)%N)]-A[y*N+((x-r+N)%N)]}}
+   for(let x=0;x<N;x++){let a=0;for(let y=-r;y<=r;y++)a+=B[((y+N)%N)*N+x];for(let y=0;y<N;y++){C2[y*N+x]=a/k;a+=B[((y+r+1)%N)*N+x]-B[((y-r+N)%N)*N+x]}}
+   return C2};
+  T.m1=blur(T,2);T.m2=blur(T.m1,5);T.m3=blur(T.m2,12);
+  return sc.deckTex=T;
+ }
+ const DK={cv:document.createElement('canvas')};
+ function drawDeck(c,sc,sun,top,hor,yH){
+  const T=deckTex(sc),N=256,w=sc.weather,cam=sc.cam,e=sc.env;
+  const pal=DECK_PAL[e.lava?'lava':e.gas?'gas':e.cold?'cold':e.desert?'desert':e.forest?'forest':'temperate'];
+  const dayL=sun.dayL,night=1-dayL,storm=w.storm;
+  const lum=.16+.84*dayL;
+  let shd=mix(dk(pal.shd,lum),[16,20,32],night*.55),lit=mix(dk(pal.lit,.2+.8*dayL),[34,40,58],night*.5);
+  shd=mix(shd,dk([58,62,70],lum),storm*.55);lit=mix(lit,dk([120,126,134],lum),storm*.6);
+  if(w.flash>0){shd=mix(shd,[200,205,230],w.flash*.6);lit=mix(lit,[240,242,255],w.flash*.7)}
+  const glowK=clamp(sun.dusk*1.15*(1-storm*.55)+(e.lava?.45:0),0,1),glow=pal.glow;
+  // fascia calda all'orizzonte dietro le nubi
+  if(glowK>.02&&yH>0&&yH<RH*1.5){const g=c.createLinearGradient(0,yH-F*.42,0,yH);g.addColorStop(0,rgb(glow,0));g.addColorStop(.55,rgb(glow,(.6*glowK).toFixed(3)));g.addColorStop(1,rgb(mix(glow,[255,226,150],.5),(.9*glowK).toFixed(3)));c.fillStyle=g;c.fillRect(0,yH-F*.42,RW,F*.42)}
+  // copertura: col bel tempo la coltre si apre in squarci, con la burrasca è chiusa e bassa
+  const cov=clamp(.5-storm*.62-(e.seaStack?.06:0),-.2,.6);
+  const PX=Math.max(2,Math.round(RW/140)),gw=Math.ceil(RW/PX),gh=Math.max(1,Math.min(Math.ceil(RH/PX),Math.ceil(yH/PX)+1));
+  if(yH<=0)return;
+  // la coltre cambia lentamente: se la camera è ferma si ricalcola un fotogramma sì e uno no
+  const keyCam=cam.yaw.toFixed(3)+':'+cam.pitch.toFixed(3)+':'+gh;DK.n=(DK.n||0)+1;
+  if(DK.key===keyCam&&DK.n%2&&DK.sc===sc&&!(w.bolt&&w.bolt.I>.02)&&!(w.flash>0)){c.save();c.imageSmoothingEnabled=true;c.drawImage(DK.cv,0,0,gw*PX,gh*PX);c.restore();return}
+  DK.key=keyCam;DK.sc=sc;
+  if(DK.cv.width!==gw||DK.cv.height!==gh){DK.cv.width=gw;DK.cv.height=gh;DK.c=DK.cv.getContext('2d');DK.img=DK.c.createImageData(gw,gh)}
+  const d=DK.img.data;
+  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  sc.deckU=(sc.deckU||0)+w.wind*.0016;sc.deckV=(sc.deckV||0)+w.wind*.0005;
+  const sx=Math.sin(sun.az),sz=Math.cos(sun.az),sunUp=Math.max(0,sun.el),ce=Math.cos(sun.el),sdx=Math.sin(sun.az)*ce,sdy=Math.sin(sun.el),sdz=Math.cos(sun.az)*ce;
+  const bolt=w.bolt&&w.bolt.I>.02?w.bolt:null,bx=bolt?Math.sin(bolt.az):0,bz=bolt?Math.cos(bolt.az):0;
+  const SCL=120,su=sx*2.2,sv=sz*2.2;
+  const sampA=(A,u,v)=>{u=((u%N)+N)%N;v=((v%N)+N)%N;const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,x1=(x0+1)%N,y1=(y0+1)%N;const a=A[y0*N+x0],b=A[y0*N+x1],c2=A[y1*N+x0],dd=A[y1*N+x1];return a+(b-a)*fx+(c2-a+(a-b-c2+dd)*fx)*fy};
+  // livello di dettaglio: più la nube è lontana (impronta del pixel grande), più si legge una trama sfocata
+  let LV=[T,T.m1,T.m2,T.m3];const samp=(u,v,f)=>{const l=Math.min(2.999,Math.max(0,Math.log2(Math.max(1,f)))),i=l|0,t=l-i;const a=sampA(LV[i],u,v);return t<.02?a:a+(sampA(LV[i+1],u,v)-a)*t};
+  for(let j=0;j<gh;j++){const yr=-((j+.5)*PX-RH/2)/F;
+   for(let i=0;i<gw;i++){const o=(j*gw+i)*4,xr=((i+.5)*PX-RW/2)/F;
+    const vy=yr*cp+sp,zr=-yr*sp+cp,vx=xr*cy+zr*sy,vz=-xr*sy+zr*cy;
+    if(vy<=.004){d[o+3]=0;continue}
+    const hl=Math.hypot(vx,vz),el=Math.atan2(vy,hl),u=vx/vy,v=vz/vy,dist=hl/vy;
+    const tu=u*SCL*.85+sc.deckU*N,tv=v*SCL*1.1+sc.deckV*N;
+    // impronta del pixel sulla trama: cresce col quadrato della distanza sul piano delle nubi
+    const fp=SCL*PX/F*(1+dist*dist)/Math.max(.05,Math.hypot(vx,vy,vz))*.9;
+    const den=samp(tu,tv,fp),rel=den-samp(tu+su*(1+fp*.5),tv+sv*(1+fp*.5),fp);
+    let a=clamp((den-cov)/.16,0,1);a=a*a*(3-2*a);
+    // lontano la coltre si addensa e sfuma nella foschia
+    const hz=clamp((dist-5)/22,0,1);a=Math.max(a,hz*clamp(.85-cov,0,1));
+    let k=clamp(.4+rel*5.5+(1-den)*.45,0,1);
+    // controluce: bordi sottili verso il sole si accendono
+    const toSun=Math.max(0,(vx*sdx+vy*sdy+vz*sdz)/Math.hypot(vx,vy,vz));const sil=Math.pow(toSun,14)*(1-den)*(1-storm*.7)*clamp(sunUp*6+.3,0,1);
+    let r=shd[0]+(lit[0]-shd[0])*k,g=shd[1]+(lit[1]-shd[1])*k,b=shd[2]+(lit[2]-shd[2])*k;
+    r+=255*sil*1.2;g+=235*sil*1.1;b+=200*sil;
+    // pancia delle nubi accesa dalla fascia dell'orizzonte (forte dal lato del sole)
+    if(glowK>.01){const side=.35+.65*Math.max(0,(vx*sx+vz*sz)/(hl||1)),gk=glowK*Math.exp(-el*6.5)*side*(1-k*.45);r+=(glow[0]-r)*gk;g+=(glow[1]-g)*gk;b+=(glow[2]-b)*gk}
+    if(bolt){const bd=Math.max(0,(vx*bx+vz*bz)/(hl||1)),bk=bolt.I*Math.pow(bd,8)*(bolt.sheet?.9:.6);r+=(236-r)*bk;g+=(238-g)*bk;b+=(255-b)*bk}
+    // foschia verso l'orizzonte
+    const fz=hz*.75;r+=(hor[0]-r)*fz;g+=(hor[1]-g)*fz;b+=(hor[2]-b)*fz;
+    // al tramonto la coltre si solleva dall'orizzonte e lascia vedere la fascia calda (come nella foto di riferimento)
+    const open=glowK*Math.exp(-el*11)*.9;
+    d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=Math.round(255*a*(1-hz*.25)*(1-open));
+   }}
+  DK.c.putImageData(DK.img,0,0);
+  c.save();c.imageSmoothingEnabled=true;c.drawImage(DK.cv,0,0,gw*PX,gh*PX);c.restore();
+ }
  function drawExterior(c,sc,sun){
   const cam=sc.cam,{top,hor}=skyColors(sc,sun),w=sc.weather;
   const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
@@ -526,28 +627,17 @@
    const gl=c.createRadialGradient(q[0],q[1],0,q[0],q[1],r*8);gl.addColorStop(0,rgb(col,(.6*glow*vis).toFixed(2)));gl.addColorStop(1,rgb(col,0));c.fillStyle=gl;c.fillRect(q[0]-r*8,q[1]-r*8,r*16,r*16);
    c.fillStyle=rgb(col,vis.toFixed(2));c.beginPath();c.arc(q[0],q[1],r,0,TAU);c.fill();
   }
-  // nubi in corsa col vento
-  const cl=mix(mix([30,32,40],[200,205,215],sun.dayL),[240,150,110],sun.dusk*.45),cd=mix([12,12,18],[90,94,104],sun.dayL);
-  // con la burrasca il cielo è tutto coperto: velo grigio e un tetto di nubi fitte che scorre col vento
-  if(ovc>.01){const vc=mix(mix(cl,cd,.55),[0,0,0],.05),yv=h0?h0[1]:RH;const gv=c.createLinearGradient(0,Math.min(yTop,yv-1),0,yv);gv.addColorStop(0,rgb(dk(vc,.85),(ovc*.92).toFixed(3)));gv.addColorStop(1,rgb(mix(vc,hor,.45),(ovc*.7).toFixed(3)));c.fillStyle=gv;c.fillRect(0,0,RW,Math.max(0,yv));
-   sc.deckOff=(sc.deckOff||0)+w.wind*.0011;const lit=mix(cl,[255,255,255],.06),shd=dk(mix(cl,cd,.7),.8);
-   for(let row=0;row<5;row++){const el=[.04,.12,.22,.36,.55][row],step=[.22,.26,.32,.4,.55][row],off=sc.deckOff*(1.3-row*.15)+row*.13,i0=Math.floor((cam.yaw-1.7-off)/step),i1=Math.ceil((cam.yaw+1.7-off)/step);
-    for(let i=i0;i<=i1;i++){const az=i*step+off,q=P(az,el);if(!q)continue;const wd=F*step*1.25*(1+row*.08),hd=wd*.42,si=((i%7)+7+row*3)%7;
-     c.globalAlpha=ovc*(.75+.2*((i*37+row)%3)/2);c.drawImage(cloudSprite({si},lit,shd),q[0]-wd*.65,q[1]-hd*.7,wd*1.3,hd*1.4)}}
-   c.globalAlpha=1}
-  for(const k of sc.clouds){
-   k.az+=w.wind*.0016*(1.2-k.el);if(!span(k.az))continue;const q=P(k.az,k.el);if(!q)continue;const wd=Math.tan(k.w)*F*.7,hd=k.h*F*1.6;
-   let cc=mix(cl,cd,w.storm*.8),ca=(.25+w.storm*.6)*(.6+k.d*.4);if(w.bolt&&w.bolt.I>.02){let d=k.az-w.bolt.az;d=Math.abs(Math.atan2(Math.sin(d),Math.cos(d)));const bo=w.bolt.I*(w.bolt.sheet?.9:.7)*Math.exp(-d*3.2);cc=mix(cc,[236,236,255],Math.min(1,bo*1.3));ca=Math.min(1,ca+bo*.5)}
-   const lit=mix(cc,[255,250,245],.18*(1-w.storm*.6)*sun.dayL+.1),shd=dk(cc,.62-w.storm*.12);
-   c.globalAlpha=clamp(ca*1.25,0,1);c.drawImage(cloudSprite(k,lit,shd),q[0]-wd*.85,q[1]-hd*1.25,wd*1.7,hd*2.1);c.globalAlpha=1;
-  }
+  // v5.9b · niente più nuvolette: una coltre continua di nubi (strato su un piano, in prospettiva), colorata dal clima,
+  // con squarci più chiari, ombre morbide, controluce del sole e la fascia calda dell'orizzonte sotto le nubi
+  drawDeck(c,sc,sun,top,hor,yH);
   // fulmine in pixel art: canale disegnato pixel per pixel su una griglia grossa, poi ingrandito a blocchi
   if(w.bolt&&w.bolt.I>.02&&span(w.bolt.az))drawPixelBolt(c,w.bolt,P);
   const fogC=mix(hor,[180,184,190],w.fog*.6);
-  const landBase=sc.env.cold?[230,236,244]:sc.env.desert?[196,140,90]:sc.env.lava?[44,36,36]:sc.env.forest?[52,84,56]:sc.env.gas?[230,190,160]:[96,100,92];
+  const landBase=sc.env.pal?(sc.env.cold?mix(sc.env.pal.far,[230,236,244],.5):sc.env.pal.far):sc.env.cold?[230,236,244]:sc.env.desert?[196,140,90]:sc.env.lava?[44,36,36]:sc.env.forest?[52,84,56]:sc.env.gas?[230,190,160]:[96,100,92];
   // mare sotto l'orizzonte
   if(sc.env.coast||sc.env.world==='ocean'||sc.env.gas){
-   const sea=sc.env.gas?mix([150,110,120],fogC,.3):sc.env.seaStack?fogC:mix(mix([8,16,30],[40,90,130],sun.dayL),fogC,.25+w.fog*.4);
+   const seaTone=sc.env.pal?.sea?mix([8,16,30],sc.env.pal.sea,.25+.75*sun.dayL):mix([8,16,30],[40,90,130],sun.dayL);
+   const sea=sc.env.gas?mix([150,110,120],fogC,.3):sc.env.seaStack?fogC:mix(seaTone,fogC,.25+w.fog*.4);
    c.fillStyle=rgb(sea);c.fillRect(0,Math.max(0,yH),RW,RH);
    if(sc.env.seaStack&&!sc.outside&&sc.seaY!=null){c.save();drawSea(c,sc,sun,fogC,hor);c.restore()}else{
    c.fillStyle=rgb(mix(sea,[230,240,250],.35),.5);
@@ -1067,10 +1157,50 @@
   return {wall:wood?[[124,84,52],[110,73,45]]:[[148,146,140],[136,134,128]],
    roof:e.cold?[226,232,242]:wood?[70,52,42]:[84,84,88],fascia:wood?[58,40,26]:[66,66,68],
    stone:[108,100,92],stone2:[88,82,76],
-   top:e.cold?[222,230,240]:e.desert?[196,150,102]:e.lava?[52,44,42]:e.forest?[72,102,60]:e.gas?[150,128,140]:[106,114,90],
-   rock:e.cold?[118,122,132]:e.desert?[168,116,76]:e.lava?[44,37,37]:e.gas?[122,104,118]:[100,94,88]};
+   top:e.pal&&!e.cold?e.pal.ground:e.cold?[222,230,240]:e.desert?[196,150,102]:e.lava?[52,44,42]:e.forest?[72,102,60]:e.gas?[150,128,140]:[106,114,90],
+   rock:e.pal?(e.cold?mix(e.pal.rock,[118,122,132],.5):e.pal.rock):e.cold?[118,122,132]:e.desert?[168,116,76]:e.lava?[44,37,37]:e.gas?[122,104,118]:[100,94,88]};
  }
  function faceTo(L,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0){pts=pts.slice().reverse();n=normalOf(pts)}L.push({pts,col,kind,n,...(extra||{})})}
+ /* v5.9b · sentiero scavato nella scogliera: scende a spirale lungo lo sperone.
+    Con il mare finisce su un approdo di pietra a pelo d'acqua; senza mare entra in una grotta illuminata da un fuoco. */
+ function buildCliffPath(sc,L,rings,cx,cz,C){
+  const e=sc.env,sd=e.seed,sea=!!e.seaStack;
+  const rAt=y=>{for(let k=0;k<rings.length-1;k++){const [ya,ra]=rings[k],[yb,rb]=rings[k+1];if(y<=ya&&y>=yb)return ra+(rb-ra)*(ya-y)/(ya-yb)}return rings[rings.length-1][1]};
+  const yEnd=sea?-11.55:-8.2,turns=sea?1.05:.72,a0=R(sd+901)*TAU,steps=sea?52:30;
+  const stone=mix(C.rock,[150,140,128],.35),dark=dk(stone,.72);
+  sc.pathPts=[];
+  for(let i=0;i<steps;i++){
+   const t=i/(steps-1),y=-3.08+(yEnd+3.08)*t,a=a0+t*turns*TAU,r=rAt(y)*1.17+.15;
+   const ca=Math.cos(a),sa=Math.sin(a),tx=-sa,tz=ca; // radiale e tangente
+   const w=.42,inr=r-.75,out=r+.32,y0=y-.16;
+   const P=(rr,tt,yy)=>[cx+(ca*rr+tx*tt)*1.12,yy,cz+sa*rr+tz*tt];
+   const top=[P(inr,-w,y),P(out,-w,y),P(out,w,y),P(inr,w,y)];
+   faceTo(L,top,dk(stone,.93+R(sd+950+i)*.12),'path',[0,1,0]);
+   faceTo(L,[P(out,-w,y0),P(out,w,y0),P(out,w,y),P(out,-w,y)],dark,'path',[ca,0,sa]);
+   faceTo(L,[P(inr,-w,y0),P(out,-w,y0),P(out,-w,y),P(inr,-w,y)],dk(dark,.9),'path',[-tx,0,-tz]);
+   faceTo(L,[P(inr,w,y0),P(out,w,y0),P(out,w,y),P(inr,w,y)],dk(dark,.9),'path',[tx,0,tz]);
+   // paletti con la corda ogni 4 gradini, sul lato verso il vuoto
+   if(i%4===0){const b=P(out-.06,0,y),pw=.04;faceTo(L,[[b[0]-pw,y,b[2]],[b[0]+pw,y,b[2]],[b[0]+pw,y+.55,b[2]],[b[0]-pw,y+.55,b[2]]],[70,52,36],'path',[ca,0,sa])}
+   sc.pathPts.push(P(out-.06,0,y+.5));
+  }
+  const tEnd=a0+turns*TAU,ce=Math.cos(tEnd),se=Math.sin(tEnd),rEnd=rAt(yEnd)*1.17+.15;
+  const Q=(rr,tt,yy)=>[cx+(ce*rr-se*tt)*1.12,yy,cz+se*rr+ce*tt];
+  if(sea){
+   // approdo: una lastra di pietra a pelo d'acqua e un palo d'ormeggio
+   const y=-11.62,top=[Q(rEnd-.6,-1.1,y),Q(rEnd+1.6,-1.1,y),Q(rEnd+1.6,1.1,y),Q(rEnd-.6,1.1,y)];
+   faceTo(L,top,dk(stone,.85),'path',[0,1,0]);
+   faceTo(L,[Q(rEnd+1.6,-1.1,y-.5),Q(rEnd+1.6,1.1,y-.5),Q(rEnd+1.6,1.1,y),Q(rEnd+1.6,-1.1,y)],dk(stone,.6),'path',[ce,0,se]);
+   const b=Q(rEnd+1.35,.8,y);faceTo(L,[[b[0]-.07,y,b[2]],[b[0]+.07,y,b[2]],[b[0]+.07,y+.9,b[2]],[b[0]-.07,y+.9,b[2]]],[64,46,32],'path',[ce,0,se]);
+   sc.caveFire=null;
+  }else{
+   // grotta: imboccatura ad arco scavata nella roccia, con un fuoco acceso dentro
+   const y=yEnd-.05,rr=rAt(y)*1.17+.02,wd=.95,hg=1.75,M=(tt,yy)=>Q(rr,tt,yy);
+   const arch=[M(-wd,y),M(wd,y),M(wd,y+hg*.72),M(wd*.62,y+hg*.95),M(0,y+hg),M(-wd*.62,y+hg*.95),M(-wd,y+hg*.72)];
+   faceTo(L,arch,[16,10,8],'cave',[ce,0,se],{bias:.5});
+   faceTo(L,[M(-wd*1.25,y-.02),M(wd*1.25,y-.02),Q(rr+1.2,wd*1.25,y-.02),Q(rr+1.2,-wd*1.25,y-.02)],dk(stone,.8),'path',[0,1,0]);
+   sc.caveFire=Q(rr-.25,0,y+.35);sc.caveN=[ce,0,se];
+  }
+ }
  function buildOutside(sc){
   const e=sc.env,sd=e.seed,C=extColors(e),{x0,x1,z0,z1}=ROOM,h=ROOM.h+ROOM.h2,L=[],B={faces:L};sc.ext=L;
   const boxL=(a,b,c2,d,f,g,col,kind,sides)=>box(B,a,b,c2,d,f,g,col,kind,sides);
@@ -1101,6 +1231,7 @@
      for(let s=0;s<4;s++){const p=q[s],p2=q[(s+1)%4];faceTo(L,[p,p2,[x,yt,z]],dk(col,.86+s*.05),'tree',[(p[0]+p2[0])/2-x,.25,(p[2]+p2[2])/2-z])}});
    }
   }
+  buildCliffPath(sc,L,rings,cx,cz,C);
   if(e.style==='brutal'){buildBrutal(sc,L,boxL);return}
   // pavimento sospeso
   boxL(x0-.12,-.36,z0-.12,x1+.06,-.02,z1+.06,[C.fascia,dk(C.fascia,.7),dk(C.fascia,.95),dk(C.fascia,.85),C.fascia,C.fascia],'shell','bnsew');
@@ -1185,10 +1316,11 @@
  }
  /* ── mare in burrasca attorno allo scoglio: superficie a onde, schiuma, onde che si infrangono ── */
  function waveH(sc,x,z){const A=.3+sc.weather.storm*1.15,t=sc.time;return A*(.55*Math.sin(.28*x+.17*z-1.15*t)+.3*Math.sin(.45*z-.21*x-1.6*t+1.3)+.15*Math.sin(.9*x+.7*z-2.5*t+.5))}
- const SEA_R=[3.2,4.2,5.3,6.5,8,9.7,11.6,14,17,21,26,33,42,55,72,95,130,180],SEA_A=72;
+ // v5.9b · mare più definito: anelli raddoppiati vicino alla Fortezza e 112 spicchi (prima 18×72)
+ const SEA_R=(()=>{const r=[3.2,4.2,5.3,6.5,8,9.7,11.6,14,17,21,26,33,42,55,72,95,130,180],o=[];for(let i=0;i<r.length;i++){o.push(r[i]);if(i<r.length-1&&r[i]<30)o.push((r[i]+r[i+1])/2)}return o})(),SEA_A=96;
  function drawSea(c,sc,sun,fogC,hor){
   const cam=sc.cam,w=sc.weather,day=sun.dayL,sd=sunDir(sun),sunK=clamp(sun.el*4,0,1)*(1-w.storm*.8),A=.3+w.storm*1.15,Y=sc.seaY,cx=.3,cz=.2;
-  const deep=mix([3,10,16],[12,38,52],day),skyR=mix(hor,[150,160,170],w.storm*.4),list=[],NR=SEA_R.length;
+  const deep=sc.env.pal?.sea?mix([3,10,16],dk(sc.env.pal.sea,.55),day):mix([3,10,16],[12,38,52],day),skyR=mix(hor,[150,160,170],w.storm*.4),list=[],NR=SEA_R.length;
   const P=(r,a)=>{const x=cx+Math.cos(a)*r*1.1,z=cz+Math.sin(a)*r;return [x,Y+waveH(sc,x,z),z]};
   const grid=SEA_R.map(r=>Array.from({length:SEA_A},(_,j)=>P(r,j/SEA_A*TAU)));
   const foamC=mix([150,160,168],[236,242,246],day*.8+.2),trans=mix([20,70,72],[60,140,130],day);
@@ -1283,6 +1415,7 @@
  function drawFace(c,sc,sun,it,fogC){
   const f=it.f,pts=it.cp.map(scr);pathPts(c,pts);
   if(f.kind==='lantern'){const on=sun.dayL<.6;c.fillStyle=on?'rgb(255,214,150)':'rgb(150,130,100)';c.fill();return}
+  if(f.kind==='cave'){const fl=.75+.25*Math.sin(sc.time*9.1)*Math.sin(sc.time*5.7+1);const g=c.createLinearGradient(0,Math.max(...pts.map(p=>p[1])),0,Math.min(...pts.map(p=>p[1])));g.addColorStop(0,rgb(mix([40,18,8],[150,70,26],fl)));g.addColorStop(1,'rgb(10,6,5)');c.fillStyle=g;c.fill();return}
   const L=lightOut(sc,sun,it.n,it.cen),w=sc.weather;
   let col=[f.col[0]*Math.min(1.45,L[0]),f.col[1]*Math.min(1.45,L[1]),f.col[2]*Math.min(1.45,L[2])];
   const fogK=clamp(it.depth/70+w.fog*.4+w.storm*.08,0,.75);col=mix(col,fogC,fogK);
@@ -1329,7 +1462,7 @@
   drawExterior(c,sc,sun);
   const fogC=sc.fogC,{top,hor}=skyColors(sc,sun),cam=sc.cam,w=sc.weather,day=sun.dayL;
   const ground=[],items=[],glass=[];
-  for(const f of sc.ext){const it=prep(sc,f,true);if(!it)continue;(f.kind==='ground'||f.kind==='rock'?ground:items).push(it)}
+  for(const f of sc.ext){const it=prep(sc,f,true);if(!it)continue;(f.kind==='ground'||f.kind==='rock'||f.kind==='path'||f.kind==='cave'?ground:items).push(it)}
   for(const f of sc.faces){
    if(f.kind==='glass'){const it=prep(sc,f,true,true);if(it){it.glass=true;glass.push(it);items.push(it)}}
    else if(f.kind==='outside'||f.shell){if(f.terrace&&sc.env.style==='brutal')continue;const it=prep(sc,f,true);if(it)items.push(it)}
@@ -1362,6 +1495,10 @@
   // bagliori: vetrate, finestrella e lanterna
   c.save();c.globalCompositeOperation='lighter';
   const night=clamp(.85-day,0,.85),flick=.86+.14*Math.sin(sc.time*9.7)*Math.sin(sc.time*5.3+2);
+  if(sc.caveFire){const f=sc.caveFire,n=sc.caveN,see=(cam.x-f[0])*n[0]+(cam.z-f[2])*n[2]>0;const q=see&&project(cam,f);
+   if(q){const fl=.78+.22*Math.sin(sc.time*11)*Math.sin(sc.time*6.3+.7);glow(c,q,2.6*F/q.z,[255,140,60],(.35+.4*(1-day))*fl);
+    // fiamme a blocchi
+    const s=Math.max(1,.09*F/q.z);for(let k=0;k<7;k++){const h=(1-k/7)*(.6+.4*Math.sin(sc.time*13+k*1.7));c.fillStyle=k<2?'rgba(255,240,170,.95)':k<4?'rgba(255,170,60,.9)':'rgba(230,90,30,.8)';c.fillRect(q.x+(k%3-1)*s*1.1+Math.sin(sc.time*8+k)*s*.4,q.y-k*s*1.2*h,s*1.4,s*1.6)}}}
   if(night>0){
    for(const it of glass){const q=project(cam,it.cen);if(q)glow(c,q,3.6*F/q.z,[255,160,80],.3*night*flick)}
    const ql=project(cam,sc.lantern);if(ql)glow(c,ql,1.1*F/ql.z,[255,200,120],.55*night);
@@ -1369,7 +1506,7 @@
   }
   c.restore();
   // la base dello sperone svanisce nella nebbia (o negli spruzzi del mare)
-  const qb=project(cam,[HT[0],-6,HT[2]]),yb=qb?qb.y:RH*.75;
+  const qb=project(cam,[HT[0],sc.caveFire?-9.5:-6,HT[2]]),yb=qb?qb.y:RH*.75;
   if(yb<RH&&!sc.env.seaStack){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH);
    mg.addColorStop(0,rgb(mistC,0));mg.addColorStop(.45,rgb(mistC,(sea?.3:.7).toFixed(2)));mg.addColorStop(1,rgb(mistC,(sea?.5:.94).toFixed(2)));c.fillStyle=mg;c.fillRect(0,yb-RH*.04,RW,RH);
    c.fillStyle=rgb(mistC,.14);for(let i=0;i<7;i++){const x=((sc.time*(4+i*1.3)*(.4+w.wind)+i*173)%(RW*1.8))-RW*.4,y=yb+(i%4)*RH*.05+Math.sin(sc.time*.3+i)*4;c.beginPath();c.ellipse(x,y,RW*.32,RH*.025,0,0,TAU);c.fill()}}
@@ -1499,7 +1636,10 @@
    else if(K.fam===7){P.aura=true}
   }
   // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
-  if(!K.hairless)prism(L,va(hb,vm(hf,-.025).map((x,i)=>i===1?x+.11:x)),va(ht,[0,.03,0]),hr,.155,.16,.17,.19,K.hair,P);
+  // v5.9b: i capelli non coprono più gli occhi — la calotta parte sopra le sopracciglia e la parte bassa sta solo sulla nuca
+  if(!K.hairless){const hh=.23*H/1.7;
+   prism(L,va(va(hb,[0,hh*.76,0]),vm(hf,-.012)),va(ht,[0,.03,0]),hr,.155,.16,.165,.19,K.hair,P);                 // calotta, sopra la fronte
+   prism(L,va(va(hb,[0,hh*.22,0]),vm(hf,-.058)),va(va(ht,[0,.01,0]),vm(hf,-.058)),hr,.152,.158,.07,.085,K.hair,P)} // nuca e lati, dietro al volto
   if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
   // gambe
   for(const s of [-1,1]){
@@ -1679,6 +1819,7 @@
  const RD=(k)=>rand(k);
  const safe=(fn,fb)=>{try{const v=fn();return v==null?fb:v}catch(e){return fb}};
  const pickB=(a,k)=>a[Math.abs(k|0)%a.length];
+ const LIB_TOTAL=110; // libri sugli scaffali (50 classici + racconti e lore generati)
  function buildBooks(){
   const B=[],sd=(S&&S.env.seed)||7;
   const add=(title,author,col,pages)=>{pages=pages.filter(Boolean);if(pages.length)B.push({title,author,col,pages})};
@@ -1775,8 +1916,12 @@
   for(const id of safe(()=>state.discovered.slice(-4),[])){if(B.length>=50)break;const sy=SYS[id];if(!sy)continue;add('Guida a '+sy.name,'Cartografi di Concordia',[50,70,120],[{h:110,fig:figPlanets(id,(sy.planets||[]).filter(p=>!p.gone).slice(0,3)),x:''},sy.name+'. '+(sy.planets?sy.planets.length+' pianeti':'')+'.',(sy.planets||[]).slice(0,8).map(p=>'• '+p.name+(p.population?' · '+p.population+' abitanti':' · disabitato')).join('\n')||'Nessun pianeta noto.'])}
   if(state.liraStays&&B.length<50)add('Taccuino di volo','Lira Venn',[30,72,86],['Qui le notti sono lunghe. Il caffè aiuta, la coperta di più.','Ho ricominciato a contare le stelle dal vetro. Arrivo sempre a sette.','(Ultima pagina, a matita) Grazie per avermi lasciata restare.']);
   for(const g of safe(()=>state.genBooks||[],[]))B.push({title:g.title,author:g.author,col:g.col,pages:g.pages,gen:1,g:'scoperte'});
-  let n=1;while(B.length<50){add('Taccuino senza titolo n. '+n,'—',[120,110,100],['Pagine bianche. Qualcuno, un giorno, le riempirà.']);n++}
-  const out=B.filter(b=>!b.gen).slice(0,50).concat(B.filter(b=>b.gen));for(const b of out){b.g=b.g||genreOf(b.title);b.m=b.m||motifOf(b.title)}return out;
+  // v5.9b · scaffali pieni: i libri buttati spariscono e al loro posto arrivano libri nuovi dal generatore di racconti e lore
+  const thrown=new Set(state.booksThrown||[]);
+  const base=B.filter(b=>!b.gen&&!thrown.has(b.title)).slice(0,50);
+  const lore=window.fortressLoreBooks?window.fortressLoreBooks(sd,LIB_TOTAL-base.length,[...thrown,...base.map(b=>b.title)]):[];
+  let n=1;while(base.length+lore.length<LIB_TOTAL){const t='Taccuino senza titolo n. '+n;n++;if(thrown.has(t))continue;lore.push({title:t,author:'—',col:[120,110,100],pages:['Pagine bianche. Qualcuno, un giorno, le riempirà.']})}
+  const out=base.concat(lore,B.filter(b=>b.gen&&!thrown.has(b.title)));for(const b of out){b.g=b.g||genreOf(b.title);b.m=b.m||motifOf(b.title)}return out;
  }
 
  /* ── generi, motivi grafici delle copertine e generatore di libri ── */
@@ -1787,7 +1932,7 @@
   if(/libro dei|merc|contrabband|gilda/.test(t))return 'commercio';
   if(/poesi|lettere|taccuino|memorie|silenzio|micu|lira/.test(t))return 'memorie';
   return 'misteri';}
- const GEN_NAME={popoli:'Popoli e storie',mappe:'Atlanti e mappe',tecnica:'Tecnica e manuali',commercio:'Commercio',memorie:'Memorie e poesie',misteri:'Misteri e cospirazioni',scoperte:'Scoperte della fortezza'};
+ const GEN_NAME={popoli:'Popoli e storie',mappe:'Atlanti e mappe',tecnica:'Tecnica e manuali',commercio:'Commercio',memorie:'Memorie e poesie',misteri:'Misteri e cospirazioni',scoperte:'Scoperte della fortezza',creature:'Creature',avvenimenti:'Avvenimenti',regole:'Regole del gioco',leggi:'Leggi',racconti:'Racconti'};
  function motifOf(t){t=t.toLowerCase();
   if(/razz|specie|popol|equipaggio|diario di/.test(t))return 'eye';
   if(/stell|galass|carte|atlante|sistem|guida/.test(t))return 'stars';
@@ -1898,9 +2043,11 @@
 #fzbook .turn{animation:fzturn .35s ease-in-out}@keyframes fzturn{0%{transform:rotateY(0)}50%{transform:rotateY(-18deg) scaleX(.94)}100%{transform:rotateY(0)}}
 #fzbook .ctl{position:absolute;right:12px;top:-34px;display:flex;gap:6px}
 #fortress.photo #fzshelf,#fortress.photo #fzbook{display:none!important}
-#fortress.reading #fzjoy,#fortress.reading #fzhint{display:none}`;document.head.appendChild(lcss);
+#fortress.reading #fzjoy,#fortress.reading #fzhint{display:none}
+#fzbook .endq{display:none;position:absolute;left:8%;right:8%;bottom:14%;z-index:3;background:rgba(26,16,8,.94);border:2px solid #b08a58;border-radius:10px;padding:12px;color:#ffe9cf;font:13px Georgia,serif;text-align:center;flex-wrap:wrap;gap:8px;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#fzbook .endq.on{display:flex}#fzbook .endq b,#fzbook .endq span{width:100%}`;document.head.appendChild(lcss);
  const shelfEl=document.createElement('div');shelfEl.id='fzshelf';root.appendChild(shelfEl);
- const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="back">↩ Rimetti</button><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div>';root.appendChild(bookEl);
+ const bookEl=document.createElement('div');bookEl.id='fzbook';bookEl.innerHTML='<div class="ctl"><span style="color:#ffd9a8;font:11px monospace;align-self:center;text-shadow:0 1px 2px #000">↕ trascina per alzare o abbassare</span><button data-a="back">📚 Posa</button><button data-a="throw">🗑️ Butta</button><button data-a="close">✕ Chiudi</button></div><div class="bk"><div class="edge"></div><div class="pages"></div></div><div class="endq"><b>Hai finito il libro.</b><span>Che ne fai?</span><button data-a="back">📚 Posalo sullo scaffale</button><button data-a="throw">🗑️ Buttalo via</button><button data-a="keep">📖 Tienilo in mano</button></div>';root.appendChild(bookEl);
  let BOOKS=null,open=null;
  function openShelf(){
   BOOKS=buildBooks();const R2=state.booksRead||[];shelfEl.innerHTML='<h3>📚 Libreria sotto la scala · '+BOOKS.length+' libri · letti '+BOOKS.filter(b=>R2.includes(b.title)).length+' <button style="float:right" data-a="x">✕</button></h3>';
@@ -1920,13 +2067,21 @@
   open=cb;root.classList.add('reading');carryBtn.style.display='none';
   bookEl.querySelector('.bk').style.background=rgb(dk(cb.b.col,.55));setTilt(0,false);renderBook(false);bookEl.classList.add('on');
  }
- function putBack(){carried=null;carryBtn.style.display='none';closeBook();toast('📚 Libro rimesso sullo scaffale')}
+ function putBack(){carried=null;carryBtn.style.display='none';bookEl.querySelector('.endq').classList.remove('on');closeBook();toast('📚 Libro posato sullo scaffale');try{Snd.page()}catch(_){}}
+ // butta via: il libro sparisce dalla libreria per sempre e al suo posto ne arriva uno nuovo dal generatore
+ function throwAway(){
+  if(!carried)return;const t=carried.b.title;const T=state.booksThrown=state.booksThrown||[];if(!T.includes(t))T.push(t);if(T.length>400)T.splice(0,T.length-400);
+  if(state.genBooks)state.genBooks=state.genBooks.filter(b=>b.title!==t);
+  carried=null;carryBtn.style.display='none';bookEl.querySelector('.endq').classList.remove('on');closeBook();BOOKS=buildBooks();
+  toast('🗑️ «'+t+'» buttato via. Sullo scaffale ne è comparso un altro.');try{Snd.page()}catch(_){}
+ }
  function renderBook(anim){
   const two=innerWidth>=620,P=open.pages,el=bookEl.querySelector('.pages');
   const cell=(k,cls)=>{const p=P[k];if(!p)return '<div class="pg '+cls+'"></div>';return '<div class="pg '+cls+(p.cover?' cv':'')+'">'+(p.t?'<div class="t">'+p.t+'</div>':'')+(p.fig?'<canvas class="fig" data-k="'+k+'" width="300" height="'+(p.h||110)+'"></canvas>':'')+(p.x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'<div class="n">'+(k+1)+' / '+P.length+'</div></div>'};
   el.innerHTML=two?cell(open.at,'l')+cell(open.at+1,'r'):cell(open.at,'r');
   el.querySelectorAll('canvas.fig').forEach(cv=>{const p=P[+cv.dataset.k];try{const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);p.fig(c,cv.width,cv.height)}catch(e){}});
-  if(open.at+(two?2:1)>=P.length)markRead(open.b);
+  const endq=bookEl.querySelector('.endq');endq.classList.remove('on');
+  if(open.at+(two?2:1)>=P.length){markRead(open.b);if(!open.asked){open.asked=1;setTimeout(()=>{if(open&&open.at+(innerWidth>=620?2:1)>=open.pages.length)endq.classList.add('on')},900)}}
   if(anim){el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn')}
  }
  let drag=null,tilt=0;
@@ -1934,7 +2089,7 @@
  bookEl.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.dataset&&e.target.dataset.a)return;drag={y:e.clientY,t:tilt,moved:false,id:e.pointerId};try{bookEl.setPointerCapture(e.pointerId)}catch(_){}});
  bookEl.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>8)drag.moved=true;if(drag.moved)setTilt(drag.t+dy/(innerHeight*.45),false)});
  bookEl.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.moved){setTilt(tilt>.45?1:0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}else if(tilt>.5){setTilt(0,true);bookEl.dataset.moved='1';setTimeout(()=>delete bookEl.dataset.moved,50)}});
- bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}if(e.target.dataset&&e.target.dataset.a==='back'){putBack();return}if(bookEl.dataset.moved||tilt>.5)return;
+ bookEl.addEventListener('click',e=>{e.stopPropagation();if(!open)return;if(e.target.dataset&&e.target.dataset.a==='close'){closeBook();return}if(e.target.dataset&&e.target.dataset.a==='back'){putBack();return}if(e.target.dataset&&e.target.dataset.a==='throw'){throwAway();return}if(e.target.dataset&&e.target.dataset.a==='keep'){bookEl.querySelector('.endq').classList.remove('on');closeBook();return}if(bookEl.dataset.moved||tilt>.5)return;
   const r=bookEl.getBoundingClientRect(),step=innerWidth>=620?2:1;
   if(e.clientX>r.left+r.width/2){if(open.at+step<open.pages.length){open.at+=step;renderBook(true);try{Snd.page()}catch(_){}}}
   else if(open.at>0){open.at=Math.max(0,open.at-step);renderBook(true);try{Snd.page()}catch(_){}}});

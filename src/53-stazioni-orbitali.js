@@ -11,12 +11,13 @@
 (function(){
  const TAU=Math.PI*2,esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
  const DEF={laser:{name:'Torrette laser',icon:'🔫',cost:6000,pow:8,max:5},missili:{name:'Batterie missilistiche',icon:'🚀',cost:9000,pow:12,max:5},scudo:{name:'Generatore di scudi',icon:'🛡️',cost:11000,pow:10,max:5}};
- const PATROL_COST=7000,PATROL_MAX=6,PATROL_UPKEEP=12,REBUILD=25000,BASE_HP=120;
+ const PATROL_COST=7000,PATROL_MAX=6,REBUILD=25000,BASE_HP=120;
+ // v5.9b: niente stipendi né ingaggi. Ogni figura trattiene una percentuale del guadagno che porta (cut).
  const ROLES={
-  tesoriere:{name:'Responsabile tesoriere',icon:'💰',fee:8000,wage:25,desc:'Mercanteggia per tutta la flotta: prezzi migliori in acquisto e vendita, in ogni sistema.'},
-  mercante:{name:'Mercante di rotta',icon:'🧭',fee:7000,wage:20,desc:'Tratta i contratti delle tue navi commerciali nella galassia: più guadagni dalle rotte.'},
-  sicurezza:{name:'Capo della sicurezza',icon:'🛡️',fee:6000,wage:18,desc:'Organizza le difese: la stazione resiste meglio agli assalti.'},
-  pattuglia:{name:'Comandante di pattuglia',icon:'🛰️',fee:6500,wage:18,desc:'Addestra le corvette: pattuglie più efficaci contro gli assalitori.'}
+  tesoriere:{name:'Responsabile tesoriere',icon:'💰',cut:.2,desc:'Mercanteggia per tutta la flotta: prezzi migliori in acquisto e vendita, in ogni sistema. Trattiene il 20% del risparmio che ottiene.'},
+  mercante:{name:'Mercante di rotta',icon:'🧭',cut:.2,desc:'Tratta i contratti delle tue navi commerciali nella galassia: più guadagni dalle rotte. Trattiene il 20% del guadagno extra.'},
+  sicurezza:{name:'Capo della sicurezza',icon:'🛡️',cut:.15,desc:'Organizza le difese: la stazione resiste meglio agli assalti. Trattiene il 15% del bottino degli assalti respinti.'},
+  pattuglia:{name:'Comandante di pattuglia',icon:'🛰️',cut:.15,desc:'Addestra le corvette: pattuglie più efficaci contro gli assalitori. Trattiene il 15% del bottino degli assalti respinti.'}
  };
  const given=()=>typeof crewGiven!=='undefined'?crewGiven:['Ari','Sena','Ivo','Lira','Mara','Orin'];
  const family=()=>typeof crewFamily!=='undefined'?crewFamily:['Solis','Venn','Neri','Marek'];
@@ -53,7 +54,7 @@
  // bonus di mercanteggio della flotta (frazione): capitano dell'ammiraglia + tesorieri (max +15%)
  function fleetTradeBonus(){
   let b=0;const cap=captainOf(state.ships[0]);if(cap)b+=(tradeSkill(cap)-50)/1000;  // ±5%
-  b+=Math.min(.1,staffAll('tesoriere').reduce((a,s)=>a+.02+s.skill/2500,0));        // fino a +10%
+  b+=Math.min(.1,staffAll('tesoriere').reduce((a,s)=>a+.02+s.skill/2500,0))*(1-ROLES.tesoriere.cut); // fino a +10%, meno la sua quota del 20%
   return Math.max(-.05,Math.min(.15,b));
  }
  function galaxyTradeBonus(){return Math.min(.25,staffAll('mercante').reduce((a,s)=>a+.05+s.skill/1000,0))}
@@ -65,7 +66,7 @@
  };
  if(typeof advanceShipMissions==='function'){const _asm=advanceShipMissions;advanceShipMissions=function(){
   const before=state.credits,r=_asm.apply(this,arguments);
-  try{const gain=state.credits-before,k=galaxyTradeBonus();if(gain>0&&k>0){const extra=Math.round(gain*k);state.credits+=extra;state.galaxyTradeExtra=(state.galaxyTradeExtra||0)+extra}}catch(e){}
+  try{const gain=state.credits-before,k=galaxyTradeBonus();if(gain>0&&k>0){const extra=Math.round(gain*k*(1-ROLES.mercante.cut));state.credits+=extra;state.galaxyTradeExtra=(state.galaxyTradeExtra||0)+extra}}catch(e){}
   return r}}
  /* ── giornata: stipendi, crescita dei capitani, riparazioni, assalti in guerra ── */
  const _daily=daily;
@@ -76,17 +77,13 @@
  };
  function dailyStations(){
   for(const key of state.owned)station(key);           // ogni pianeta posseduto ha la sua stazione
-  let wages=0;
   for(const key of Object.keys(store())){
    const st=store()[key];
    if(!state.owned.includes(key)){delete store()[key];continue}
    if(st.destroyed)continue;
-   for(const r in st.staff)wages+=ROLES[r]?.wage||0;
-   wages+=st.patrols*PATROL_UPKEEP;
    if(!st.siege&&st.hp<maxHp(st))st.hp=Math.min(maxHp(st),st.hp+Math.ceil(maxHp(st)*.04));
    warDay(key,st);
   }
-  if(wages){state.credits=Math.max(0,state.credits-wages)}
   // i capitani imparano a mercanteggiare commerciando; i tesorieri li formano
   const teach=staffAll('tesoriere').length?.12:.05;
   for(const sh of state.ships){const c=captainOf(sh);if(c)c.trade=Math.min(100,tradeSkill(c)+teach+(sh.role==='Commercio'?.08:0))}
@@ -97,7 +94,8 @@
   if(st.siege){
    // assedio in corso: ogni giorno l'assalitore colpisce finché non viene respinto
    const atk=st.siege.power*(.75+((H(state.day*31+st.seed)%50)/100)),def=defensePower(st,key);
-   if(def>=atk){log('🛰️ La stazione di '+p.name+' respinge l’assalto di '+st.siege.name);toast('🛰️ '+p.name+': assalto respinto');st.siege=null;return}
+   if(def>=atk){const loot=Math.round(st.siege.power*25);let share=0;for(const r of ['sicurezza','pattuglia'])if(st.staff[r])share+=ROLES[r].cut;const net=Math.round(loot*(1-share));state.credits+=net;
+    log('🛰️ La stazione di '+p.name+' respinge l’assalto di '+st.siege.name+' · bottino '+net+' cr'+(share?' (al netto del '+Math.round(share*100)+'% al personale)':''));toast('🛰️ '+p.name+': assalto respinto · +'+net+' cr');st.siege=null;return}
    const dmg=Math.max(4,Math.round((atk-def)*.9));st.hp-=dmg;
    if(st.patrols>0&&H(state.day+st.seed)%3===0){st.patrols--;log('🛰️ Una corvetta di pattuglia di '+p.name+' è stata abbattuta')}
    if(st.hp<=0)destroy(key,st,st.siege.name);
@@ -129,34 +127,6 @@
   return {x:x+Math.cos(a)*R,y:y+Math.sin(a)*R*.92,S,a};
  }
  const geoCache=new Map();window.__stationGeo=geoCache;
- const sprites={};
- function hubSprite(){
-  if(sprites.hub)return sprites.hub;
-  const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');
-  const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
-  // pannelli solari
-  for(const sd of [-1,1]){const x0=sd<0?4:66;R(x0,44,26,8,'#25324a');for(let i=0;i<6;i++)R(x0+1+i*4,45,3,6,i%2?'#3f6fb0':'#5a8fd6');R(sd<0?30:62,46,4,4,'#8a93a3')}
-  // raggi
-  R(46,14,4,68,'#7d8794');R(14,46,68,4,'#7d8794');
-  // mozzo
-  c.fillStyle='#b8c0cc';c.beginPath();c.arc(48,48,13,0,TAU);c.fill();c.fillStyle='#8e98a8';c.beginPath();c.arc(48,48,9,0,TAU);c.fill();
-  R(44,36,8,3,'#dfe6ef');R(46,44,4,8,'#2b3646');R(47,45,2,2,'#9fe7ff');
-  // antenna
-  R(47,2,2,12,'#c8ced8');R(45,2,6,2,'#e9eef5');
-  cv.lights=[[48,3],[5,48],[91,48]];return sprites.hub=cv;
- }
- function ringSprite(broken){
-  const id=broken?'ringB':'ring';if(sprites[id])return sprites[id];
-  const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');
-  for(let i=0;i<120;i++){const a=i/120*TAU;
-   if(broken&&(Math.sin(a*3+1)>.55||Math.sin(a*7)>.8))continue;
-   const x=48+Math.cos(a)*38,y=48+Math.sin(a)*38;
-   c.fillStyle=broken?'#3b3f47':(i%10===0?'#e6edf6':i%2?'#99a3b2':'#aeb7c4');c.fillRect(Math.round(x-2.5),Math.round(y-2.5),5,5);
-   if(!broken&&i%15===0){c.fillStyle='#ffd27a';c.fillRect(Math.round(x-1),Math.round(y-1),2,2)}
-  }
-  if(!broken)for(let i=0;i<6;i++){const a=i/6*TAU+.26;c.fillStyle='#6b7482';c.fillRect(Math.round(48+Math.cos(a)*38-4),Math.round(48+Math.sin(a)*38-4),8,8);c.fillStyle='#9fe7ff';c.fillRect(Math.round(48+Math.cos(a)*38-1),Math.round(48+Math.sin(a)*38-1),2,2)}
-  return sprites[id]=cv;
- }
  const boomAt=[];window.__boomAt=boomAt;
  function paintStation(c,p,x,y,r){
   const key=keyOf(state.system,p),st=station(key);if(!st)return;
@@ -167,14 +137,12 @@
   c.strokeStyle='rgba(150,200,255,.12)';c.lineWidth=1/z;c.setLineDash([4/z,6/z]);c.beginPath();c.ellipse(x,y,r*1.55+30,(r*1.55+30)*.92,0,0,TAU);c.stroke();c.setLineDash([]);
   if(st.destroyed){
    // relitto: anello spezzato e rottami alla deriva
-   c.save();c.translate(g.x,g.y);c.rotate(t*.02);c.globalAlpha=.85;c.drawImage(ringSprite(true),-S/2,-S/2,S,S);c.restore();
+   // relitto: la stessa stazione del gioco, spenta, annerita e inclinata
+   c.save();c.translate(g.x,g.y);c.rotate(.35+t*.01);c.filter='grayscale(.85) brightness(.38) contrast(1.2)';paintOrbital(c,0,0,S*.55,0);c.filter='none';c.restore();
    for(let i=0;i<9;i++){const a=i*.7+t*.03*(i%2?1:-1),d=S*(.15+.08*i);c.fillStyle=i%3?'#4a4f58':'#6b5a48';c.fillRect(g.x+Math.cos(a)*d-S*.03,g.y+Math.sin(a)*d-S*.02,S*.06,S*.04)}
   }else{
-   c.save();c.translate(g.x,g.y);c.rotate(t*.25);c.drawImage(ringSprite(false),-S/2,-S/2,S,S);c.restore();
-   c.save();c.translate(g.x,g.y);c.rotate(g.a+Math.PI/2);c.drawImage(hubSprite(),-S/2,-S/2,S,S);
-   // luci di posizione lampeggianti
-   if(Math.sin(t*3)>.2){c.fillStyle='rgba(255,90,90,.95)';for(const [lx,ly] of hubSprite().lights)c.fillRect((lx-48)/96*S-1.5/z,(ly-48)/96*S-1.5/z,3/z,3/z)}
-   c.restore();
+   // v5.9b: stessa stazione orbitale già presente nei sistemi (paintOrbital), in scala col pianeta
+   withDropShadow(g.x,g.y,S*.35,()=>paintOrbital(c,g.x,g.y,S*.55,reducedBattleMotion.matches?0:state.playtime/90,g.a+Math.PI));
    // torrette: punti sull'anello, sparano durante l'assedio
    const tur=st.def.laser+st.def.missili;for(let i=0;i<tur;i++){const a=i/Math.max(1,tur)*TAU+t*.25,tx=g.x+Math.cos(a)*S*.4,ty=g.y+Math.sin(a)*S*.4;c.fillStyle=i<st.def.laser?'#ff8a8a':'#ffd27a';c.fillRect(tx-1.6/z,ty-1.6/z,3.2/z,3.2/z)}
    if(st.def.scudo>0){c.strokeStyle='rgba(130,210,255,'+(.12+.05*st.def.scudo+(st.siege?.15*Math.abs(Math.sin(t*6)):0)).toFixed(2)+')';c.lineWidth=(1+st.def.scudo*.4)/z;c.beginPath();c.arc(g.x,g.y,S*.62,0,TAU);c.stroke()}
@@ -251,19 +219,19 @@
   h+=st.council.map((m,i)=>'<div class="line personnel-card">'+portrait(m)+'<span><b>'+esc(i===0&&gov?gov.name:m.name)+'</b><small>'+esc(m.role)+(i===0&&gov?' · nominato dal Consiglio imperiale':'')+' · competenza '+(i===0&&gov?gov.skill:m.skill)+'</small></span></div>').join('');
   if(typeof governorPlanetMenu==='function')h+='<div class="chips">'+btn('Nomina il governatore',()=>governorPlanetMenu(key))+'</div>';
   // personale arruolabile
-  h+='<h3>🧑‍✈️ Personale della stazione</h3><p class="muted">Il personale lavora per tutta la flotta. Stipendio giornaliero automatico.</p>';
+  h+='<h3>🧑‍✈️ Personale della stazione</h3><p class="muted">Il personale lavora per tutta la flotta. Nessuno stipendio: ognuno trattiene solo una percentuale del guadagno che produce.</p>';
   for(const [role,R] of Object.entries(ROLES)){
    const cur=st.staff[role];
-   if(cur){h+='<div class="line personnel-card">'+portrait(cur)+'<span><b>'+R.icon+' '+esc(cur.name)+'</b><small>'+R.name+' · competenza '+cur.skill+' · '+R.wage+' cr/giorno<br>'+R.desc+'</small></span>'+btn('Congeda',()=>{delete st.staff[role];save(0,false);stationMenu(key)})+'</div>';continue}
+   if(cur){h+='<div class="line personnel-card">'+portrait(cur)+'<span><b>'+R.icon+' '+esc(cur.name)+'</b><small>'+R.name+' · competenza '+cur.skill+' · quota '+Math.round(R.cut*100)+'% del guadagno<br>'+R.desc+'</small></span>'+btn('Congeda',()=>{delete st.staff[role];save(0,false);stationMenu(key)})+'</div>';continue}
    h+='<p><b>'+R.icon+' '+R.name+'</b> <small class="muted">· '+R.desc+'</small></p>';
-   h+=candidates(st,role).map((m,i)=>{const fee=Math.round(R.fee*(.6+m.skill/100));return '<div class="line personnel-card">'+portrait(m)+'<span><b>'+esc(m.name)+'</b><small>Competenza '+m.skill+' · ingaggio '+cr(fee)+' · '+R.wage+' cr/giorno</small></span>'+btn('Arruola',()=>{if(state.credits<fee){toast('Servono '+cr(fee));return}state.credits-=fee;st.staff[role]={...m,role:R.name};st.cand[role].list.splice(i,1);log('🛰️ '+m.name+' arruolato come '+R.name+' su '+p.name);save(0,false);updateUI();stationMenu(key)})+'</div>'}).join('');
+   h+=candidates(st,role).map((m,i)=>{return '<div class="line personnel-card">'+portrait(m)+'<span><b>'+esc(m.name)+'</b><small>Competenza '+m.skill+' · nessuno stipendio · quota '+Math.round(R.cut*100)+'% del guadagno</small></span>'+btn('Arruola',()=>{st.staff[role]={...m,role:R.name};st.cand[role].list.splice(i,1);log('🛰️ '+m.name+' arruolato come '+R.name+' su '+p.name);save(0,false);updateUI();stationMenu(key)})+'</div>'}).join('');
   }
   // difese
   h+='<h3>🛡️ Difese</h3>';
   for(const [k,d] of Object.entries(DEF)){const lv=st.def[k]||0,cost=Math.round(d.cost*(1+lv*.5));
    h+='<div class="line"><span><b>'+d.icon+' '+d.name+' · '+lv+'/'+d.max+'</b><small>+'+d.pow+' potenza difensiva per livello'+(k==='scudo'?' · +30 integrità':'')+'</small></span>'+(lv<d.max?btn('Potenzia · '+cr(cost),()=>{if(state.credits<cost){toast('Servono '+cr(cost));return}state.credits-=cost;st.def[k]=lv+1;if(k==='scudo')st.hp+=30;save(0,false);updateUI();stationMenu(key)}):'<b>Max</b>')+'</div>'}
   // pattuglie
-  h+='<h3>🛰️ Pattuglie · '+st.patrols+'/'+PATROL_MAX+' corvette</h3><p class="muted">Le corvette girano intorno alla stazione e intercettano gli assalitori. Mantenimento '+PATROL_UPKEEP+' cr/giorno ciascuna.</p><div class="chips">'+
+  h+='<h3>🛰️ Pattuglie · '+st.patrols+'/'+PATROL_MAX+' corvette</h3><p class="muted">Le corvette girano intorno alla stazione e intercettano gli assalitori. Nessun costo di mantenimento.</p><div class="chips">'+
    (st.patrols<PATROL_MAX?btn('+ Corvetta · '+cr(PATROL_COST),()=>{if(state.credits<PATROL_COST){toast('Servono '+cr(PATROL_COST));return}state.credits-=PATROL_COST;st.patrols++;save(0,false);updateUI();stationMenu(key)}):'')+
    (st.patrols>0?btn('− Congeda una corvetta',()=>{st.patrols--;save(0,false);stationMenu(key)}):'')+
    (st.hp<maxHp(st)?btn('🔧 Ripara · '+cr((maxHp(st)-st.hp)*40),()=>{const c=(maxHp(st)-st.hp)*40;if(state.credits<c){toast('Servono '+cr(c));return}state.credits-=c;st.hp=maxHp(st);save(0,false);updateUI();stationMenu(key)}):'')+'</div>';
