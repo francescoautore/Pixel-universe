@@ -1603,9 +1603,10 @@ function listenSilence(){
  d.listenDay=state.day;
  const sys=current(),r=raceOf(sys.race),rs=d.races[r.key];
  if(rs.revealed){toast('🎧 Riconosci il respiro trattenuto dei '+r.name+'.');return}
- if(Math.random()<.45+(d.silent?.25:0)){rs.revealed=true;codexFind(darkSpeciesBase+DARK_RACES.indexOf(r),[0,1]);const home=DG.homes[r.key];if(home!=null&&!state.discovered.includes(home))state.discovered.push(home);
+ rs.tries=(rs.tries||0)+1; // v5.9.3: al terzo ascolto la razza si rivela sempre
+ if(rs.tries>=3||Math.random()<.45+(d.silent?.25:0)){rs.revealed=true;codexFind(darkSpeciesBase+DARK_RACES.indexOf(r),[0,1]);const home=DG.homes[r.key];if(home!=null&&!state.discovered.includes(home))state.discovered.push(home);
   log('🎧 Nel silenzio hai riconosciuto i '+r.name+' · sistema natale '+systems[home].name);toast('🎧 Scoperti i '+r.name+': il loro sistema natale è '+systems[home].name)}
- else toast('🎧 Solo silenzio. Ma un silenzio troppo perfetto per essere vuoto.');
+ else toast(rs.tries===1?'🎧 Solo silenzio. Ma un silenzio troppo perfetto per essere vuoto.':'🎧 Un respiro trattenuto, vicinissimo. Domani lo riconoscerai di sicuro.');
 }
 function threatenRace(key){
  const d=dgState(),r=raceOf(key),rs=d.races[key];if(!rs.revealed||rs.truce||rs.wiped)return;if(!inDark()){toast('Puoi farlo solo dalla Foresta Nera');return}
