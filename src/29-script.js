@@ -9,7 +9,7 @@
  const lost=()=>(state.yardLost??={});
  const money=n=>typeof fleetCredits==='function'?fleetCredits(n):Math.round(n)+' cr';
  const cat=id=>moduleKinds.find(k=>k[1]===id);
- const hullOk=()=>shipTypes.map((m,i)=>({m,i})).filter(({m,i})=>i!==planetWeaponType&&shipLicensed(i)&&!m.starter);
+ const hullOk=()=>shipTypes.map((m,i)=>({m,i})).filter(({m,i})=>i!==planetWeaponType&&shipLicensed(i)&&!m.starter&&!m.retired);
  // ───────── dati ─────────
  function worksOf(key){const e=expansion();e.production??={};return e.production[key]};
  function yardLevel(key){const y=yards()[key],w=worksOf(key);return Math.max(y?.level||0,w?.lines?.ships||0)}

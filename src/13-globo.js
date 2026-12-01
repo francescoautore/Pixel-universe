@@ -2733,6 +2733,8 @@ damageCombatShip=function(b,ship,shot){
 };
 window.__fameTest.plunderRaid=plunderRaid;
 window.__globeTerrain=(si,pi,v)=>{try{return terrainAt(si,planetOf(si,pi),v)}catch(e){return null}};window.__globeStyle=(si,pi)=>{try{return planetStyle(si,planetOf(si,pi))}catch(e){return null}};
+// v5.9b · colore reale della superficie in un punto (usato dal panorama della Fortezza)
+window.__globeColor=(si,pi,v)=>{try{const o=sampleSurface(planetStyle(si,planetOf(si,pi)),v[0]*1.9,-v[1]*1.9,v[2]*1.9);return [o.r,o.g,o.b,o.kind]}catch(e){return null}};
 window.__globe={get raceOf(){return raceOf},set raceOf(f){raceOf=f},get codexFind(){return codexFind},set codexFind(f){codexFind=f},get hero(){return hero},set hero(f){hero=f},get inDark(){return inDark},set inDark(f){inDark=f},get dgState(){return dgState},set dgState(f){dgState=f},get galaxyOpen(){return galaxyOpen},set galaxyOpen(f){galaxyOpen=f},get galaxyCrossed(){return galaxyCrossed},set galaxyCrossed(f){galaxyCrossed=f},get openGalaxy(){return openGalaxy},set openGalaxy(f){openGalaxy=f},get intergalacticMenu(){return intergalacticMenu},set intergalacticMenu(f){intergalacticMenu=f},get destroyDarkPlanet(){return destroyDarkPlanet},set destroyDarkPlanet(f){destroyDarkPlanet=f},get playOk(){return playOk},set playOk(f){playOk=f},get addExposure(){return addExposure},set addExposure(f){addExposure=f},get listenSilence(){return listenSilence},set listenSilence(f){listenSilence=f},get heroDeath(){return heroDeath},set heroDeath(f){heroDeath=f},get walkerSite(){return walkerSite},set walkerSite(f){walkerSite=f}};
 
 })();

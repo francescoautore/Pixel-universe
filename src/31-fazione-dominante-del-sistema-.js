@@ -27,7 +27,7 @@
   const u=state.usedMarket??={};
   if(u.sid!==sid||u.week!==week){
    const seed=sid*911+week*131+7,out=[];
-   const types=shipTypes.map((m,i)=>i).filter(i=>i!==planetWeaponType&&!shipTypes[i].starter&&shipLicensed(i));
+   const types=shipTypes.map((m,i)=>i).filter(i=>i!==planetWeaponType&&!shipTypes[i].starter&&!shipTypes[i].retired&&shipLicensed(i));
    const n=4+Math.floor(rand(seed)*3);
    for(let k=0;k<n;k++){
     const type=types[Math.floor(rand(seed+k*17+1)*types.length)],spec=shipTypes[type];

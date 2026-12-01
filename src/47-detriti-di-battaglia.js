@@ -201,8 +201,12 @@
    for(let i=0;i<9;i++)spawn(null,at,kinds[i%kinds.length],1,{tag:[...tags][0],cx:at.x,cy:at.y,speed:25,zone:200});
    have=live.filter(p=>p.sys===sys&&tags.has(p.tag));
   }
-  have.forEach((p,i)=>{p.pull=performance.now()+i*90});
-  tractor={until:performance.now()+5200,tags,sys};
+  // v5.9: il 30% di particelle in più viene aspirato (frammenti gemelli staccati dai pezzi già presenti)
+  const extra=Math.ceil(have.length*.3);
+  for(let i=0;i<extra;i++){const src=have[i%have.length];spawn(null,{x:src.x,y:src.y},src.kind,1,{tag:src.tag,cx:src.cx,cy:src.cy,speed:20,zone:src.zone,s:(src.s||1)/(src.tag?.3:1)*.8,species:src.species})}
+  have=live.filter(p=>p.sys===sys&&tags.has(p.tag)&&!p.pull);
+  have.forEach((p,i)=>{p.pull=performance.now()+i*180});
+  tractor={until:performance.now()+10400,tags,sys};
   if(typeof playSfx==='function')try{playSfx('chime')}catch(e){}
  }
  window.debrisTractor=tags=>startTractor(new Set(tags));
@@ -223,10 +227,10 @@
    const p=live[i];
    if(p.pull&&nowP>=p.pull&&p.sys===state.system){
     // come attratto da una calamita: parte piano, accelera sempre di più, una leggera spirale, entra nel portellone
-    if(!p.mg){const d0=Math.hypot(h.x-p.x,h.y-p.y);p.mg={x0:p.x,y0:p.y,t0:nowP,dur:700+Math.min(900,d0*2.2)+Math.random()*300,sp:(Math.random()<.5?-1:1)*(.5+Math.random()*.7)}}
+    if(!p.mg){const d0=Math.hypot(h.x-p.x,h.y-p.y);p.mg={x0:p.x,y0:p.y,t0:nowP,dur:(700+Math.min(900,d0*2.2)+Math.random()*300)*2,sp:(Math.random()<.5?-1:1)*(.5+Math.random()*.7)}}
     const m=p.mg,k=Math.min(1,(nowP-m.t0)/m.dur),e=k*k*k,dx=h.x-m.x0,dy=h.y-m.y0,L=Math.hypot(dx,dy)||1,off=Math.sin(k*Math.PI)*L*.16*m.sp*(1-k*.6);
     p.x=m.x0+dx*e-dy/L*off;p.y=m.y0+dy*e+dx/L*off;p.rot+=dt*(3+k*16);p.shrink=1-.65*e;
-    if(k>=1){live.splice(i,1);sparks.push({x:h.x,y:h.y,t:nowP});if(tractor)tractor.until=Math.max(tractor.until,nowP+400);continue}
+    if(k>=1){live.splice(i,1);sparks.push({x:h.x,y:h.y,t:nowP});if(tractor)tractor.until=Math.max(tractor.until,nowP+800);continue}
     continue;
    }else{
     // zona contenuta: attrito e richiamo dolce verso il centro dello scontro
@@ -271,15 +275,15 @@
   c.save();c.globalCompositeOperation='lighter';
   // cono del raggio traente che si apre dal portellone
   for(const p of pulled){
-   const g=c.createLinearGradient(h.x,h.y,p.x,p.y);g.addColorStop(0,'rgba(140,255,235,.26)');g.addColorStop(1,'rgba(140,255,235,0)');
+   const g=c.createLinearGradient(h.x,h.y,p.x,p.y);g.addColorStop(0,'rgba(140,255,235,.13)');g.addColorStop(1,'rgba(140,255,235,0)');
    const a=Math.atan2(p.y-h.y,p.x-h.x),w=Math.max(2,Math.hypot(p.x-h.x,p.y-h.y)*.05);
    c.fillStyle=g;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(p.x+Math.cos(a+1.57)*w,p.y+Math.sin(a+1.57)*w);c.lineTo(p.x+Math.cos(a-1.57)*w,p.y+Math.sin(a-1.57)*w);c.closePath();c.fill();
   }
-  for(const sp of sparks){const k2=(nowP-sp.t)/350;c.fillStyle='rgba(190,255,240,'+(.8*(1-k2)).toFixed(2)+')';c.beginPath();c.arc(sp.x,sp.y,(2+k2*7)/Math.max(.5,z),0,TAU);c.fill()}
+  for(const sp of sparks){const k2=(nowP-sp.t)/350;c.fillStyle='rgba(190,255,240,'+(.4*(1-k2)).toFixed(2)+')';c.beginPath();c.arc(sp.x,sp.y,(2+k2*7)/Math.max(.5,z),0,TAU);c.fill()}
   // portellone aperto e anelli di risucchio
-  const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.7*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
+  const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.35*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
   c.restore();
-  c.save();c.translate(h.x,h.y);c.rotate(h.a);c.fillStyle='#0d1a20';c.fillRect(-4,-2,8,4);c.fillStyle='rgba(160,255,240,.9)';c.fillRect(-3.4,-1.2,6.8,2.4);c.restore();
+  c.save();c.translate(h.x,h.y);c.rotate(h.a);c.fillStyle='#0d1a20';c.fillRect(-4,-2,8,4);c.fillStyle='rgba(160,255,240,.45)';c.fillRect(-3.4,-1.2,6.8,2.4);c.restore();
  }
  function drawLayer(){
   if(state.mode!=='system')return;
