@@ -2520,9 +2520,9 @@
  /* v5.9.9 · il gigante: ogni tanto, se intorno c'è terra, un gigante alto 130 m attraversa il paesaggio,
     si china fino alle vetrate, ti guarda con i suoi occhi enormi, sbatte le palpebre e se ne va */
  const GI={walk:26,bend:10,look:14,rise:6,away:24};
- window.__fzGiant=()=>{if(S){S.giant=null;S.giantNext=S.time}};
+ window.__fzGiant=dir=>{if(S){S.giant=null;S.giantNext=S.time;S.giantDir=dir}};
  function giantStart(sc){
-  const north=Math.random()<.6,out=north?[0,1]:[1,0],side=[out[1],-out[0]];
+  const north=sc.giantDir?sc.giantDir==='n':Math.random()<.6;sc.giantDir=null;const out=north?[0,1]:[1,0],side=[out[1],-out[0]];
   const head=north?[.3,1.5,ROOM.z1+11.2]:[ROOM.x1+11.2,1.5,.1];
   const P1=[head[0]+out[0]*47.3,head[2]+out[1]*47.3],sgn=Math.random()<.5?-1:1;
   const far=(k)=>{const a=sgn*(.55+k*.2),c=Math.cos(a),s2=Math.sin(a);const v=[out[0]*c-out[1]*s2,out[0]*s2+out[1]*c];return [P1[0]+v[0]*650,P1[1]+v[1]*650]};
@@ -2570,20 +2570,26 @@
   c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';c.lineCap='round';c.lineJoin='round';
   for(const it of items){c.strokeStyle=rgb(dk(base,.92+.08*Math.sin(it.w)));c.lineWidth=Math.max(1,it.w*F/it.z);c.beginPath();c.moveTo(it.q0.x,it.q0.y);c.lineTo(it.q1.x,it.q1.y);c.stroke()}
   const qh=project(cam,head);
-  if(qh){const R=9*F/qh.z;c.fillStyle=rgb(base);c.beginPath();c.ellipse(qh.x,qh.y,R,R*1.12,0,0,TAU);c.fill();
+  if(qh){const R=9*F/qh.z;c.fillStyle=rgb(base);c.beginPath();c.ellipse(qh.x,qh.y,R*1.5,R*1.05,0,0,TAU);c.fill(); /* v5.9.10: faccia larga, da rettile */
+   if(cr>.55){c.fillStyle=rgb(dk(base,.86));for(let k2=0;k2<26;k2++){const a2=k2*2.39,rr=R*(.25+((k2*37)%60)/80);c.beginPath();c.ellipse(qh.x+Math.cos(a2)*rr*1.4,qh.y+Math.sin(a2)*rr*.95,R*.07,R*.05,a2,0,TAU);c.fill()}}
    // il volto, quando ti guarda da vicino
-   if(cr>.55){const k=clamp((cr-.55)/.45,0,1),eyes=[-1,1].map(sg=>project(cam,[head[0]+face[0]*8.3+side[0]*sg*3.4,head[1]+1.2,head[2]+face[1]*8.3+side[1]*sg*3.4]));
+   if(cr>.55){const k=clamp((cr-.55)/.45,0,1),eyes=[-1,1].map(sg=>project(cam,[head[0]+face[0]*7.6+side[0]*sg*5.2,head[1]+.25,head[2]+face[1]*7.6+side[1]*sg*5.2]));
     let lid=0;for(const b of G.blink){const d=look-b;if(d>-.14&&d<.14)lid=1-Math.abs(d)/.14}
     if(look<=0||look>GI.look-.4)lid=Math.max(lid,1-k);
-    c.fillStyle=rgb(dk(base,.75));const qb=project(cam,[head[0]+face[0]*8.6,head[1]+3.6,head[2]+face[1]*8.6]);if(qb){c.fillRect(qb.x-R*.62,qb.y-R*.06,R*1.24,R*.1)}
+    c.fillStyle=rgb(dk(base,.72));const qb=project(cam,[head[0]+face[0]*8.6,head[1]+2.1,head[2]+face[1]*8.6]);if(qb){for(const sg of [-1,1]){c.beginPath();c.moveTo(qb.x+sg*R*.08,qb.y+R*.04);c.quadraticCurveTo(qb.x+sg*R*.5,qb.y-R*.14,qb.x+sg*R*1.02,qb.y+R*.02);c.lineTo(qb.x+sg*R*1.0,qb.y+R*.1);c.quadraticCurveTo(qb.x+sg*R*.5,qb.y-R*.04,qb.x+sg*R*.08,qb.y+R*.12);c.fill()}} // arcate sopracciliari squamose
     for(const q of eyes){if(!q)continue;const er=1.75*F/q.z;
-     c.fillStyle='rgba(235,228,205,'+k.toFixed(2)+')';c.beginPath();c.ellipse(q.x,q.y,er*1.25,er,0,0,TAU);c.fill();
-     const ix=clamp((RW/2-q.x)/RW,-.25,.25)*er,iy=clamp((RH/2-q.y)/RH,-.2,.2)*er;
-     c.fillStyle='rgba(150,96,30,'+k.toFixed(2)+')';c.beginPath();c.arc(q.x+ix,q.y+iy,er*.62,0,TAU);c.fill();
-     c.fillStyle='rgba(10,6,4,'+k.toFixed(2)+')';c.beginPath();c.arc(q.x+ix,q.y+iy,er*.3,0,TAU);c.fill();
-     c.fillStyle='rgba(255,255,255,'+(.8*k).toFixed(2)+')';c.fillRect(q.x+ix-er*.25,q.y+iy-er*.3,er*.16,er*.16);
-     if(lid>0){c.fillStyle=rgb(dk(base,.9));c.beginPath();c.ellipse(q.x,q.y-er*(1-lid),er*1.32,er*lid*1.02+.5,0,0,TAU);c.fill()}}
-    const qn=project(cam,[head[0]+face[0]*9,head[1]-1.8,head[2]+face[1]*9]);if(qn){const nr=.5*F/qn.z;c.fillStyle=rgb(dk(base,.6));c.fillRect(qn.x-nr*1.6,qn.y,nr,nr);c.fillRect(qn.x+nr*.6,qn.y,nr,nr)}
+     const ew=er*1.55,eh=er*.95,ix=clamp((RW/2-q.x)/RW,-.25,.25)*er,iy=clamp((RH/2-q.y)/RH,-.2,.2)*er;
+     c.save();c.beginPath();c.moveTo(q.x-ew,q.y+eh*.15);c.quadraticCurveTo(q.x-ew*.2,q.y-eh*1.25,q.x+ew,q.y-eh*.1);c.quadraticCurveTo(q.x+ew*.1,q.y+eh*1.2,q.x-ew,q.y+eh*.15);c.closePath();c.clip(); // occhio a mandorla
+     const ig=c.createRadialGradient(q.x+ix,q.y+iy,er*.1,q.x+ix,q.y+iy,ew);ig.addColorStop(0,'rgba(236,214,70,'+k.toFixed(2)+')');ig.addColorStop(.45,'rgba(178,168,40,'+k.toFixed(2)+')');ig.addColorStop(1,'rgba(70,82,22,'+k.toFixed(2)+')');c.fillStyle=ig;c.fillRect(q.x-ew,q.y-eh*1.3,ew*2,eh*2.6);
+     c.strokeStyle='rgba(90,60,10,'+(.55*k).toFixed(2)+')';c.lineWidth=Math.max(1,er*.04);for(let v=0;v<14;v++){const a2=v/14*TAU;c.beginPath();c.moveTo(q.x+ix+Math.cos(a2)*er*.25,q.y+iy+Math.sin(a2)*er*.25);c.lineTo(q.x+ix+Math.cos(a2)*ew*.95,q.y+iy+Math.sin(a2)*ew*.95);c.stroke()}
+     const pw=er*(.12+.06*Math.sin(look*.7));c.fillStyle='rgba(6,4,2,'+k.toFixed(2)+')';c.beginPath();c.ellipse(q.x+ix,q.y+iy,pw,eh*1.05,0,0,TAU);c.fill(); // pupilla a fessura
+     c.fillStyle='rgba(255,255,240,'+(.75*k).toFixed(2)+')';c.beginPath();c.ellipse(q.x+ix-er*.42,q.y+iy-eh*.42,er*.12,er*.07,-.5,0,TAU);c.fill();
+     // membrana nittitante: un velo traslucido che scorre di lato prima della palpebra
+     const nm=Math.max(0,Math.min(1,lid*1.6));if(nm>0){c.fillStyle='rgba(190,200,170,'+(.55*nm).toFixed(2)+')';c.fillRect(q.x-ew,q.y-eh*1.3,ew*2*nm,eh*2.6)}
+     if(lid>.35){const l2=(lid-.35)/.65;c.fillStyle=rgb(dk(base,.82));c.fillRect(q.x-ew,q.y-eh*1.3,ew*2,eh*1.3*l2+eh*.02);c.fillRect(q.x-ew,q.y+eh*1.3*(1-l2),ew*2,eh*1.3)}
+     c.restore();
+     c.strokeStyle=rgb(dk(base,.55));c.lineWidth=Math.max(1,er*.12);c.beginPath();c.moveTo(q.x-ew,q.y+eh*.15);c.quadraticCurveTo(q.x-ew*.2,q.y-eh*1.25,q.x+ew,q.y-eh*.1);c.quadraticCurveTo(q.x+ew*.1,q.y+eh*1.2,q.x-ew,q.y+eh*.15);c.stroke()}
+    const qn=project(cam,[head[0]+face[0]*9,head[1]-2.4,head[2]+face[1]*9]);if(qn){const nr=.5*F/qn.z;c.fillStyle=rgb(dk(base,.5));for(const sg of [-1,1]){c.beginPath();c.ellipse(qn.x+sg*nr*2.4,qn.y,nr*.9,nr*.3,sg*.5,0,TAU);c.fill()}}
     // il respiro appanna il vetro
     if(look>0){const br=.5+.5*Math.sin(look*1.6);c.fillStyle='rgba(220,230,240,'+(.06*br).toFixed(3)+')';c.fillRect(0,0,RW,RH)}
    }}
