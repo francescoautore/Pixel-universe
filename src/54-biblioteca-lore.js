@@ -99,7 +99,7 @@
  function rules(r,D,i){
   const [title,p]=RULES[i%RULES.length];let pages=p;
   if(!pages){const L=D.lic.length?D.lic:['Pilota civile','Licenza A','Licenza B','Licenza C','Licenza D','Licenza E'];
-   pages=['Le licenze dicono quali scafi puoi comandare. Si sale di grado con la carriera: contratti, missioni, battaglie vinte.',L.map((l,k)=>(k+1)+'. '+l).join('\n'),'Senza la licenza giusta un cantiere non ti consegnerà la nave, anche se puoi pagarla.','Ogni grado di licenza dà anche due token moduli in più a ogni nave.']}
+   pages=['Le licenze dicono quali scafi puoi comandare. Si sale di grado con la carriera, oppure quando potere e prestigio bastano: l’Ufficio Licenze le rilascia da solo.',L.map((l,k)=>(k+1)+'. '+l).join('\n'),'Senza la licenza giusta un cantiere non ti consegnerà la nave, anche se puoi pagarla.','Ogni grado di licenza dà anche due token moduli in più a ogni nave.']}
   return {g:'regole',m:pick(r,['ship','joy','coin','stars']),title:(i>=RULES.length?'Appunti di volo: ':'')+title,pages};
  }
  /* ── LEGGI ── */
