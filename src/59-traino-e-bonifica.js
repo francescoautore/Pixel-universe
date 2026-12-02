@@ -11,7 +11,7 @@
  const bio=()=>window.__bio||null;
  function ropeLen(){let k=1;try{k=shipClassScale(state.ships[0].type)}catch(e){}return 2*56*systemShipScale*k}
  function npcOf(T){try{syncTraffic()}catch(e){}return traffic[T.id]}
- function towName(T){if(T.kind==='derelict'){const d=window.__derById&&window.__derById(T.id);return d?d.name:'relitto'}const n=npcOf(T);return n?(contactCaptain?.(n)||'nave')+'':'nave'}
+ function towName(T){if(T.kind==='derelict'){const d=window.__derById&&window.__derById(T.id);return d?d.name:'relitto'}const n=npcOf(T);if(!n)return 'nave';let c=null;try{c=contactCaptain?.(n)}catch(e){}const nm=c&&typeof c==='object'?(c.name||c.ship||''):c;return (nm?nm+' · ':'')+(n.role||'nave')}
  // resistenza dei motori della nave trainata (0 = inerte, 1 = spinge con tutta la sua forza contro di te)
  function resistOf(T){
   if(T.kind==='derelict')return 0;
@@ -20,6 +20,28 @@
   if(n.role==='Pirata'||n.faction<0)return .65;
   return (state.rep?.[n.faction]||0)>30?.15:.4;
  }
+ // v5.9.15 · forza dei motori: la nave agganciata contro la tua ammiraglia
+ function npcEngine(n){const base={Militare:330,Pattuglia:350,Pirata:345,Mercantile:262,'Mercante errante':285}[n.role]||300;let tech=3;try{tech=civs[n.faction]?.techLevel??3}catch(e){}
+  return Math.round(base*(n.carrier?.82:1)*(1+.06*(tech-3))*(.9+.2*((n.id*9301+49297)%233280)/233280))}
+ function myEngine(){try{return shipSpeed(state.ships[0])}catch(e){return 300}}
+ window.__towEngines=()=>{const T=state.tow;if(!T||T.kind!=='npc')return null;const n=npcOf(T);return n?{their:npcEngine(n),mine:myEngine()}:null};
+ // prima di un salto (curvatura o iperspazio): se i motori della nave agganciata sono più forti si oppone
+ window.__towBlocks=(what)=>{
+  const T=state.tow;if(!T||T.kind!=='npc'||T.distress)return false;
+  const n=npcOf(T);if(!n)return false;const their=npcEngine(n),mine=myEngine();if(their<=mine)return false;
+  window.__towRelease(true);
+  const armed=n.role==='Pirata'||n.role==='Militare'||n.role==='Pattuglia';
+  if(!armed){toast('🪝 '+towName(T)+' spinge i motori al massimo ('+their+' contro '+mine+'): il cavo si spezza e fugge');return true}
+  toast('⚠️ '+towName(T)+' oppone i motori ('+their+' contro '+mine+'): il cavo si spezza e ti attacca!');
+  try{log('🪝 La nave agganciata ha spezzato il cavo e ha attaccato')}catch(e){}
+  setTimeout(()=>{try{if(typeof battle!=='undefined'&&battle&&!battle.result)return;const pirate=n.role==='Pirata';
+   deployBattle({kind:pirate?'pirate':'contact',id:n.id,enemy:n.faction,shipRole:n.role,npcSeed:n.id,
+    name:n.role+' #'+(n.id+1)+' · '+(pirate?'Fuorilegge':civs[n.faction].name),color:pirate?'#f4927b':civs[n.faction].color,
+    count:n.carrier?3:1,hull:Math.max(15,n.carrier?Math.round(n.hp*.55):n.hp),carrier:!!n.carrier,carrierLevel:n.carrier?Math.min(4,civs[n.faction]?.techLevel>>1||1):0,
+    shield:21,power:16,reward:n.loot})}catch(e){}},400);
+  return true;
+ };
+ if(typeof jump==='function'){const _jump=jump;jump=function(id){if(id!==state.system&&state.tow&&window.__towBlocks('jump'))return;return _jump.apply(this,arguments)}}
  window.__towFactor=()=>{const T=state.tow;if(!T||T.sys!==state.system)return 1;const mass=T.kind==='derelict'?.62:.72;return clamp((1-resistOf(T))*mass,.18,1)};
  /* ── aggancio ── */
  window.__towHook=(kind,id)=>{
@@ -44,8 +66,9 @@
  let lastT=0;
  function stepTow(){
   const T=state.tow;if(!T)return;
-  if(T.sys!==state.system){ // salto in un altro sistema: il cavo si spezza
-   window.__towRelease(true);toast('🪝 Il cavo si è spezzato nel salto');return}
+  if(T.sys!==state.system){ // v5.9.15: salto in un altro sistema: la nave agganciata viene con te
+   T.sys=state.system;const L0=ropeLen()*.9,h=(state.heading||0)+Math.PI/2;T.pos={x:state.x+Math.cos(h)*L0,y:state.y+Math.sin(h)*L0};
+   toast('🪝 '+towName(T)+' ti ha seguito nel salto');try{save(0,false)}catch(e){}}
   const L=ropeLen(),dx=T.pos.x-state.x,dy=T.pos.y-state.y,d=Math.hypot(dx,dy)||1;
   if(d>L){T.pos.x=state.x+dx/d*L;T.pos.y=state.y+dy/d*L}
   T.ang=Math.atan2(state.y-T.pos.y,state.x-T.pos.x);
@@ -131,7 +154,7 @@
   const T=state.tow;if(!T||T.sys!==state.system||state.mode!=='system'){bar.style.display='none';return}
   const P=nearPlanet(),f=Math.round(window.__towFactor()*100);
   const key='h'+(T.kind)+T.id+':'+f+':'+(P?P.pi:'')+':'+(T.kind==='npc'&&T.distress);if(bar.dataset.k===key&&bar.style.display==='flex')return;bar.dataset.k=key;
-  bar.innerHTML='<span>🪝 '+towName(T)+' · velocità '+f+'%'+(T.kind==='npc'?(T.distress?' · portala alla stazione orbitale':' · i suoi motori ti contrastano'):'')+'</span>'+
+  bar.innerHTML='<span>🪝 '+towName(T)+' · velocità '+f+'%'+(T.kind==='npc'?(T.distress?' · portala alla stazione orbitale':(()=>{const e=window.__towEngines();return e?' · motori '+e.mine+' contro '+e.their+(e.their>e.mine?' ⚠️ nei salti si libera':' · viene con te nei salti'):''})()):' · viene con te nei salti')+'</span>'+
    (P?'<button type="button" onclick="__towHurl()" style="all:unset;cursor:pointer;background:#5a1e2a;border:1px solid #ff8a70;border-radius:8px;padding:4px 8px">☄️ Scaglia su '+P.p.name+'</button>':'')+
    '<button type="button" onclick="__towRelease()" style="all:unset;cursor:pointer;background:#1e2c44;border:1px solid #7fa8d0;border-radius:8px;padding:4px 8px">Sgancia</button>';
   bar.style.display='flex';

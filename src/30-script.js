@@ -26,6 +26,7 @@
  function startWarp(pos){
   const L=flagLevel();if(!L||W0||state.mode!=='system'||state.docked)return;
   if(typeof battle!=='undefined'&&battle&&!battle.result){toast('🌀 Curvatura bloccata durante la battaglia');return}
+  if(window.__towBlocks&&window.__towBlocks('warp'))return; // v5.9.15: la nave agganciata può opporsi
   const now=performance.now(),dx=pos.x-state.x,dy=pos.y-state.y,d=Math.hypot(dx,dy);if(d<450)return; // troppo vicino: si vola normalmente
   if(now<readyAt){toast('🌀 Curvatura in ricarica · ancora '+Math.ceil((readyAt-now)/1000)+' s: volo normale');return}
   const ux=dx/d,uy=dy/d,stop=Math.min(150,d*.25);
