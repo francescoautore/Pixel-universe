@@ -47,7 +47,7 @@
  function download(name,data){const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
  // ── Cartella unica «Pixel Universe Salvataggi»: ogni esportazione finisce qui e l’importazione cerca qui ──
  const FOLDER='Pixel Universe Salvataggi';
- const inApp=!!window.AndroidGame; // v5.9.11: nell'app Android il selettore di cartelle non funziona: si usano Download e il selettore di file
+ const inApp=!!window.AndroidGame||!!window.__pixelApk||/PixelUniverseApp/.test(navigator.userAgent); // v5.9.11: nell'app Android il selettore di cartelle non funziona: si usano Download e il selettore di file
  const canFolder=typeof window.showDirectoryPicker==='function'&&!inApp;
  let dir=null;
  async function hasPermission(h,interactive){

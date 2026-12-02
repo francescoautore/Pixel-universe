@@ -31,6 +31,9 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.Collections;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -68,6 +71,12 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setTextZoom(100);
+        // il gioco riconosce l'app dall'user agent, già prima che parta qualunque script
+        s.setUserAgentString(s.getUserAgentString() + " PixelUniverseApp");
+        // e il selettore di cartelle del browser (che nella WebView non apre nulla) viene tolto all'avvio di ogni pagina
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            try { WebViewCompat.addDocumentStartJavaScript(web, "window.__pixelApk=1;try{window.showDirectoryPicker=undefined;window.showOpenFilePicker=undefined;window.showSaveFilePicker=undefined}catch(e){}", Collections.singleton("https://appassets.androidplatform.net")); } catch (Exception ignored) { }
+        }
         web.setBackgroundColor(0xFF000000);
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
