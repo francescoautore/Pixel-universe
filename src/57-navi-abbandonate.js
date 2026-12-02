@@ -119,7 +119,7 @@
 #dxMsg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);color:#ffd8cc;font:15px monospace;text-align:center;text-shadow:0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .4s;width:86%}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='dx';
- root.innerHTML='<canvas id="dxcv"></canvas><div id="dxtop"><b id="dxhp"></b><b id="dxleft"></b><button id="dxX">🚪 Fuggi</button></div><div id="dxMsg"></div><button id="dxAct"></button><div class="dxstick" id="dxL"><i></i></div><div id="dxF" role="button" title="Spara">🔫</div><div class="dxstick" id="dxR"><i></i></div>';
+ root.innerHTML='<canvas id="dxcv"></canvas><div id="dxtop"><span></span><span style="display:flex;gap:6px;align-items:center"><b id="dxhp"></b><b id="dxleft"></b><button id="dxX">🚪 Fuggi</button></span></div><div id="dxMsg"></div><button id="dxAct"></button><div class="dxstick" id="dxL"><i></i></div><div id="dxF" role="button" title="Spara">🔫</div><div class="dxstick" id="dxR"><i></i></div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#dxcv'),dc=cv.getContext('2d'),msgEl=root.querySelector('#dxMsg'),actBtn=root.querySelector('#dxAct');
  // levette: sinistra = movimento, destra = mira; il grilletto spara (tienilo premuto per raffiche)
@@ -351,10 +351,42 @@
   // ferite
   if(G.red>0){dc.fillStyle='rgba(150,0,0,'+(G.red*.45).toFixed(2)+')';dc.fillRect(0,0,W2,H2)}
   if(G.hp<35){const p=.18+.12*Math.sin(G.t*6);const vg=dc.createRadialGradient(W2/2,H2/2,W2*.2,W2/2,H2/2,W2*.8);vg.addColorStop(0,'rgba(120,0,0,0)');vg.addColorStop(1,'rgba(120,0,0,'+p.toFixed(2)+')');dc.fillStyle=vg;dc.fillRect(0,0,W2,H2)}
+  tracker(W2,H2,k);
   // grana
   dc.fillStyle='rgba(255,255,255,.025)';for(let i=0;i<120;i++)dc.fillRect(Math.random()*W2,Math.random()*H2,2,2);
   root.querySelector('#dxhp').textContent='❤ '+Math.max(0,Math.round(G.hp));
   const left=G.monsters.filter(o=>!o.dead).length;root.querySelector('#dxleft').textContent=left?'👁 '+left+' creature':'🗝️ via libera';
+ }
+ /* ── localizzatore di movimento in stile «Aliens»: ventaglio piccolo e trasparente nell'angolo in alto ──
+    un'onda parte ogni 1,4 s; i bersagli in movimento compaiono quando l'onda li raggiunge, il bip sale di tono se sono vicini */
+ const TR_RANGE=12,TR_SPAN=Math.PI*.8;
+ function tracker(W2,H2,k){
+  const T=G.tr??={next:.8,pulse:-1,blips:[]};
+  T.next-=1/60;
+  if(T.next<=0){T.next=1.4;T.pulse=0;tone(1180,1150,.07,'sine',.05);T.hit=false}
+  const prevR=T.pulse>=0?T.pulse*TR_RANGE:-1;
+  if(T.pulse>=0){T.pulse+=1/60/.9;if(T.pulse>1)T.pulse=-1}
+  const curR=T.pulse>=0?T.pulse*TR_RANGE:-1;
+  if(curR>=0)for(const o of G.monsters){if(o.dead)continue;const dx=o.x-G.px,dy=o.y-G.py,d=Math.hypot(dx,dy);if(d>TR_RANGE||d<prevR||d>=curR)continue;
+   let da=Math.atan2(dy,dx)-G.pa;da=((da+Math.PI*3)%TAU)-Math.PI;
+   const moving=o.alert||Math.sin(G.t*1.3+o.ph)>-.2;if(!moving)continue;
+   T.blips.push({a:da,d,t:G.t});if(!T.hit){T.hit=true;const f=900+(1-d/TR_RANGE)*1300;setTimeout(()=>tone(f,f*.98,.09,'sine',.06),60)}}
+  T.blips=T.blips.filter(b=>G.t-b.t<1.3);
+  // disegno
+  const R=56*k,cx=16*k+R,cy=46*k+R*.98,c=dc;c.save();
+  c.globalAlpha=.62;
+  c.fillStyle='rgba(6,18,14,.42)';c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,R,-Math.PI/2-TR_SPAN/2,-Math.PI/2+TR_SPAN/2);c.closePath();c.fill();
+  c.strokeStyle='rgba(150,240,200,.55)';c.lineWidth=1*k;c.stroke();
+  for(const f of [.33,.66])c.beginPath(),c.arc(cx,cy,R*f,-Math.PI/2-TR_SPAN/2,-Math.PI/2+TR_SPAN/2),c.stroke();
+  c.setLineDash([2*k,3*k]);c.beginPath();c.moveTo(cx,cy);c.lineTo(cx,cy-R);c.stroke();c.setLineDash([]);
+  if(T.pulse>=0){c.strokeStyle='rgba(190,255,225,'+(.75*(1-T.pulse)).toFixed(2)+')';c.lineWidth=1.6*k;c.beginPath();c.arc(cx,cy,R*T.pulse,-Math.PI/2-TR_SPAN/2,-Math.PI/2+TR_SPAN/2);c.stroke()}
+  let nearest=null;
+  for(const b of T.blips){const age=(G.t-b.t)/1.3,inside=Math.abs(b.a)<=TR_SPAN/2,aa=inside?b.a:Math.sign(b.a)*TR_SPAN/2,r=Math.min(1,b.d/TR_RANGE)*R,x=cx+Math.sin(aa)*r,y=cy-Math.cos(aa)*r;
+   c.fillStyle='rgba(220,255,235,'+((1-age)*(inside?.95:.45)).toFixed(2)+')';c.beginPath();c.arc(x,y,(inside?3.2:2)*k*(1.2-age*.4),0,TAU);c.fill();
+   if(inside&&(!nearest||b.d<nearest))nearest=b.d}
+  c.fillStyle='rgba(160,245,205,.8)';c.font=(9*k)+'px monospace';c.textAlign='center';
+  c.fillText(nearest!=null?(nearest*2.2).toFixed(1)+' m':'· · ·',cx,cy+11*k);
+  c.restore();
  }
  function frame(now){
   if(!G)return;raf=requestAnimationFrame(frame);
