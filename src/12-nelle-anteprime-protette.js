@@ -13271,7 +13271,7 @@ if(typeof scheduleGameTracks==='function'){const _sgt=scheduleGameTracks;
    pixel in più da disegnare a ogni fotogramma). Se il dispositivo fatica scende ancora, fino a 1. */
 (function(){
  const touch=matchMedia('(pointer:coarse)').matches;
- window.__mapDprCap=touch?2:2.5; // v5.9: un po' più di definizione (prima 1.5 / 2); se il dispositivo fatica scende da solo
+ window.__mapDprCap=touch?1.5:2; // v5.9.4: definizione della mappa riportata a prima della v5.9; se il dispositivo fatica scende da solo
  try{resize()}catch(e){}
  let acc=0,n=0,last=performance.now(),slow=0;
  let gm=false;

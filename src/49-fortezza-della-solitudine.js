@@ -114,7 +114,7 @@
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
  let RW=320,RH=640,F=300,SC=1;
  // Alta risoluzione: la scena resta disegnata in coordinate RW×RH, ma la tela ha SC volte i pixel (fino ai pixel reali dello schermo, max 3×, max ~3 Mpx)
- function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));const dev=innerWidth*(window.devicePixelRatio||1)/RW;SC=Math.max(1,Math.min(3,dev,Math.sqrt(3e6/(RW*RH))));cv.width=Math.round(RW*SC);cv.height=Math.round(RH*SC);F=(RW/2)/Math.tan(.66)}
+ function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));const dev=innerWidth*(window.devicePixelRatio||1)/RW;SC=Math.max(1,Math.min(2,dev,Math.sqrt(1.5e6/(RW*RH)))); // v5.9.4: un po' meno definizione (prima max 3×, ~3 Mpx)cv.width=Math.round(RW*SC);cv.height=Math.round(RH*SC);F=(RW/2)/Math.tan(.66)}
  addEventListener('resize',()=>{if(S)resize()});
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
