@@ -25,8 +25,10 @@
   cache={n:systems.length,list};return list;
  }
  const doneMap=()=>(state.derelictsDone??={});
- function here(){if(state.mode!=='system')return [];return allDerelicts().filter(d=>d.si===state.system)}
+ function here(){if(state.mode!=='system')return [];const gone=state.derelictGone||{},moved=state.derelictPos||{};return allDerelicts().filter(d=>!gone[d.id]&&(moved[d.id]?moved[d.id].si:d.si)===state.system)}
  function posOf(d){
+  const T=state.tow;if(T&&T.kind==='derelict'&&T.id===d.id&&T.pos)return T.pos;
+  const mv=state.derelictPos&&state.derelictPos[d.id];if(mv&&mv.si===state.system)return {x:mv.x,y:mv.y};
   if(d._pos&&d._sys===state.system&&d._day===state.day)return d._pos;
   let R=420;try{for(const p of activePlanets(current())){const q=planetPos(p);R=Math.max(R,Math.hypot(q.x,q.y)+p.size*systemPlanetScale)}}catch(e){}
   R+=260+rnd(d.seed+9)*160;d._pos={x:Math.cos(d.ang)*R,y:Math.sin(d.ang)*R};d._sys=state.system;d._day=state.day;return d._pos;
@@ -93,11 +95,12 @@
   const p=posOf(d),dist=Math.hypot(state.x-p.x,state.y-p.y),done=doneMap()[d.id];
   const html='<h2>☠ '+d.name+'</h2><p>Una nave abbandonata alla deriva ai margini del sistema. Lo scafo è squarciato, le luci d’emergenza lampeggiano ancora. Dai sensori arrivano rumori che non sono del metallo.</p>'+
    (done?'<p class="muted">L’hai già ripulita: nella stiva non resta niente.</p>':'<p class="muted">Dentro: corridoi bui e creature ostili. Se le elimini tutte, il baule nella stiva è tuo.</p>')+
-   '<div class="actions">'+(dist<300?'<button onclick="__derBoard(\''+d.id+'\')">🔦 Abborda con torcia e pistola laser</button>':'<button onclick="__derGo(\''+d.id+'\')">🚀 Avvicinati per abbordare</button>')+'</div>';
+   '<div class="actions">'+(dist<320&&!(state.tow&&state.tow.id===d.id)?'<button onclick="__towHook(\'derelict\',\''+d.id+'\')">🪝 Aggancia col cavo e traina</button>':'')+(dist<300?'<button onclick="__derBoard(\''+d.id+'\')">🔦 Abborda con torcia e pistola laser</button>':'<button onclick="__derGo(\''+d.id+'\')">🚀 Avvicinati per abbordare</button>')+'</div>';
   openMenu('derelict:'+d.id,()=>menu(d),html);
  }
  const byId=id=>allDerelicts().find(d=>d.id===id);
  window.__derGo=id=>{const d=byId(id);if(!d)return;const p=posOf(d);setTarget({x:p.x+Math.cos(d.ang+.6)*120,y:p.y+Math.sin(d.ang+.6)*120},'derelict',id)};
+ window.__derPos=id=>{const d=byId(id);return d?posOf(d):null};window.__derById=byId;window.__derSprite=d=>hullSprite(d);
  window.__derArrive=id=>{const d=byId(id);if(d)menu(d)};
  /* v5.9.8 · squadra d'abbordaggio: fino a 3 tra equipaggio armato, guardie dell'hangar e creature di bordo */
  function squadCandidates(){
@@ -176,8 +179,22 @@
  // un compagno avanza di qualche metro nella direzione in cui guardi e tiene la posizione per proteggerti; se è già avanti, torna
  function sendAhead(c){if(!c||c.down)return;
   if(c.sent){c.sent=null;msg('↩️ '+c.name.split(' ')[0]+' torna con te',1400);return}
-  const ca=Math.cos(G.pa),sa=Math.sin(G.pa);let dd=.4;while(dd<3.6&&!solid(G.px+ca*(dd+.35),G.py+sa*(dd+.35)))dd+=.1;
-  c.sent={x:G.px+ca*dd,y:G.py+sa*dd};msg((c.kind==='creature'?'🧬 ':'➡️ ')+c.name.split(' ')[0]+' avanza di '+(dd*2.2).toFixed(0)+' m e ti copre',1600)}
+  const ca=Math.cos(G.pa),sa=Math.sin(G.pa),dir=Math.abs(ca)>Math.abs(sa)?[Math.sign(ca),0]:[0,Math.sign(sa)];
+  c.sent={x:Math.floor(c.x)+.5,y:Math.floor(c.y)+.5,dir,cells:0,engaged:false};c.cx=Math.floor(c.x);c.cy=Math.floor(c.y);
+  msg((c.kind==='creature'?'🧬 ':'➡️ ')+c.name.split(' ')[0]+' avanza in esplorazione davanti a te',1600)}
+ // v5.9.9: l'esploratore segue il corridoio cella per cella; quando vede un alieno si ferma, urla per attirarlo e si difende
+ function scoutStep(c){
+  const S=c.sent;if(S.engaged||S.hold)return;
+  if(Math.hypot(c.x-S.x,c.y-S.y)>.15)return;
+  for(const o of G.monsters){if(o.dead)continue;const d=Math.hypot(o.x-c.x,o.y-c.y);if(d<6.5&&los(c.x,c.y,o.x,o.y)){S.engaged=true;
+   const n=c.name.split(' ')[0],cry=c.kind==='creature'?'🧬 '+n+' ruggisce e attira le creature!':'📣 '+n+': «Contatto! Qui, venite qui!»';msg(cry,2200);sfx.screech();
+   for(const m of G.monsters){if(m.dead)continue;if(Math.hypot(m.x-c.x,m.y-c.y)<9){m.alert=true;m.lure=c}}return}}
+  if(S.cells>=14){S.hold=true;msg('📻 '+c.name.split(' ')[0]+': «Qui sembra libero. Tengo la posizione.»',1800);return}
+  const ix=Math.floor(S.x),iy=Math.floor(S.y),open=(dx,dy)=>!G.M.g[(iy+dy)*G.M.N+ix+dx];
+  let [dx,dy]=S.dir;
+  if(!open(dx,dy)){const L=[-dy,dx],Rr=[dy,-dx];const opts=[L,Rr].filter(v=>open(v[0],v[1]));if(opts.length){[dx,dy]=opts[(S.cells+ix)%opts.length]}else{S.hold=true;return}}
+  S.dir=[dx,dy];S.x=ix+dx+.5;S.y=iy+dy+.5;S.cells++;
+ }
 
  /* ── audio sintetizzato ── */
  let AC=null;
@@ -327,7 +344,8 @@
    if(!o.alert){o.ph+=dt;const w=.35*dt;const tx=o.x+Math.cos(o.ph*.7)*w,ty=o.y+Math.sin(o.ph*.9)*w;moveBody(o,tx-o.x,ty-o.y,.3);continue}
    o.cd-=dt;
    // il bersaglio è il più vicino tra te e i compagni in piedi (chi va avanti ti protegge)
-   let tgt=null,td=d;for(const c of G.squad){if(c.down)continue;const cd2=Math.hypot(c.x-o.x,c.y-o.y);if(cd2<td-.3&&(cd2<1.2||los(o.x,o.y,c.x,c.y))){td=cd2;tgt=c}}
+   let tgt=null,td=d;if(o.lure&&!o.lure.down&&G.squad.includes(o.lure)){tgt=o.lure;td=Math.hypot(tgt.x-o.x,tgt.y-o.y)}else o.lure=null;
+   if(!tgt)for(const c of G.squad){if(c.down)continue;const cd2=Math.hypot(c.x-o.x,c.y-o.y);if(cd2<td-.3&&(cd2<1.2||los(o.x,o.y,c.x,c.y))){td=cd2;tgt=c}}
    if(tgt){if(td>.75){const vx=(tgt.x-o.x)/td,vy=(tgt.y-o.y)/td;moveBody(o,vx*o.sp*dt,vy*o.sp*dt,o.big?.36:.28)}else if(o.cd<=0){o.cd=o.big?1.3:1.0;tgt.hp-=(o.big?18:11)+Math.floor(Math.random()*7);tgt.hurt=1;sfx.hurt();if(tgt.hp<=0){tgt.hp=0;tgt.down=true;tgt.sent=null;msg('⚠️ '+tgt.name.split(' ')[0]+' è a terra!',1800)}}continue}
    if(d>.75){
     let vx=dx/d,vy=dy/d;
@@ -350,7 +368,7 @@
   G.squad.forEach((c,i)=>{
    c.hurt=Math.max(0,(c.hurt||0)-dt*3);if(c.down)return;c.cd-=dt;
    // obiettivo: il punto avanzato oppure un posto dietro di te
-   let gx,gy;if(c.sent){gx=c.sent.x;gy=c.sent.y}else{const side=(i-(G.squad.length-1)/2)*.55;gx=G.px-ca*.85-sa*side;gy=G.py-sa*.85+ca*side;if(solid(gx,gy)){gx=G.px-ca*.5;gy=G.py-sa*.5}}
+   let gx,gy;if(c.sent){scoutStep(c);gx=c.sent.x;gy=c.sent.y}else{const side=(i-(G.squad.length-1)/2)*.55;gx=G.px-ca*.85-sa*side;gy=G.py-sa*.85+ca*side;if(solid(gx,gy)){gx=G.px-ca*.5;gy=G.py-sa*.5}}
    // bersaglio
    let tg=null,td=1e9;for(const o of G.monsters){if(o.dead)continue;const d=Math.hypot(o.x-c.x,o.y-c.y);if(d<(c.melee?5:c.range)&&d<td&&los(c.x,c.y,o.x,o.y)){td=d;tg=o}}
    if(c.melee&&tg&&(c.trained||c.sent||td<2.2)){gx=tg.x;gy=tg.y}
@@ -412,9 +430,11 @@
    const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
    const top=Math.round(half+RH/ty*.5-size*(cc&&cc.down?.35:1)),L=light(Math.sqrt(s.d),sxp/RW)*(cc&&cc.down?.5:1),hurt=o?o.hurt:cc?cc.hurt||0:0,squash=cc&&cc.down?.35:1;
    const fade=o&&o.dead?Math.max(0,1-o.dead/6):1;if(fade<=0)continue;
+   const ghost=cc&&Math.abs(sxp-RW/2)<size*.75&&Math.sqrt(s.d)<4.5?.28:1; // i compagni non coprono il centro della visuale
    for(let x=Math.max(0,sxp-size/2|0);x<Math.min(RW,sxp+size/2);x++){if(ty>=zb[x])continue;const u=Math.floor((x-(sxp-size/2))/size*IW);if(u<0||u>=IW)continue;
     for(let y=Math.max(0,top);y<Math.min(RH,top+size*squash);y++){const v=Math.floor((y-top)/(size*squash)*IH),i=(v*IW+u)*4,a=img.data[i+3];if(a<40)continue;
      let R=img.data[i]*L+hurt*140,Gc=img.data[i+1]*L,B=img.data[i+2]*L;if(s.chest&&G.won&&!G.opened){R+=20;Gc+=30+20*Math.sin(G.t*4);B+=40}
+     if(ghost<1){const q=u32[y*RW+x];R=R*ghost+(q&255)*(1-ghost);Gc=Gc*ghost+((q>>8)&255)*(1-ghost);B=B*ghost+((q>>16)&255)*(1-ghost)}
      u32[y*RW+x]=(255<<24)|(Math.min(255,B*fade)<<16)|(Math.min(255,Gc*fade)<<8)|Math.min(255,R*fade)}}
   }
   lc.putImageData(buf,0,0);

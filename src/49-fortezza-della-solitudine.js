@@ -1132,20 +1132,29 @@
   function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:vol(),ctx.currentTime,.1);return muted}
   // pagina che si gira: fruscio di carta
   function page(){if(!ctx||!parts)return;burst(parts.PN,parts.inBus,2600,.7,.16,.22,(Math.random()-.5)*.4);setTimeout(()=>{try{burst(parts.WN,parts.inBus,4200,1,.05,.08,0)}catch(e){}},120)}
-  // verso etereo di un animale del pianeta: due voci sinusoidali che scivolano, vibrato, respiro, tanto riverbero
+  // v5.9.9 · canto di balena in lontananza (sostituisce il verso etereo): lamenti lenti che scivolano, armoniche,
+  // un filtro passa-basso «subacqueo» e tanto riverbero. Dura al massimo 6 secondi.
   function call(){
-   if(!ctx||!parts)return;const t=ctx.currentTime,p=(Math.random()*1.6-.8),base=220+Math.random()*260,dur=2.2+Math.random()*1.8,pp=pan(p),out=g(0);
-   out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.22,t+.5);out.gain.exponentialRampToValueAtTime(.12,t+dur*.6);out.gain.exponentialRampToValueAtTime(.0001,t+dur);
-   chain(out,pp,parts.outBus);const sd=g(.9);out.connect(sd);sd.connect(parts.verb);
-   const shape=[1,1.35,1.12,1.5,.9].slice(0,3+(Math.random()*3|0));
-   for(const [mul,det,amp] of [[1,0,1],[1.5,6,.35],[2,-4,.18]]){const o=ctx.createOscillator(),og=g(amp);o.type='sine';o.detune.value=det;
-    shape.forEach((k,i)=>o.frequency[i?'exponentialRampToValueAtTime':'setValueAtTime'](base*mul*k,t+i*dur/(shape.length)));
-    const v=ctx.createOscillator(),vg=g(base*mul*.012);v.frequency.value=5+Math.random()*2;v.connect(vg);vg.connect(o.frequency);v.start(t);v.stop(t+dur+.1);
-    chain(o,og,out);o.start(t);o.stop(t+dur+.1)}
-   const b=ctx.createBufferSource();b.buffer=parts.PN;const bf=mk('bandpass',base*3,2),bg=g(0);bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.05,t+.4);bg.gain.exponentialRampToValueAtTime(.0001,t+dur);chain(b,bf,bg,out);b.start(t,Math.random()*2);b.stop(t+dur+.1);
+   if(!ctx||!parts)return;const t=ctx.currentTime,pp=pan(Math.random()*1.4-.7),out=g(0),lp=mk('lowpass',1400,.7);
+   const dur=4.2+Math.random()*1.6;out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.3,t+.9);out.gain.setValueAtTime(.3,t+dur-1.4);out.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   chain(out,lp,pp,parts.outBus);const sd=g(1.1);lp.connect(sd);sd.connect(parts.verb);
+   // due o tre frasi: un lamento basso che sale e ricade, poi un richiamo più acuto
+   const units=[[95+Math.random()*40,1.9,.9],[260+Math.random()*80,.75,1.25],[140+Math.random()*50,1.3,.7]].slice(0,2+(Math.random()*2|0));
+   let at=t+.1;const span=(dur-.4)/units.length;
+   units.forEach(([f,up,down],u)=>{
+    for(const [mul,amp,type] of [[1,1,'sine'],[2,.28,'triangle'],[3,.09,'sine']]){
+     const o=ctx.createOscillator(),og=g(0);o.type=type;
+     o.frequency.setValueAtTime(f*mul,at);o.frequency.exponentialRampToValueAtTime(f*mul*up,at+span*.55);o.frequency.exponentialRampToValueAtTime(f*mul*down,at+span*.95);
+     og.gain.setValueAtTime(.0001,at);og.gain.exponentialRampToValueAtTime(amp*.5,at+span*.3);og.gain.exponentialRampToValueAtTime(.0001,at+span);
+     const v=ctx.createOscillator(),vg=g(f*mul*.006);v.frequency.value=3+Math.random()*2;v.connect(vg);vg.connect(o.frequency);v.start(at);v.stop(at+span+.05);
+     chain(o,og,out);o.start(at);o.stop(at+span+.05)}
+    at+=span;
+   });
+   // il soffio dell'acqua
+   const b=ctx.createBufferSource();b.buffer=parts.PN;const bf=mk('bandpass',380,1.2),bg=g(0);bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.04,t+1);bg.gain.exponentialRampToValueAtTime(.0001,t+dur);chain(b,bf,bg,out);b.start(t,Math.random()*2);b.stop(t+dur+.05);
   }
   let nextCall=0;
-  function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+12+Math.random()*20;if(now>nextCall){nextCall=now+25+Math.random()*45;if(!sc.env.gas)call()}}
+  function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+40+Math.random()*50;if(now>nextCall){nextCall=now+180+Math.random()*150;if(!sc.env.gas)call()}} // al massimo una volta ogni 3 minuti
   return {start,update,purr,thunder,crash,stop,toggle,page,call,maybeCall,ctxRef:()=>ctx,inBusRef:()=>parts&&parts.inBus};
  })();
  /* ───────── input ───────── */
@@ -2501,12 +2510,85 @@
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
-  else{drawExterior(cx2,S,sun);drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
+  else{drawExterior(cx2,S,sun);try{drawGiant(cx2,S,sun)}catch(e){}drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
   cinema(cx2);
   // vignetta calda
   const vg=cx2.createRadialGradient(RW/2,RH/2,RH*.25,RW/2,RH/2,RH*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,4,0,.55)');cx2.fillStyle=vg;cx2.fillRect(0,0,RW,RH);
   const hh=Math.floor(((S.day%1)*24+24)%24),mm=Math.floor(((S.day%1)*1440)%60);
   const tl=root.querySelector('#fztitle small');if(tl)tl.textContent=S.env.planet+' · '+S.env.name+' · '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+' · '+(S.weather.storm>.6?'tempesta':S.weather.storm>.3?'pioggia':S.weather.fog>.3?'nebbia':'quiete')+' · vento '+Math.round(S.weather.wind*90)+' km/h';
+ }
+ /* v5.9.9 · il gigante: ogni tanto, se intorno c'è terra, un gigante alto 130 m attraversa il paesaggio,
+    si china fino alle vetrate, ti guarda con i suoi occhi enormi, sbatte le palpebre e se ne va */
+ const GI={walk:26,bend:10,look:14,rise:6,away:24};
+ window.__fzGiant=()=>{if(S){S.giant=null;S.giantNext=S.time}};
+ function giantStart(sc){
+  const north=Math.random()<.6,out=north?[0,1]:[1,0],side=[out[1],-out[0]];
+  const head=north?[.3,1.5,ROOM.z1+11.2]:[ROOM.x1+11.2,1.5,.1];
+  const P1=[head[0]+out[0]*47.3,head[2]+out[1]*47.3],sgn=Math.random()<.5?-1:1;
+  const far=(k)=>{const a=sgn*(.55+k*.2),c=Math.cos(a),s2=Math.sin(a);const v=[out[0]*c-out[1]*s2,out[0]*s2+out[1]*c];return [P1[0]+v[0]*650,P1[1]+v[1]*650]};
+  sc.giant={t:0,out,side,P1,from:far(0),to:far(1.4),blink:[3.2,8,12.3].map(x=>x+Math.random()),step:0};
+ }
+ function giantPose(sc,G){
+  const t=G.t,T1=GI.walk,T2=T1+GI.bend,T3=T2+GI.look,T4=T3+GI.rise,T5=T4+GI.away;
+  let P,c=0,face=[-G.out[0],-G.out[1]],moving=0,look=0;
+  const pre=[G.P1[0]+G.out[0]*70,G.P1[1]+G.out[1]*70];
+  const lerp2=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+  if(t<T1){const k=t/T1;P=lerp2(G.from,pre,k);face=[pre[0]-G.from[0],pre[1]-G.from[1]];moving=1}
+  else if(t<T2){const k=(t-T1)/GI.bend,e=k*k*(3-2*k);P=lerp2(pre,G.P1,e);c=e;moving=1-e}
+  else if(t<T3){P=G.P1;c=1;look=t-T2}
+  else if(t<T4){const k=(t-T3)/GI.rise,e=k*k*(3-2*k);P=lerp2(G.P1,pre,e);c=1-e}
+  else if(t<T5){const k=(t-T4)/GI.away;P=lerp2(pre,G.to,k);face=[G.to[0]-pre[0],G.to[1]-pre[1]];moving=1}
+  else return null;
+  const fl=Math.hypot(face[0],face[1])||1;face=[face[0]/fl,face[1]/fl];
+  return {P,c,face,moving,look,T2};
+ }
+ function drawGiant(c,sc,sun){
+  if(sc.env.seaStack||sc.env.gas)return;
+  sc.giantNext??=sc.time+90+Math.random()*120;
+  if(!sc.giant){if(sc.time>=sc.giantNext&&!sc.outside)giantStart(sc);else return}
+  const G=sc.giant;G.t+=1/60;
+  const pose=giantPose(sc,G);if(!pose){sc.giant=null;sc.giantNext=sc.time+240+Math.random()*240;return}
+  const Y0=-30,{P,c:cr,face,moving,look}=pose,a=cr*1.747,side=[face[1],-face[0]];
+  const ph=(G.t*1.1)%TAU,sw=Math.sin(ph)*moving;
+  // passi: un tonfo cupo quando un piede tocca terra
+  const stp=Math.sin(ph)>0;if(moving>.3&&stp!==G.step){G.step=stp;try{const A=Snd.ctxRef();if(A){const o=A.createOscillator(),gg=A.createGain(),d=Math.hypot(P[0],P[1]),v=Math.min(.5,60/Math.max(60,d));o.frequency.setValueAtTime(52,A.currentTime);o.frequency.exponentialRampToValueAtTime(28,A.currentTime+.7);gg.gain.setValueAtTime(v,A.currentTime);gg.gain.exponentialRampToValueAtTime(.001,A.currentTime+.8);o.connect(gg);gg.connect(A.destination);o.start();o.stop(A.currentTime+.85)}}catch(e){}}
+  const W3=(x,y,z)=>[x,y,z],at=(b,f,s2,h)=>W3(b[0]+face[0]*f+side[0]*s2,h,b[1]+face[1]*f+side[1]*s2);
+  const hipY=Y0+62-22*cr,hip=at(P,0,0,hipY),up=Math.cos(a),fw=Math.sin(a);
+  const along=(k)=>at(P,fw*k,0,hipY+up*k),neck=along(40),head=along(48);
+  const segs=[];
+  // gambe (camminando oscillano, chinato si piegano)
+  for(const sg of [-1,1]){const foot=at(P,sw*sg*9-cr*6,sg*7,Y0),knee=at(P,sw*sg*5+cr*10,sg*7.5,Y0+34-14*cr);segs.push([at(P,0,sg*6,hipY),knee,8.5]);segs.push([knee,foot,7])}
+  segs.push([hip,neck,19]);
+  for(const sg of [-1,1]){const sh=[neck[0]+side[0]*sg*17,neck[1]-2,neck[2]+side[1]*sg*17];
+   const hand=cr>.5?at(P,fw*40+4,sg*19,Y0+40+(1-cr)*20):at(P,-sw*sg*8,sg*21,hipY-18);const elb=[(sh[0]+hand[0])/2+side[0]*sg*3,(sh[1]+hand[1])/2,(sh[2]+hand[2])/2+side[1]*sg*3];
+   segs.push([sh,elb,6]);segs.push([elb,hand,5])}
+  const cam=sc.cam,fogC=sc.fogC||[150,160,170],dist=Math.hypot(P[0],P[1]),fogK=clamp((dist-60)/900,0,.82),sk=sun.dayL;
+  const base=mix(mix([46,48,58],[96,90,92],sk*.6),fogC,fogK);
+  const items=[];
+  for(const [p0,p1,w] of segs){const q0=project(cam,p0),q1=project(cam,p1);if(!q0||!q1)continue;items.push({z:(q0.z+q1.z)/2,q0,q1,w})}
+  items.sort((x,y)=>y.z-x.z);
+  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';c.lineCap='round';c.lineJoin='round';
+  for(const it of items){c.strokeStyle=rgb(dk(base,.92+.08*Math.sin(it.w)));c.lineWidth=Math.max(1,it.w*F/it.z);c.beginPath();c.moveTo(it.q0.x,it.q0.y);c.lineTo(it.q1.x,it.q1.y);c.stroke()}
+  const qh=project(cam,head);
+  if(qh){const R=9*F/qh.z;c.fillStyle=rgb(base);c.beginPath();c.ellipse(qh.x,qh.y,R,R*1.12,0,0,TAU);c.fill();
+   // il volto, quando ti guarda da vicino
+   if(cr>.55){const k=clamp((cr-.55)/.45,0,1),eyes=[-1,1].map(sg=>project(cam,[head[0]+face[0]*8.3+side[0]*sg*3.4,head[1]+1.2,head[2]+face[1]*8.3+side[1]*sg*3.4]));
+    let lid=0;for(const b of G.blink){const d=look-b;if(d>-.14&&d<.14)lid=1-Math.abs(d)/.14}
+    if(look<=0||look>GI.look-.4)lid=Math.max(lid,1-k);
+    c.fillStyle=rgb(dk(base,.75));const qb=project(cam,[head[0]+face[0]*8.6,head[1]+3.6,head[2]+face[1]*8.6]);if(qb){c.fillRect(qb.x-R*.62,qb.y-R*.06,R*1.24,R*.1)}
+    for(const q of eyes){if(!q)continue;const er=1.75*F/q.z;
+     c.fillStyle='rgba(235,228,205,'+k.toFixed(2)+')';c.beginPath();c.ellipse(q.x,q.y,er*1.25,er,0,0,TAU);c.fill();
+     const ix=clamp((RW/2-q.x)/RW,-.25,.25)*er,iy=clamp((RH/2-q.y)/RH,-.2,.2)*er;
+     c.fillStyle='rgba(150,96,30,'+k.toFixed(2)+')';c.beginPath();c.arc(q.x+ix,q.y+iy,er*.62,0,TAU);c.fill();
+     c.fillStyle='rgba(10,6,4,'+k.toFixed(2)+')';c.beginPath();c.arc(q.x+ix,q.y+iy,er*.3,0,TAU);c.fill();
+     c.fillStyle='rgba(255,255,255,'+(.8*k).toFixed(2)+')';c.fillRect(q.x+ix-er*.25,q.y+iy-er*.3,er*.16,er*.16);
+     if(lid>0){c.fillStyle=rgb(dk(base,.9));c.beginPath();c.ellipse(q.x,q.y-er*(1-lid),er*1.32,er*lid*1.02+.5,0,0,TAU);c.fill()}}
+    const qn=project(cam,[head[0]+face[0]*9,head[1]-1.8,head[2]+face[1]*9]);if(qn){const nr=.5*F/qn.z;c.fillStyle=rgb(dk(base,.6));c.fillRect(qn.x-nr*1.6,qn.y,nr,nr);c.fillRect(qn.x+nr*.6,qn.y,nr,nr)}
+    // il respiro appanna il vetro
+    if(look>0){const br=.5+.5*Math.sin(look*1.6);c.fillStyle='rgba(220,230,240,'+(.06*br).toFixed(3)+')';c.fillRect(0,0,RW,RH)}
+   }}
+  c.restore();
+  if(look>0&&!G.told){G.told=true;try{Snd.page()}catch(e){}hintEl.textContent='👁️ Un gigante si è chinato sulla casa e ti guarda attraverso il vetro…';hintEl.style.opacity='1';setTimeout(()=>{hintEl.style.opacity='0'},5000)}
  }
  /* v5.9.5 · resa cinematografica: alone (bloom) attorno alle zone luminose, ombre fredde e luci calde */
  const BL={cv:document.createElement('canvas')};

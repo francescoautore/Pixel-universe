@@ -67,6 +67,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/57-navi-abbandonate.js` (25 KB) — 3-4 navi abbandonate per galassia ai margini dei sistemi (`allDerelicts`, sprite scuri generati), abbordaggio in prima persona horror a raycasting (torcia, pistola laser, mostri generati, baule con tecnologia via `relicLootRaw`), comandi twin-stick (`__twinStick`) anche per la caccia sul pianeta (`__s3.aim`)
 - `src/58-prove-creature-animate.js` (9 KB) — scene animate nella cella per le prove delle creature (osservazione, visita umana, compagnia, combattimento), avvolgendo `creatureTrial`/`creatureDetailMenu`
 - Squadra d'abbordaggio (src/57): `squadCandidates` (equipaggio, guardie se c'è un hangar, creature), `makeComp`, `stepSquad`, pulsante «Avanti» (`sendAhead`)
+- `src/59-traino-e-bonifica.js` (12 KB) — gancio da traino (`state.tow`, `__towHook`, cavo lungo 2× la nave, velocità `__towFactor` in loop di src/12), consegna alla stazione = nave soccorsa, relitto scagliato su un pianeta (`__towHurl` → guerra biologica di src/13 via `window.__bio`), pulsante Bonifica nel menu dei pianeti infetti (`__cleanse`)
+- Esploratori della squadra (src/57): `scoutStep` segue il corridoio finché vede un alieno, poi urla (`o.lure`); i compagni al centro della visuale sono semitrasparenti
 - `src/56-battaglie-nel-sistema.js` (13 KB) — battaglie nello spazio reale del sistema: arena invisibile 3600 (`combatWidth/Height` sono `let`), nemici fuori schermo, ostacoli (`obstacles`) che bloccano i colpi con impatto, coperture/schivate/fuga, telecamera che segue l'ammiraglia, barra comandi compatta
 
 ## Fortezza della solitudine (src/49-…)
@@ -78,6 +80,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Porta: tocco → `openDoor` / `stepDoor` (anta che gira, vano `doorgap`) → `enterWalk`; camminata `stepWalk`/`walkCam`, si rientra tornando alla porta (`leaveWalk`).
 - Dal piano di sopra i gradini sotto il solaio sono ritagliati sul vano scala (`it.below` in `drawInterior`).
 - v5.9.5: esterno sempre monolitico (`buildBrutal`: ala ovest piena, tetto alto `RT`, pianoro a quota `GY`=-6), LED caldi sulle scale (`sc.leds`, facce con `led`), resa cinematografica `cinema()`, porta che si spalanca da dentro (`tapDoor`, `stepGust`, `S.wet`).
+- v5.9.9: gigante di 130 m che si china alle vetrate (`drawGiant`, `giantPose`, `__fzGiant()` per provarlo); canto di balena al posto del verso etereo (`Snd.call`, max 1 ogni 3 min, ≤6 s).
 - Modellino dell'ammiraglia sopra la libreria: `buildFlagshipModel` (posizione `MODEL`, luce calda in `lightAt`).
 - Libri: `buildBooks` (50 classici + lore fino a `LIB_TOTAL`), `throwAway` / `putBack`, libri buttati in `state.booksThrown`.
 
