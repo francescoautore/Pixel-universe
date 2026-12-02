@@ -140,7 +140,6 @@
  drawShipShadow=function(x,y,angle,width,height,view,i,paintScale,src){
   try{
    const d=Math.hypot(x,y);if(d<1)return;
-   if((typeof starShade==='function'?starShade(x,y):1)<1)return; // sul disco della stella ci pensano i fasci
    const I=exposure(x,y);if(I<.05)return;
    let e,wx,wy,cx,cy;
    if(i!=null&&state.ships[i]&&paintScale){const sil=shipSilhouette(i);if(!sil)return _dsh.apply(this,arguments);e=smallSil(sil.cv,170);wx=wy=paintScale/sil.k/e.k;cx=cy=sil.half*e.k}

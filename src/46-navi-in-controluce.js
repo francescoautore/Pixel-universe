@@ -13,6 +13,7 @@
     che partono dalla sagoma e corrono verso l'esterno, radialmente rispetto al centro della stella
     (come i raggi crepuscolari tagliati da un oggetto davanti al Sole). */
  function shadowRays(x,y,size,angle,k){
+  return; // v5.9.15: niente più fasci staccati dalla nave: anche sul disco della stella l'ombra è la sagoma estrusa (src/55)
   const d=Math.hypot(x,y);if(d<1)return;
   const sys=current(),sun=sunRadiusFor(sys)*(80/52),dx=x/d,dy=y/d,nx=-dy,ny=dx;
   const strength=1-k;                         // 1 = nave in pieno disco

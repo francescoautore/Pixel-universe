@@ -6,7 +6,7 @@
 #yardTabs{display:flex;gap:4px;padding:4px 6px;background:#101a2c}
 #yardTabs button{flex:1;padding:6px 2px;font-size:12px}
 #yardTabs button.on{background:#2d5f8f;border-color:#7fc4ff}
-#yardBody{flex:1;overflow:auto;padding:8px 10px 24px}
+#yardBody{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 24px}
 #yardBody .row{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
 #yardBody .row>span{flex:1;min-width:120px}
 #yardBody small{opacity:.72;display:block}
