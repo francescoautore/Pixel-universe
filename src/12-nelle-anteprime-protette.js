@@ -3742,7 +3742,8 @@ function universe(){
  section('Diplomazia e guerra','🛡️',[
  ['🗳️ Repubblica Solare'+(state.republic?.unseen?' · NUOVO VOTO':''),()=>window.republicSolar()],['Repubblica Intergalattica',()=>republicMenu()],['Frontiere stellari',starFrontiersMenu],['Diplomazia galattica',()=>galacticDiplomacy()],['Civiltà',showCivs],['Eserciti',armyMenu],['Stato maggiore',commandMenu],['Battaglie',()=>battle?showBattle():battleHub()],['Meridiano Nero',planetWeaponMenu]])+
  section('Missioni e carriera','🎯',[
- ['📖 Missioni della storia',novelMissions],['Contratti e lavori',contractsMenu],['Missioni di liberazione',liberationMissionMenu],['Incarichi di Concordia',politicalMissionMenu],['Missioni e tecnologie',()=>researchMenu()],['Carriera e licenze',careerMenu],['Identità e obiettivo',raceMenu]])+
+ ['📖 Missioni della storia',novelMissions],['Contratti e lavori',contractsMenu],['Missioni di liberazione',liberationMissionMenu],['Incarichi di Concordia',politicalMissionMenu],['Missioni e tecnologie',()=>researchMenu()],['🪪 Licenze',licenceMenu],['Carriera',careerMenu],['Identità e obiettivo',raceMenu]])+
+ btn('🪪 Licenze · '+serviceLicences[playerLicence()],licenceMenu)+
  '</div><div class="command-footer">'+btn('💾 Salva / Carica',showSaves)+btn('📜 Registro eventi',showLog)+btn(musicEnabled()?'🔊 Musica attiva':'🔇 Musica disattivata',toggleMusic)+btn((typeof sfxEnabled==='function'&&sfxEnabled())?'🔔 Effetti sonori attivi':'🔕 Effetti sonori disattivati',()=>toggleSfx())+btn('🎚️ Volumi',()=>window.showAudioMixer&&showAudioMixer())+btn('↻ Nuova partita',reset)+'</div>';
  openMenu('universe',universe,html);
 }
@@ -5203,7 +5204,7 @@ function quickMissionInfo(){
  if(expedition)html+='<p>Spedizione di liberazione verso '+escapeBattleText(systems[expedition.si].planets[expedition.pi].name)+
   ' · Arrivo il giorno '+expedition.arrival+'.</p>';
  if(!a&&!job&&!expedition&&!state.novel)html+='<p>Non hai missioni attive. Accetta una missione della carriera o un contratto mercantile per visualizzare qui le istruzioni.</p>';
- html+='<div class="chips">'+btn('📖 Missioni della storia',novelMissions)+btn('📜 Carriera',careerMenu)+btn('📦 Contratti',contractsMenu)+btn('Missioni di liberazione',liberationMissionMenu)+btn('✕ Torna alla mappa',close)+'</div>'+politicalMissionLinks();
+ html+='<div class="chips">'+btn('📖 Missioni della storia',novelMissions)+btn('📜 Carriera',careerMenu)+btn('🪪 Licenze',licenceMenu)+btn('📦 Contratti',contractsMenu)+btn('Missioni di liberazione',liberationMissionMenu)+btn('✕ Torna alla mappa',close)+'</div>'+politicalMissionLinks();
  openMenu('quickMissionInfo',quickMissionInfo,html);
 }
 $('quickMission').onclick=quickMissionInfo;$('quickNovel').onclick=()=>novelMissions();$('quickMarket').onclick=()=>{if(state.mode!=='system'){state.mode='system';updateUI()}systemTradeAtlas()};
