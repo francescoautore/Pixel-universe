@@ -139,7 +139,23 @@
   }catch(e){say('Impossibile leggere il file: '+(e?.message||e))}
  }
  // Importa file: apre direttamente la cartella dei salvataggi ed elenca i file, dal più recente.
+ // v5.9.12 · nell'app Android: elenco dei .pus nella cartella scelta una volta (per esempio Download), come nella versione per browser
+ function appSaves(){
+  const A=window.AndroidGame;let files=[];
+  try{files=JSON.parse(A.listSaves()||'[]')}catch(e){}
+  files.sort((a,b)=>(b.mod||0)-(a.mod||0));
+  const when=t=>t?new Date(t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  window.__apkFolderPicked=()=>appSaves();
+  window.__apkImport=i=>{const f=files[i];if(!f)return;const b64=A.readSave(f.uri);if(!b64){toast('Impossibile leggere il file');return}
+   const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);importFile(new File([u],f.name))};
+  const has=A.hasFolder&&A.hasFolder();
+  openMenu('saveFolder',appSaves,'<h2>📂 Salvataggi sul telefono</h2>'+
+   (has?'<p class="muted">File .pus trovati nella cartella che hai scelto e nelle sue sottocartelle (anche quelli esportati dalla versione per browser).</p>':'<p>Scegli una volta la cartella dove tieni i salvataggi, per esempio <b>Download</b>: l’app li troverà da sola anche in futuro, compresi quelli esportati dal browser.</p>')+
+   (files.length?files.map((f,i)=>'<div class="line"><span><b>'+esc2(f.name)+'</b><small>'+when(f.mod)+' · '+kb(f.size||0)+'</small></span><button onclick="__apkImport('+i+')">📥 Importa</button></div>').join(''):has?'<p class="muted">Nessun file .pus in questa cartella.</p>':'')+
+   '<div class="chips">'+btn(has?'📁 Cambia cartella':'📁 Scegli la cartella',()=>A.pickFolder())+btn('📄 Scegli un file…',pickWithInput)+btn('◂ Salvataggi',renderHub)+'</div>');
+ }
  async function pickAndImport(){
+  if(inApp&&window.AndroidGame&&window.AndroidGame.listSaves)return appSaves();
   if(!canFolder)return pickWithInput();
   let d;
   try{d=await saveFolder(true)}catch(e){if(e?.name==='AbortError')return;console.warn(e);return pickWithInput()}

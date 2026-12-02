@@ -8,6 +8,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
@@ -32,7 +39,7 @@ import java.io.OutputStream;
 /** Pixel Universe per Android: il gioco HTML in una WebView a schermo intero. */
 public class MainActivity extends Activity {
     private static final String START = "https://appassets.androidplatform.net/assets/index.html";
-    private static final int PICK_FILE = 41;
+    private static final int PICK_FILE = 41, PICK_TREE = 42;
     private WebView web;
     private ValueCallback<Uri[]> pendingChooser;
 
@@ -104,10 +111,11 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (pendingChooser != null) pendingChooser.onReceiveValue(null);
                 pendingChooser = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                try { startActivityForResult(Intent.createChooser(i, "Carica salvataggio"), PICK_FILE); }
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"*/*", "application/octet-stream"});
+                try { startActivityForResult(i, PICK_FILE); }
                 catch (Exception e) { pendingChooser = null; return false; }
                 return true;
             }
@@ -138,7 +146,35 @@ public class MainActivity extends Activity {
             pendingChooser = null;
             return;
         }
+        if (requestCode == PICK_TREE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+                prefs().edit().putString("tree", tree.toString()).apply();
+            }
+            web.evaluateJavascript("window.__apkFolderPicked&&window.__apkFolderPicked()", null);
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+    private SharedPreferences prefs() { return getSharedPreferences("pixeluniverse", MODE_PRIVATE); }
+    // elenca i salvataggi (.pus) nella cartella concessa e nelle sue sottocartelle (fino a 2 livelli)
+    private void listInto(Uri tree, String docId, int depth, JSONArray out) {
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        String[] cols = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_SIZE};
+        try (Cursor c = getContentResolver().query(kids, cols, null, null, null)) {
+            if (c == null) return;
+            while (c.moveToNext()) {
+                String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) { if (depth < 2) listInto(tree, id, depth + 1, out); continue; }
+                String low = name == null ? "" : name.toLowerCase();
+                if (!(low.endsWith(".pus") || low.endsWith(".pus.bin") || (low.startsWith("pixeluniverse") && !low.endsWith(".apk")))) continue;
+                JSONObject o = new JSONObject();
+                o.put("name", name); o.put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString());
+                o.put("mod", c.getLong(3)); o.put("size", c.getLong(4));
+                out.put(o);
+            }
+        } catch (Exception ignored) { }
     }
 
     // Indietro: chiude il menu aperto; se non c'è niente da chiudere, manda il gioco in secondo piano.
@@ -155,6 +191,31 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     private class Bridge {
+        @JavascriptInterface
+        public boolean hasFolder() { return prefs().getString("tree", null) != null; }
+        @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try { startActivityForResult(i, PICK_TREE); } catch (Exception e) { Toast.makeText(MainActivity.this, "Selettore di cartelle non disponibile", Toast.LENGTH_LONG).show(); }
+            });
+        }
+        @JavascriptInterface
+        public String listSaves() {
+            JSONArray out = new JSONArray();
+            String t = prefs().getString("tree", null);
+            if (t == null) return "[]";
+            try { Uri tree = Uri.parse(t); listInto(tree, DocumentsContract.getTreeDocumentId(tree), 0, out); } catch (Exception ignored) { }
+            return out.toString();
+        }
+        @JavascriptInterface
+        public String readSave(String uri) {
+            try (InputStream in = getContentResolver().openInputStream(Uri.parse(uri)); ByteArrayOutputStream bo = new ByteArrayOutputStream()) {
+                byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                return Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface
         public void save(String name, String mime, String base64) {
             byte[] data = Base64.decode(base64, Base64.DEFAULT);
