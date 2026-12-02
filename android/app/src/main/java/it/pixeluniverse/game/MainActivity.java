@@ -11,6 +11,8 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
+import android.app.AlertDialog;
+import android.webkit.JsResult;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -82,6 +84,22 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // finestre di conferma del gioco («Importare questa partita?») come dialoghi Android
+            @Override
+            public boolean onJsConfirm(WebView v, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                    .setPositiveButton("OK", (d, w) -> result.confirm())
+                    .setNegativeButton("Annulla", (d, w) -> result.cancel())
+                    .setOnCancelListener(d -> result.cancel()).show();
+                return true;
+            }
+            @Override
+            public boolean onJsAlert(WebView v, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                    .setPositiveButton("OK", (d, w) -> result.confirm())
+                    .setOnCancelListener(d -> result.confirm()).show();
+                return true;
+            }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (pendingChooser != null) pendingChooser.onReceiveValue(null);

@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const FOLDER='Pixel Universe Salvataggi';
-const canPick=typeof window.showDirectoryPicker==='function';
+const canPick=typeof window.showDirectoryPicker==='function'&&!window.AndroidGame; // v5.9.11: non nell'app Android
 let dirHandle=null,folderName='';
 function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open('pu_fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
 async function idbGet(k){const db=await idb();return new Promise(ok=>{const t=db.transaction('h').objectStore('h').get(k);t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}
@@ -49,7 +49,7 @@ async function exportToFolder(slot,choose=false){
  }
  // Senza accesso alle cartelle: se il browser permette di scegliere un file, la prima volta lo scegli
  // e dalle volte successive viene sovrascritto lo stesso file invece di crearne uno nuovo.
- if(typeof window.showSaveFilePicker==='function'){
+ if(typeof window.showSaveFilePicker==='function'&&!window.AndroidGame){
   try{
    const key='file:'+name;let fh=await idbGet(key);
    if(fh&&!await permitted(fh))fh=null;

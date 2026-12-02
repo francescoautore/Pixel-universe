@@ -47,7 +47,8 @@
  function download(name,data){const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
  // ── Cartella unica «Pixel Universe Salvataggi»: ogni esportazione finisce qui e l’importazione cerca qui ──
  const FOLDER='Pixel Universe Salvataggi';
- const canFolder=typeof window.showDirectoryPicker==='function';
+ const inApp=!!window.AndroidGame; // v5.9.11: nell'app Android il selettore di cartelle non funziona: si usano Download e il selettore di file
+ const canFolder=typeof window.showDirectoryPicker==='function'&&!inApp;
  let dir=null;
  async function hasPermission(h,interactive){
   try{if(!h.queryPermission)return true;
@@ -95,7 +96,7 @@
    try{await writeToFolder(FILE,data);toast('💾 '+data.count+' salvataggi esportati · '+size+' · '+FOLDER+'/'+FILE);return true}
    catch(e){if(e?.name==='AbortError'){toast('💾 Salvato nel browser · esportazione annullata');return false}console.warn(e)}
   }
-  if(typeof window.showSaveFilePicker==='function'){
+  if(typeof window.showSaveFilePicker==='function'&&!inApp){
    try{
     let fh=await hget('file');
     if(fh){let p=await fh.queryPermission({mode:'readwrite'});if(p!=='granted')p=await fh.requestPermission({mode:'readwrite'});if(p!=='granted')fh=null}
@@ -111,6 +112,7 @@
  }
  async function autoImport(interactive){
   const el=document.getElementById('hubStatus');const say=t=>{if(el)el.textContent=t};
+  if(inApp){say('📱 Nell’app i file esportati finiscono in Download/PixelUniverse. «Importa file» apre la scelta dei file del telefono: vai in Download/PixelUniverse e tocca il file .pus.');return}
   if(!canFolder&&typeof window.showSaveFilePicker!=='function'){say('Questo browser non permette di creare cartelle: i file esportati vanno in Download e iniziano con «PixelUniverse_». Quando importi, apri la cartella Download.');return}
   try{
    if(canFolder){
@@ -156,7 +158,7 @@
  }
  async function pickWithInput(){
   // Se possibile il selettore si apre già dentro la cartella dei salvataggi.
-  if(typeof window.showOpenFilePicker==='function'){
+  if(typeof window.showOpenFilePicker==='function'&&!inApp){
    try{const [h]=await window.showOpenFilePicker({id:'pixeluniverse',startIn:dir||'documents'});if(h)importFile(await h.getFile());return}
    catch(e){if(e?.name==='AbortError')return;console.warn(e)}
   }
@@ -190,7 +192,7 @@
    '<p class="muted">Un’unica schermata per salvare e caricare. «Esporta partita» crea un file piccolo con la sola partita in corso; «Esporta tutto» crea un file con <b>tutti</b> i salvataggi (Sandbox, Storia 1, Storia 2, slot e automatici).</p>'+
    (typeof lastSaveError!=='undefined'&&lastSaveError?'<p style="color:#ffb7a5">Ultimo salvataggio non riuscito: '+esc2(lastSaveError)+'</p>':'')+
    '<div class="hub-status" id="hubStatus"></div>'+
-   '<div class="chips">'+(hold?'':btn('💾 Esporta partita',()=>window.exportGameSave()))+btn('📦 Esporta tutto',()=>exportAll())+btn('📥 Importa file',pickAndImport)+(canFolder||typeof window.showSaveFilePicker==='function'?btn('🔄 Aggiorna dal file',()=>autoImport(true)):'')+'</div>'+
+   '<div class="chips">'+(hold?'':btn('💾 Esporta partita',()=>window.exportGameSave()))+btn('📦 Esporta tutto',()=>exportAll())+btn('📥 Importa file',pickAndImport)+((canFolder||typeof window.showSaveFilePicker==='function')&&!inApp?btn('🔄 Aggiorna dal file',()=>autoImport(true)):'')+'</div>'+
    savesHtml(mode)+
    '<div class="chips">'+(hold?btn('◂ Indietro',()=>window.titleScreen()):'')+btn('▶ Nuova partita',()=>window.newGameMenu())+'</div>');
   autoImport(false);
@@ -201,7 +203,7 @@
  save=function(slot=0,notify=true){
   const ok=_save(slot,notify);
   if(ok){try{const mode=modeOfState(state),k=slot>0?modeSlotKey(mode,slot):autoKey(mode),m=metaGet();m[k]={t:Date.now(),day:state.day};metaSet(m)}catch(e){}
-   if(notify&&slot>0&&(canFolder||typeof window.showSaveFilePicker==='function'))exportAll().catch(e=>console.error(e))}
+   if(notify&&slot>0&&!inApp&&(canFolder||typeof window.showSaveFilePicker==='function'))exportAll().catch(e=>console.error(e))}
   return ok;
  };
  window.__hubExport=exportAll;
