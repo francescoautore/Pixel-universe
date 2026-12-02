@@ -542,5 +542,5 @@ addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.m>8
   const hb=hits.filter(h=>h.b&&x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1).pop();if(hb){const q=Math.hypot(hb.b.cx-pos.x,hb.b.cy-pos.y);if(q<22){if(hb.b.civic)surfaceMenu();else toast('🏢 '+hb.b.name)}else toast('🏢 '+hb.b.name+' · '+Math.round(q)+' m')}});
 addEventListener('keydown',e=>{if(on){wk[e.key]=true;if(e.key==='Escape')stop()}});addEventListener('keyup',e=>{if(on)wk[e.key]=false});
 const _ls=leaveSurface;leaveSurface=function(){stop();return _ls.apply(this,arguments)};
-window.__s3={fa:()=>FA,touch:e=>touchFauna(e),start,stop,get T(){return T},set:(x,y,a,p)=>{pos.x=x;pos.y=y;if(a!==undefined)ang=a;if(p!==undefined)pit=p},third:v=>{third=v},wm:v=>{wmode=v}};
+window.__s3={aim:(dx,dy)=>{ang+=dx*(scope?.5:2.4);pit=Math.max(-.2,Math.min(.25,pit+dy*(scope?.12:.45)))},fa:()=>FA,touch:e=>touchFauna(e),start,stop,get T(){return T},set:(x,y,a,p)=>{pos.x=x;pos.y=y;if(a!==undefined)ang=a;if(p!==undefined)pit=p},third:v=>{third=v},wm:v=>{wmode=v}};
 })();

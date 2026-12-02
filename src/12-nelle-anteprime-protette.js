@@ -5105,6 +5105,8 @@ if(d<=stop+Math.max(2,sp*dt)){
   if(!contact.border)followContact(contact);
   state.selected={kind:'npcShip',id:a.id};npcMenu(a.id);
   toast(contact.border?'Frontiera raggiunta':'📡 Inseguimento sincronizzato');
+ }else if(a.kind==='derelict'){ /* v5.9.5: navi abbandonate (src/57) */
+  toast('☠ Accostato alla nave abbandonata');if(window.__derArrive)setTimeout(()=>window.__derArrive(a.id),Math.max(0,(window.__warpBusyUntil||0)-performance.now()));
  }else if(a.kind==='careerSignal'){
   const political=politicalMissionPoints().find(p=>p.key===a.id);
   (political?.open||(a.id==='research'?researchMenu:a.id==='contract'?contractsMenu:careerMenu))();
