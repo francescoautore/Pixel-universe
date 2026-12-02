@@ -72,8 +72,9 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/56-battaglie-nel-sistema.js` (13 KB) — battaglie nello spazio reale del sistema: arena invisibile 3600 (`combatWidth/Height` sono `let`), nemici fuori schermo, ostacoli (`obstacles`) che bloccano i colpi con impatto, coperture/schivate/fuga, telecamera che segue l'ammiraglia, barra comandi compatta
 
 - `src/60-arcade-giocabili.js` — i cabinati della fortezza giocabili davvero (`window.__fzArcade(g)`: 0 Galaxy Raid, 1 Maze Munch, 2 Neon Racer, 3 Ping pong), schermo 240×320, record in `state.arcadeHi`; tocco sul cabinato/tavolo → `hitArcade` in src/49
+- `src/61-ylem-consigliere.js` — fuori dalla Storia 1 Ylem non ripete la sua storia: osserva la partita (pirati vicini, oggetti alla deriva, navi abbandonate, asteroidi pieni, Eclisse, stelle ignote) con pulsanti d'azione e «Cosa mi sfugge qui» (`ylemScan`); non ripete le stesse osservazioni (`ylemState().said`)
+- v5.9.15: ombre aderenti alle sagome (`drawShipShadow` riscritta in src/55: estrusione continua della silhouette, intensità da `__lightExposure` con eclissi dei pianeti), bordo lucido e luccichio sul lato illuminato (`rimFor`, `overlay`); punti alla deriva inseguiti dal pilota automatico e menu automatico a portata (src/35, `__drifts`, `__driftMenu`); estrazione base 5 s (`mineMs` in src/37); partenza con accelerazione di 1 s (`__shipAcc` nel loop di src/12); linea di rotta più trasparente; audio: contesti con `latencyHint` ampio, limitatore sulla musica, anticipo di programmazione più lungo
 
-## Fortezza della solitudine (src/49-…)
 - Interno: `buildRoom` (piano terra) + `buildUpper` (scala, libreria sotto la scala, piano di sopra). Facce con `lvl` 0/1/2(scala).
 - Esterno: `buildOutside` (legno) / `buildBrutal`; mare: `drawSea`, `stepSpray`. Audio: oggetto `Snd`.
 - Direzione artistica: docs/art-direction-fortezza.md

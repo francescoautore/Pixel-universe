@@ -190,14 +190,31 @@
   return out;
  }
  const baseMapPoints=mapCareerPoints;mapCareerPoints=function(){return baseMapPoints.apply(this,arguments).concat(drifts())};
+ // v5.9.15: i punti alla deriva si muovono lungo l'orbita. Prima «Raggiungi» puntava dove l'oggetto ERA: all'arrivo
+ // era già altrove, fuori portata, e il menu offriva solo di nuovo «Raggiungi» → sembrava un punto che non dà nulla.
+ // Ora il pilota automatico lo insegue e, appena a portata, si apre da solo il menu con «Esplora e recupera».
+ let chase=null;
+ const driftReach=()=>Math.max(150,shipSensorRange(state.ships[0])+40);
+ setInterval(()=>{try{
+  if(state.mode!=='system')return;
+  const list=drifts();
+  if(chase){const o=list.find(x=>x.id===chase.id);if(!o){chase=null;return}
+   if(state.autopilot&&state.target&&state.target.kind==='waypoint'){state.target.x=o.pos.x;state.target.y=o.pos.y}
+   if(dist(o.pos,state)<=driftReach()){chase=null;state.autopilot=false;state.target=null;if(!panelRoute||panelRoute.key!=='drift')driftMenu(o.id);return}
+   if(!state.autopilot)chase=null;return}
+  // passandoci accanto per caso: il menu si apre una volta sola
+  if(!panelRoute)for(const o of list)if(!autoAsked[o.id]&&dist(o.pos,state)<=driftReach()*.7){autoAsked[o.id]=1;driftMenu(o.id);break}
+ }catch(e){}},300);
+ const autoAsked={};
+ window.__drifts=()=>drifts();window.__driftMenu=id=>driftMenu(id);
  function driftMenu(id){
   const o=drifts().find(x=>x.id===id);
   if(!o){close();return}
-  const near=dist(o.pos,state)<=shipSensorRange(state.ships[0])+20;
+  const near=dist(o.pos,state)<=driftReach();
   openMenu('drift',()=>driftMenu(id),'<h2>'+o.sub[1]+' '+o.sub[0]+'</h2><p>'+o.sub[2]+'</p><p>Tracce di origine: <b style="color:'+raceColor(o.origin)+'">'+(o.origin==='ignota'?'ignota':raceName(o.origin))+'</b> · Distanza '+Math.round(dist(o.pos,state))+' u</p>'+
    '<p class="muted">Può contenere artefatti, tecnologie sconosciute, arche di razze dimenticate o trappole.</p><div class="chips">'+
    (near?btn('🔦 Esplora e recupera',()=>{const o2=drifts().find(x=>x.id===id);if(!o2)return;R().done[id]=1;const w=o2.kind==='phen'?[45,40,15]:[60,32,8];const t=loot(o2.origin,w);save(0,false);toast(t);openMenu('drift',()=>close(),'<h2>Esito</h2><p>'+t+'</p>'+btn('🔱 Reliquie e tecnologie',relicMenu))}):
-   btn('Raggiungi',()=>setTarget(o.pos,'waypoint',null)))+'</div>');
+   btn('Raggiungi',()=>{setTarget(o.pos,'waypoint',null);chase={id,asked:false}}))+'</div>');
  }
  // fenomeni galattici e rottami di battaglia
  window.relicSearch=function(src,arg){

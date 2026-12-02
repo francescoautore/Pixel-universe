@@ -1,5 +1,10 @@
 
 'use strict';
+// v5.9.15 · audio che «gratta»: sui telefoni Android i contesti audio a latenza minima vanno in sottoalimentazione
+// quando il disegno è pesante (scricchiolii). Tutti i contesti del gioco usano un buffer più ampio; la musica il più ampio.
+(function(){const N=window.AudioContext||window.webkitAudioContext;if(!N||N.__pu)return;
+ class PUAudio extends N{constructor(o){super(Object.assign({latencyHint:'balanced'},o||{}))}}
+ PUAudio.__pu=1;try{window.AudioContext=PUAudio;if(window.webkitAudioContext)window.webkitAudioContext=PUAudio}catch(e){}})();
 // Nelle anteprime protette (origine «null») la cronologia del browser è bloccata: il tasto Indietro resta comunque gestito dal gioco.
 function safePushState(){try{history.pushState({pixelUniverse:true},'','#gioco')}catch(e){}}
 // Memoria sicura: in anteprime e iframe protetti l’accesso a localStorage è vietato. Si usa una memoria temporanea.
@@ -2610,7 +2615,7 @@ function draw(){
   const size=scale*systemShipScale*(state.ships[i].type===planetWeaponType?2:1)*shipClassScale(state.ships[i].type);
   drawShipShadow(x,y,angle,48*size,56*size,view,i,scale*systemShipScale*shipClassScale(state.ships[i].type));
  }
- for(const {x,y,angle,n} of contacts){const sc=n&&n.carrier?npcRoleScale.Portaerei*(window.CARRIER_STRETCH||1):(n&&npcRoleScale[n.role])||1;drawShipShadow(x,y,angle+Math.PI/2,26*sc,30*sc,view)} // v5.9.1: ombra in scala con la nave
+ for(const {x,y,angle,n} of contacts){const sc=n&&n.carrier?npcRoleScale.Portaerei*(window.CARRIER_STRETCH||1):(n&&npcRoleScale[n.role])||1;drawShipShadow(x,y,angle+Math.PI/2,26*sc,30*sc,view,null,null,n)} // v5.9.1: ombra in scala con la nave
  {const st=stationPos();drawSystemShadow(st.x,st.y,62,false,view)}
  try{for(const a of asteroids())if(a&&a.pos&&a.size>2)drawSystemShadow(a.pos.x,a.pos.y,a.size*.9,false,view)}catch(e){}
  try{if(window.drawExtraSystemShadows)window.drawExtraSystemShadows(view)}catch(e){}
@@ -2644,7 +2649,7 @@ function draw(){
  const tracked=followedContact()||(state.target?.kind==='traffic'?traffic[state.target.id]:null);
  const aimed=tracked?npcPosition(tracked):state.target?.kind==='planet'&&system.planets[state.target.id]?planetPos(system.planets[state.target.id]):state.target;
  if(aimed){
-  ctx.setLineDash([6,8]);ctx.strokeStyle='rgba(127,255,225,.5)';ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(aimed.x,aimed.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.setLineDash([6,8]);ctx.strokeStyle='rgba(127,255,225,.25)';ctx.beginPath();ctx.moveTo(state.x,state.y);ctx.lineTo(aimed.x,aimed.y);ctx.stroke();ctx.setLineDash([]);
  }
  drawWaypoint(state.target);drawLocalConvoys(convoys);drawExhaustPuffs();if(!battleOnMap())formation.forEach(drawSystemShip);
  drawTraffic(contacts);drawCareerPoints();drawDrones();drawPlanetRay();drawYlem();drawNovelMarker();drawSystemBattle();
@@ -5080,7 +5085,7 @@ function drawExhaustPuffs(){
   ctx.fillStyle='rgba('+rgb+','+(.5*(1-t)).toFixed(3)+')';ctx.fillRect(x-r/2,y-r/2,r,r);
  }
 }
-function daily(){state.day++;ylemDaily();expireEscortContracts();groundInit();demographicsDaily();colonyArrivalsDaily();ecologyDaily();reportOrganismsDaily();crewServiceDaily();stowawayDaily();captainPayroll();let upkeep=state.army.reduce((sum,n,i)=>sum+n*groundTypes[i].upkeep,0);state.credits=Math.max(0,state.credits-upkeep);for(let key of Object.keys(state.occupations)){let o=state.occupations[key];o.loyalty=Math.min(100,o.loyalty+1+((state.colonies||{})[key]?.industry||0));o.unrest=Math.max(0,o.unrest-1);if(o.unrest>50&&state.day%14===0&&Math.random()<.15){log('⚠️ Disordini sulla colonia '+key);state.credits=Math.max(0,state.credits-30)}}advanceCharter();advanceFrontier();evolveSocieties();simulateWars();advanceMarketStocks();treatyDaily();companiesDaily();planetaryDefenseDaily();advanceShipMissions();state.credits+=state.owned.reduce((n,id)=>n+15+((state.colonies||{})[id]?.mine||0)*9+((state.colonies||{})[id]?.industry||0)*14,0);governanceDaily();sectorDaily();politicalDaily();if(state.day%7===0){let i=Math.floor(rand(state.day*13)*civs.length),j=(i+1+Math.floor(rand(state.day*17)*(civs.length-1)))%civs.length;if(civs[i].darkKey||civs[j].darkKey){}else if(civs[i].aggression>65&&civs[i].relations[j]<0){civs[i].relations[j]-=3;log('Tensioni tra '+civs[i].name+' e '+civs[j].name)}else{civs[i].wealth+=20;log('Scambi commerciali di '+civs[i].name)}}if(state.day%10===0)save()}function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(window.__menuHold===true){try{if(!surfaceEl.classList.contains('active'))draw()}catch(e){}requestAnimationFrame(loop);return}if(battle&&!battle.result){if(!surfaceEl.classList.contains('active'))draw();updateUI();requestAnimationFrame(loop);return}state.playtime+=dt*1000;tick+=dt;updateTraffic(dt);advanceShipyards();const before={x:state.x,y:state.y,system:state.system};let sp=shipSpeed(state.ships[0]);if(state.warpBoostUntil>state.playtime)sp*=1+3*Math.min(1,(state.warpBoostUntil-state.playtime)/1500);{const drag=blackHoleDrag();if(drag<.98){sp*=drag;if(!state.__bhToast||state.playtime-state.__bhToast>6000){state.__bhToast=state.playtime;toast('⚫ Gravità del buco nero: velocità '+Math.round(drag*100)+'%')}}}if(window.__towFactor)sp*=window.__towFactor();let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);if(state.mode==='system'&&!surfaceEl.classList.contains('active')){
+function daily(){state.day++;ylemDaily();expireEscortContracts();groundInit();demographicsDaily();colonyArrivalsDaily();ecologyDaily();reportOrganismsDaily();crewServiceDaily();stowawayDaily();captainPayroll();let upkeep=state.army.reduce((sum,n,i)=>sum+n*groundTypes[i].upkeep,0);state.credits=Math.max(0,state.credits-upkeep);for(let key of Object.keys(state.occupations)){let o=state.occupations[key];o.loyalty=Math.min(100,o.loyalty+1+((state.colonies||{})[key]?.industry||0));o.unrest=Math.max(0,o.unrest-1);if(o.unrest>50&&state.day%14===0&&Math.random()<.15){log('⚠️ Disordini sulla colonia '+key);state.credits=Math.max(0,state.credits-30)}}advanceCharter();advanceFrontier();evolveSocieties();simulateWars();advanceMarketStocks();treatyDaily();companiesDaily();planetaryDefenseDaily();advanceShipMissions();state.credits+=state.owned.reduce((n,id)=>n+15+((state.colonies||{})[id]?.mine||0)*9+((state.colonies||{})[id]?.industry||0)*14,0);governanceDaily();sectorDaily();politicalDaily();if(state.day%7===0){let i=Math.floor(rand(state.day*13)*civs.length),j=(i+1+Math.floor(rand(state.day*17)*(civs.length-1)))%civs.length;if(civs[i].darkKey||civs[j].darkKey){}else if(civs[i].aggression>65&&civs[i].relations[j]<0){civs[i].relations[j]-=3;log('Tensioni tra '+civs[i].name+' e '+civs[j].name)}else{civs[i].wealth+=20;log('Scambi commerciali di '+civs[i].name)}}if(state.day%10===0)save()}function loop(now){let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(window.__menuHold===true){try{if(!surfaceEl.classList.contains('active'))draw()}catch(e){}requestAnimationFrame(loop);return}if(battle&&!battle.result){if(!surfaceEl.classList.contains('active'))draw();updateUI();requestAnimationFrame(loop);return}state.playtime+=dt*1000;tick+=dt;updateTraffic(dt);advanceShipyards();const before={x:state.x,y:state.y,system:state.system};let sp=shipSpeed(state.ships[0]);if(state.warpBoostUntil>state.playtime)sp*=1+3*Math.min(1,(state.warpBoostUntil-state.playtime)/1500);{const drag=blackHoleDrag();if(drag<.98){sp*=drag;if(!state.__bhToast||state.playtime-state.__bhToast>6000){state.__bhToast=state.playtime;toast('⚫ Gravità del buco nero: velocità '+Math.round(drag*100)+'%')}}}if(window.__towFactor)sp*=window.__towFactor();let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);{const go=(dx||dy||(state.autopilot&&state.target))&&!state.docked;window.__shipAcc=go?Math.min(1,(window.__shipAcc||0)+dt):0;const k=window.__shipAcc;sp*=.06+.94*k*k*(3-2*k)} /* v5.9.15: accelerazione di 1 s alla partenza */if(state.mode==='system'&&!surfaceEl.classList.contains('active')){
 if(dx||dy){undock();state.autopilot=false;state.target=null;let m=Math.hypot(dx,dy);state.x+=dx/m*sp*dt;state.y+=dy/m*sp*dt;state.heading=Math.atan2(dy,dx)+Math.PI/2}
 else if(state.docked){
  const q=dockPosition();
@@ -5233,7 +5238,7 @@ else if(encounterKind==='asteroid'){
  $('encInfo').textContent='🛰️ Stazione orbitale • Baia di attracco';
  paintOrbital(ex,cx,cy,Math.min(iw*.49,r*1.32),Math.floor(state.playtime/160));
 }}
-let miningDuration=10000;
+let miningDuration=5000;
 let miningSeconds=miningDuration/1000;
 function hasMiningDrill(){
  return state.drillOwned||moduleLevel(state.ships[0],'drill')>0;
@@ -8881,8 +8886,10 @@ function armMusic(){
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
   try{
-   const ctx=new Audio(),master=ctx.createGain();
-   master.gain.value=0;master.connect(ctx.destination);
+   const ctx=new Audio({latencyHint:'playback'}),master=ctx.createGain();
+   // limitatore finale: niente distorsione quando organo, riverbero e tracce si sommano
+   const lim=ctx.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.004;lim.release.value=.25;
+   master.gain.value=0;master.connect(lim);lim.connect(ctx.destination);
    const wind=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=wind.getChannelData(0);
    let v=0;
    for(let i=0;i<data.length;i++){v=v*.93+(Math.random()*2-1)*.07;data[i]=v}
@@ -8964,7 +8971,7 @@ function scheduleCosmos(now,entering){
  }
  // Sezioni: 0 solitudine, 1 movimento, 2 crescendo, 3 ritorno al silenzio.
  const sectionOf=i=>Math.floor(i/4)%4;
- while(cos.nextChord<now+.6){
+ while(cos.nextChord<now+1.5){
   const i=cos.chord++,ch=cosmosChords[i%cosmosChords.length],t=cos.nextChord,sec=sectionOf(i),dur=cosmosChordLength+3.5;
   const vol=[.034,.04,.052,.028][sec];
   cosmosOrgan(ch.bass,t,dur,vol*1.25);
@@ -8977,12 +8984,12 @@ function scheduleCosmos(now,entering){
   cos.filter.frequency.linearRampToValueAtTime(top,t+cosmosChordLength*.55);cos.filter.frequency.linearRampToValueAtTime(top*.62,t+cosmosChordLength);
   cos.nextChord+=cosmosChordLength;
  }
- while(cos.nextTick<now+.4){
+ while(cos.nextTick<now+1.1){
   const sec=sectionOf(Math.max(0,cos.chord-1));
   if(sec!==3||cos.tick%2===0)cosmosClick(cos.nextTick,cos.tick%2===0);
   cos.tick++;cos.nextTick+=cosmosTick;
  }
- while(cos.nextPulse<now+.4){
+ while(cos.nextPulse<now+1.1){
   const i=Math.max(0,cos.chord-1),sec=sectionOf(i),ch=cosmosChords[i%cosmosChords.length];
   if(sec===1||sec===2){
    // Motivo di due note che si alternano, all'ottava alta dell'accordo.
@@ -9013,8 +9020,9 @@ function scheduleMusic(){
   music.scene=scene;music.next=now+.05;music.beat=0;
   music.ambience.gain.setTargetAtTime(scene==='orbit'||scene==='ground'||scene==='tensione'?.035:.16,now,.25);
  }
- while(music.next<now+.22){
+ while(music.next<now+.9){ /* v5.9.15: anticipo più ampio, niente note in ritardo (scricchiolii) se il telefono rallenta */
   const i=music.beat++%score.notes.length,t=music.next,k=score.notes[i],bass=score.bass[Math.floor(i/8)];
+  if(t<now-.03){music.next+=score.step;continue}
   const calm=scene!=='orbit'&&scene!=='ground'&&scene!=='tensione';
   if(k)soundtrackTone(k,t,calm?Math.max(.85,score.step*1.6):.23,calm?.1:.09,score.wave);
   if(i%8===0){

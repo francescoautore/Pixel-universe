@@ -2,8 +2,8 @@
 (function(){
  const lvl=()=>Math.max(state.drillOwned?state.drillLevel+1:0,moduleLevel(state.ships[0],'drill'));
  const dLv=()=>droneLevel(state.ships[0]);
- // più alto il livello dell'estrattore, più breve l'estrazione: da 10 s (liv. 1) fino a 2,5 s; mai oltre 10 s
- window.mineMs=()=>Math.round(Math.min(10000,Math.max(2500,(10000-(Math.max(1,lvl())-1)*1500)*(1-.07*dLv()))));
+ // più alto il livello dell'estrattore, più breve l'estrazione: base 5 s (liv. 1) fino a 1,25 s; mai oltre 5 s (v5.9.15)
+ window.mineMs=()=>Math.round(Math.min(5000,Math.max(1250,(5000-(Math.max(1,lvl())-1)*750)*(1-.07*dLv()))));
  window.mineBonus=()=>dLv()*2;
  const sync=()=>{miningDuration=window.mineMs();miningSeconds=miningDuration/1000};
  const bShow=showAsteroid;showAsteroid=function(){sync();return bShow.apply(this,arguments)};
