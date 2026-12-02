@@ -114,7 +114,7 @@
  const cv=root.querySelector('#fzcv'),cx2=cv.getContext('2d'),joyEl=root.querySelector('#fzjoy'),knob=joyEl.querySelector('i'),petBtn=root.querySelector('#fzpet'),hintEl=root.querySelector('#fzhint');
  let RW=320,RH=640,F=300,SC=1;
  // Alta risoluzione: la scena resta disegnata in coordinate RW×RH, ma la tela ha SC volte i pixel (fino ai pixel reali dello schermo, max 3×, max ~3 Mpx)
- function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));const dev=innerWidth*(window.devicePixelRatio||1)/RW;SC=Math.max(1,Math.min(2,dev,Math.sqrt(1.5e6/(RW*RH)))); /* v5.9.4: un po' meno definizione (prima max 3×, ~3 Mpx) */cv.width=Math.round(RW*SC);cv.height=Math.round(RH*SC);F=(RW/2)/Math.tan(.66)}
+ function resize(){const k=Math.min(1,340/Math.max(1,innerWidth));RW=Math.max(200,Math.round(innerWidth*k));RH=Math.max(200,Math.round(innerHeight*k));const dev=innerWidth*(window.devicePixelRatio||1)/RW;SC=Math.max(1,Math.min(2,dev,Math.sqrt(1.5e6/(RW*RH)))*(window.__fzQS||1)); /* v5.9.4: un po' meno definizione (prima max 3×, ~3 Mpx) */cv.width=Math.round(RW*SC);cv.height=Math.round(RH*SC);F=(RW/2)/Math.tan(.66)}
  addEventListener('resize',()=>{if(S)resize()});
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
@@ -1300,7 +1300,7 @@
   const boxL=(a,b,c2,d,f,g,col,kind,sides)=>box(B,a,b,c2,d,f,g,col,kind,sides);
   const cx=.3,cz=.2,N=16;
   // sperone di roccia: anelli irregolari che si allargano verso il basso
-  const rings=e.seaStack?[[GY,7.2],[GY-.4,7.5],[-8,7.8],[-10,8.3],[-12.6,9.0]]:[[GY,8.4],[GY-.45,8.9],[GY-3.5,9.8],[GY-11,11.6],[GY-33,14.8]];
+  const rings=e.seaStack?[[GY,12.2],[GY-.4,12.5],[-8,12.8],[-10,13.3],[-12.6,14.0]]:[[GY,13.2],[GY-.45,13.7],[GY-3.5,14.6],[GY-11,16.4],[GY-33,19.6]];
   if(e.seaStack){sc.seaY=-12;sc.stackBase=null}
   const ring=rings.map(([y,r],k)=>Array.from({length:N},(_,j)=>{const a=j/N*TAU,rr=r*(1+(R(sd+k*31+j*7)-.5)*(k?.3:.16));return [cx+Math.cos(a)*rr*1.12,y+(k?(R(sd+k*13+j)-.5)*.9:(R(sd+j*5)-.5)*.2),cz+Math.sin(a)*rr]}));
   sc.plateau=ring[0];
@@ -1313,11 +1313,11 @@
   }
   if(e.seaStack)sc.stackBase=ring[ring.length-1];
   // massi e alberi sul pianoro, lontani dalla casa
-  const free=(x,z)=>!(x>x0-5.2&&x<x1+1.4&&z>z0-1.9&&z<z1+1.4);
-  if(!e.seaStack)for(let i=0;i<9;i++){const a=R(sd+300+i)*TAU,r=5.4+R(sd+310+i)*2.2,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;const s=.22+R(sd+320+i)*.42,col=dk(C.rock,.95+R(sd+330+i)*.15);boxL(x-s,GY-.05,z-s*.8,x+s,GY+s*1.1,z+s*.8,[col,dk(col,.7),dk(col,.9),dk(col,.85),dk(col,.95),dk(col,.8)],'boulder','tnsew')}
+  const free=(x,z)=>!(x>x0-13.4&&x<x1+1.4&&z>z0-1.9&&z<z1+1.4);
+  if(!e.seaStack)for(let i=0;i<9;i++){const a=R(sd+300+i)*TAU,r=8+R(sd+310+i)*4,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;const s=.22+R(sd+320+i)*.42,col=dk(C.rock,.95+R(sd+330+i)*.15);boxL(x-s,GY-.05,z-s*.8,x+s,GY+s*1.1,z+s*.8,[col,dk(col,.7),dk(col,.9),dk(col,.85),dk(col,.95),dk(col,.8)],'boulder','tnsew')}
   if(!e.seaStack&&(e.forest||e.cold||(!e.desert&&!e.lava&&!e.gas))){
    const tc=e.cold?[38,62,56]:[34,64,40],snow=[228,236,244];
-   for(let i=0;i<9;i++){const a=R(sd+400+i)*TAU,r=5.8+R(sd+410+i)*2.0,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;
+   for(let i=0;i<9;i++){const a=R(sd+400+i)*TAU,r=8.5+R(sd+410+i)*3.6,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;
     const hg=1.7+R(sd+420+i)*1.6,wd=.45+R(sd+430+i)*.25,y=GY;
     boxL(x-.07,y,z-.07,x+.07,y+.45,z+.07,[64,48,36],'tree','nsew');
     [[.18,1],[.45,.74],[.7,.48]].forEach(([lv,f],t)=>{const yb=y+hg*lv,yt=y+hg*Math.min(1,lv+.42),ww=wd*f,col=e.cold&&t===2?mix(tc,snow,.55):dk(tc,.9+t*.08);
@@ -1378,7 +1378,7 @@
   const W=x0-.32,S=z0-.32,XN=x1+.72,ZN=z1+.72; // filo esterno di pareti e lastra
   // v5.9.5 · monolite: un unico blocco di cemento, più largo del 50% verso ovest, sollevato di 3 m, con un tetto alto;
   // la casa è ricavata all'interno e si affaccia a nord e a est
-  const MW=W-(XN-W)*.5,RT=h+3.3;
+  const MW=W-(XN-W)*1.25,RT=h+3.3; // v5.9.12: ancora +50% di larghezza
   boxL(MW,GY-.1,S,W,RT,ZN,[kc(.93),Kd,kc(.9),kc(.82),kc(.88),kc(.84)],'shell','nsw');       // ala piena a ovest, da terra al tetto
   // lastra del pavimento a sbalzo: fianchi e intradosso; in alto solo le parti fuori dalle vetrate (il terrazzino)
   boxL(W,-.72,S,XN,-.02,ZN,[K[0],dk(Kd,.75),kc(.9),kc(.84),kc(.94),kc(.86)],'shell','bnsew');
@@ -1612,7 +1612,7 @@
   if(night>0){
    for(const it of glass){const q=project(cam,it.cen);if(q)glow(c,q,3.6*F/q.z,[255,160,80],.3*night*flick)}
    const ql=project(cam,sc.lantern);if(ql)glow(c,ql,1.1*F/ql.z,[255,200,120],.55*night);
-   for(const p of sc.leds||[]){const q=project(cam,p);if(q&&q.z<40)glow(c,q,.55*F/q.z,[255,190,110],.32*night)} // pozze di luce dei LED sui gradini
+   {let n=0;for(const p of sc.leds||[]){if(n>=14||PERF.lvl>=3)break;const q=project(cam,p);if(q&&q.z<28){glow(c,q,.55*F/q.z,[255,190,110],.32*night);n++}}} // pozze di luce dei LED sui gradini
    const qw=project(cam,sc.smallWin);if(qw&&cam.z<ROOM.z0)glow(c,qw,1.2*F/qw.z,[255,170,90],.35*night*flick);
   }
   c.restore();
@@ -1716,7 +1716,7 @@
   const w=sc.walk;if(!sc.walkRoute){sc.walk=null;return}
   let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
   const tot=sc.walkRoute[sc.walkRoute.length-1].s;
-  if(Math.abs(jy)>.15){w.s+=-jy*dt*1.35;if(Math.abs(jy)>.3)w.ly*=Math.pow(.25,dt)}
+  if(Math.abs(jy)>.15){w.s+=-jy*Math.abs(jy)*dt*3.2;if(Math.abs(jy)>.3)w.ly*=Math.pow(.25,dt)}
   if(Math.abs(jx)>.15)w.ly+=jx*dt*1.4;
   if(w.s<-.15){setOutside(false);return}
   if(w.s>=tot){w.s=tot;if(!w.arrived){w.arrived=true;toast(sc.walkEnd&&sc.walkEnd.kind==='sea'?'🌊 Sei sull’approdo, a pelo d’acqua':'🔥 La grotta: dentro c’è un fuoco acceso');w.ly=0}}
@@ -2502,7 +2502,8 @@
  function frame(now){
   if(!S){raf=0;return}
   raf=requestAnimationFrame(frame);
-  const dt=Math.min(.05,last?(now-last)/1000:0);last=now;
+  const raw=last?(now-last)/1000:0,dt=Math.min(.05,raw);last=now;
+  perfTick(raw);
   S.time+=dt;{const su=sunState(S);S.day+=dt*S.dayRate*(S.fast?24:1)*(su.el>0?1.5:.5)}
   stepWeather(S,dt);stepDoor(S,dt);stepGust(S,dt);if(S.outside){if(S.walk)stepWalk(S,dt);else stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
@@ -2598,12 +2599,25 @@
  }
  /* v5.9.5 · resa cinematografica: alone (bloom) attorno alle zone luminose, ombre fredde e luci calde */
  const BL={cv:document.createElement('canvas')};
+ /* v5.9.12 · prestazioni: il bagliore si calcola su una copia piccola (prima si riduce, poi si sfoca), una volta ogni 3 fotogrammi;
+    se all'esterno il telefono fa meno di ~24 fotogrammi al secondo la qualità scende da sola (prima le trame, poi la risoluzione) */
+ const PERF={avg:1/60,t:0,lvl:0};
+ function perfTick(raw){
+  if(!raw||raw>.5)return;PERF.avg+=(raw-PERF.avg)*.05;PERF.t+=raw;if(PERF.t<2)return;PERF.t=0;
+  const slow=PERF.avg>1/24,fast=PERF.avg<1/50;
+  if(slow&&PERF.lvl<3)PERF.lvl++;else if(fast&&PERF.lvl>0&&!S.outside)PERF.lvl=0;
+  S.texOn=PERF.lvl<1;const qs=PERF.lvl>=3?.6:PERF.lvl>=2?.8:1;
+  if((window.__fzQS||1)!==qs){window.__fzQS=qs;resize()}
+ }
+ const BS={cv:document.createElement('canvas'),n:0};
  function cinema(c){
   try{
    const w=Math.max(8,Math.round(RW/5)),h=Math.max(8,Math.round(RH/5));
-   if(BL.cv.width!==w||BL.cv.height!==h){BL.cv.width=w;BL.cv.height=h;BL.x=BL.cv.getContext('2d')}
-   const b=BL.x;b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='copy';b.filter='brightness(.75) contrast(2.6) saturate(1.2) blur(3px)';
-   b.drawImage(cv,0,0,w,h);b.filter='none';b.globalCompositeOperation='source-over';
+   if(BL.cv.width!==w||BL.cv.height!==h){BL.cv.width=w;BL.cv.height=h;BL.x=BL.cv.getContext('2d');BS.cv.width=w;BS.cv.height=h;BS.x=BS.cv.getContext('2d');BS.n=0}
+   const b=BL.x;
+   if(BS.n++%3===0&&PERF.lvl<3){BS.x.globalCompositeOperation='copy';BS.x.drawImage(cv,0,0,w,h); // prima si riduce, senza filtri
+    b.setTransform(1,0,0,1,0,0);b.globalCompositeOperation='copy';b.filter='brightness(.75) contrast(2.6) saturate(1.2) blur(3px)';
+    b.drawImage(BS.cv,0,0);b.filter='none';b.globalCompositeOperation='source-over'}
    c.save();c.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);c.imageSmoothingEnabled=true;c.globalCompositeOperation='screen';c.globalAlpha=.55;c.drawImage(BL.cv,0,0,RW,RH);
    c.globalAlpha=1;c.globalCompositeOperation='soft-light';const g=c.createLinearGradient(0,0,0,RH);g.addColorStop(0,'rgba(20,90,120,.28)');g.addColorStop(.6,'rgba(128,128,128,0)');g.addColorStop(1,'rgba(255,150,70,.22)');c.fillStyle=g;c.fillRect(0,0,RW,RH);
    c.restore();c.imageSmoothingEnabled=false;
