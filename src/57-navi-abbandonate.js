@@ -99,7 +99,29 @@
  const byId=id=>allDerelicts().find(d=>d.id===id);
  window.__derGo=id=>{const d=byId(id);if(!d)return;const p=posOf(d);setTarget({x:p.x+Math.cos(d.ang+.6)*120,y:p.y+Math.sin(d.ang+.6)*120},'derelict',id)};
  window.__derArrive=id=>{const d=byId(id);if(d)menu(d)};
- window.__derBoard=id=>{const d=byId(id);if(!d)return;try{close()}catch(e){}start(d)};
+ /* v5.9.8 · squadra d'abbordaggio: fino a 3 tra equipaggio armato, guardie dell'hangar e creature di bordo */
+ function squadCandidates(){
+  const out=[];
+  try{for(const sh of state.ships){if(sh.escortLease)continue;
+   (sh.crew?.members||[]).forEach((m,i)=>{if(out.filter(o=>o.kind==='crew').length<12)out.push({key:'c:'+sh.uid+':'+i,kind:'crew',name:m.name,sub:(m.role||'Equipaggio')+' · '+sh.name,seed:m.seed||hs(i+7)})});
+  }}catch(e){}
+  try{if(state.ships.some(sh=>!sh.escortLease&&moduleLevel(sh,'hangar')>0))['Vega','Rourke','Nakamura'].forEach((n,i)=>out.push({key:'g:'+i,kind:'guard',name:'Guardia '+n,sub:'Squadra di sicurezza dell’hangar',seed:9100+i}))}catch(e){}
+  try{for(const sh of state.ships){if(sh.escortLease)continue;for(const cr of (biologicalStorage(sh).creatures||[])){let busy=false;try{busy=creatureBusy(sh.uid,cr.id)}catch(e){}if(busy)continue;
+   out.push({key:'b:'+sh.uid+':'+cr.id,kind:'creature',name:cr.name,sub:(cr.trained?'Addestrata':'Non addestrata')+' · '+sh.name,cr,trained:!!cr.trained,seed:cr.seed||cr.id})}}}catch(e){}
+  return out;
+ }
+ window.__derBoard=id=>{const d=byId(id);if(!d)return;const list=squadCandidates();
+  if(!list.length){try{close()}catch(e){}start(d,[]);return}
+  const ic={crew:'🧑‍🚀',guard:'🛡️',creature:'🧬'};
+  const html='<h2>🔦 Squadra d’abbordaggio</h2><p>Scegli fino a <b>3</b> compagni armati che salgono con te sulla '+d.name+'. Durante l’esplorazione puoi mandarne uno pochi metri avanti a farti da scudo (le creature solo se addestrate).</p>'+
+   '<div id="dxSquadList" style="display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto">'+list.map((c,i)=>'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-i="'+i+'" onchange="__derSquadLimit(this)"> '+ic[c.kind]+' <span><b>'+c.name+'</b><br><small>'+c.sub+'</small></span></label>').join('')+'</div>'+
+   '<div class="actions"><button onclick="__derSquadGo(\''+id+'\')">🔦 Abborda</button><button onclick="__derSquadGo(\''+id+'\',1)">Vai da solo</button></div>';
+  window.__derSquadList=list;openMenu('derelictSquad:'+id,()=>window.__derBoard(id),html);
+ };
+ window.__derSquadLimit=el=>{const on=[...document.querySelectorAll('#dxSquadList input:checked')];if(on.length>3){el.checked=false;toast('Al massimo 3 compagni')}};
+ window.__derSquadGo=(id,alone)=>{const d=byId(id);if(!d)return;const list=window.__derSquadList||[];
+  const pick=alone?[]:[...document.querySelectorAll('#dxSquadList input:checked')].map(el=>list[+el.dataset.i]).filter(Boolean).slice(0,3);
+  try{close()}catch(e){}start(d,pick)};
 
  /* ═════════ interno: sparatutto horror in prima persona (raycasting) ═════════ */
  const css=document.createElement('style');css.textContent=`
@@ -116,10 +138,15 @@
 #dxF{position:absolute;right:164px;bottom:58px;width:72px;height:72px;border-radius:50%;text-align:center;font:30px/72px monospace;background:rgba(120,20,16,.8);border:2px solid #ff8a70;touch-action:none;cursor:pointer}
 #dxF:active{background:rgba(220,60,40,.9)}
 #dxAct{position:absolute!important;left:50%;bottom:190px;transform:translateX(-50%);display:none}
+#dxSend{position:absolute;right:168px;bottom:144px;display:none;color:#ffe0d8;background:rgba(30,8,8,.78);border:2px solid #8a3a30;border-radius:12px;padding:7px 11px;font:13px monospace;cursor:pointer}
+#dxPick .pk{color:#ffe0d8;background:rgba(30,8,8,.85);border:2px solid #8a3a30;border-radius:12px;padding:7px 11px;font:13px monospace;cursor:pointer}
+#dxPick{position:absolute;right:12px;bottom:190px;display:none;flex-direction:column;gap:6px;align-items:flex-end}
+#dxPick.on{display:flex}
+#dxSquad{position:absolute;left:12px;top:150px;color:#f2d6cf;font:11px monospace;line-height:1.5;text-shadow:0 0 4px #000;pointer-events:none}
 #dxMsg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);color:#ffd8cc;font:15px monospace;text-align:center;text-shadow:0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .4s;width:86%}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='dx';
- root.innerHTML='<canvas id="dxcv"></canvas><div id="dxtop"><span></span><span style="display:flex;gap:6px;align-items:center"><b id="dxhp"></b><b id="dxleft"></b><button id="dxX">🚪 Fuggi</button></span></div><div id="dxMsg"></div><button id="dxAct"></button><div class="dxstick" id="dxL"><i></i></div><div id="dxF" role="button" title="Spara">🔫</div><div class="dxstick" id="dxR"><i></i></div>';
+ root.innerHTML='<canvas id="dxcv"></canvas><div id="dxtop"><span></span><span style="display:flex;gap:6px;align-items:center"><b id="dxhp"></b><b id="dxleft"></b><button id="dxX">🚪 Fuggi</button></span></div><div id="dxMsg"></div><button id="dxAct"></button><div id="dxSend" role="button">➡️ Avanti</div><div id="dxPick"></div><div id="dxSquad"></div><div class="dxstick" id="dxL"><i></i></div><div id="dxF" role="button" title="Spara">🔫</div><div class="dxstick" id="dxR"><i></i></div>';
  document.body.appendChild(root);
  const cv=root.querySelector('#dxcv'),dc=cv.getContext('2d'),msgEl=root.querySelector('#dxMsg'),actBtn=root.querySelector('#dxAct');
  // levette: sinistra = movimento, destra = mira; il grilletto spara (tienilo premuto per raffiche)
@@ -139,6 +166,18 @@
  addEventListener('keyup',e=>{if(!G)return;keys[e.key.toLowerCase()]=false;if(e.key===' ')trig=false});
  root.querySelector('#dxX').addEventListener('click',()=>{if(G)finish(G.won?'won':'flee')});
  actBtn.addEventListener('click',()=>{if(G&&G.act)G.act()});
+ const sendBtn=root.querySelector('#dxSend'),pickEl=root.querySelector('#dxPick');
+ const canLead=c=>!c.down&&(c.kind!=='creature'||c.trained);
+ sendBtn.addEventListener('click',()=>{if(!G)return;const ok=G.squad.filter(canLead);
+  if(!ok.length){toast(G.squad.some(c=>c.kind==='creature'&&!c.trained&&!c.down)?'🧬 La creatura non è addestrata: non obbedisce a «avanti»':'Nessuno può andare avanti');return}
+  if(ok.length===1){sendAhead(ok[0]);return}
+  pickEl.innerHTML=ok.map(c=>'<div class="pk" role="button" data-n="'+G.squad.indexOf(c)+'">'+(c.kind==='creature'?'🧬 ':c.kind==='guard'?'🛡️ ':'🧑‍🚀 ')+c.name.split(' ')[0]+(c.sent?' · richiama':'')+'</div>').join('');pickEl.classList.toggle('on')});
+ pickEl.addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b||!G)return;pickEl.classList.remove('on');sendAhead(G.squad[+b.dataset.n])});
+ // un compagno avanza di qualche metro nella direzione in cui guardi e tiene la posizione per proteggerti; se è già avanti, torna
+ function sendAhead(c){if(!c||c.down)return;
+  if(c.sent){c.sent=null;msg('↩️ '+c.name.split(' ')[0]+' torna con te',1400);return}
+  const ca=Math.cos(G.pa),sa=Math.sin(G.pa);let dd=.4;while(dd<3.6&&!solid(G.px+ca*(dd+.35),G.py+sa*(dd+.35)))dd+=.1;
+  c.sent={x:G.px+ca*dd,y:G.py+sa*dd};msg((c.kind==='creature'?'🧬 ':'➡️ ')+c.name.split(' ')[0]+' avanza di '+(dd*2.2).toFixed(0)+' m e ti copre',1600)}
 
  /* ── audio sintetizzato ── */
  let AC=null;
@@ -211,7 +250,7 @@
 
  /* ── stato della partita ── */
  let G=null,raf=0,last=0;
- function start(d){
+ function start(d,squad){
   const M=makeMap(d.seed),tex=makeTex(d.seed),kinds=[0,1,2,3].sort((a,b)=>rnd(d.seed+a)-rnd(d.seed+b)).slice(0,2);
   const monsters=[],free=[];for(let y=1;y<M.N-1;y++)for(let x=1;x<M.N-1;x++)if(!M.g[y*M.N+x]&&M.dist[y*M.N+x]>6)free.push([x,y]);
   const n=6+Math.floor(rnd(d.seed+77)*4);
@@ -220,19 +259,37 @@
   // il guardiano davanti al baule
   monsters.push({x:M.chest.x,y:M.chest.y-.01,hp:220,max:220,big:true,kind:kinds[0],sp:1.1,cd:0,alert:false,ph:0,dead:0,hurt:0,boss:true});
   const sprites={};for(const k of kinds)sprites[k]=makeMonster(d.seed,k);
-  G={d,M,tex,monsters,sprites,chestImg:[chestSprite(false),chestSprite(true)],px:1.5,py:1.5,pa:0,hp:100,cool:0,flash:0,shot:0,shake:0,red:0,t:0,won:false,opened:false,distAt:-1,distP:null,scare:4+rnd(d.seed+9)*4,act:null,beat:0,bob:0};
+  const comps=(squad||[]).map((c,i)=>makeComp(c,i));
+  G={d,M,tex,monsters,sprites,squad:comps,beams:[],chestImg:[chestSprite(false),chestSprite(true)],px:1.5,py:1.5,pa:0,hp:100,cool:0,flash:0,shot:0,shake:0,red:0,t:0,won:false,opened:false,distAt:-1,distP:null,scare:4+rnd(d.seed+9)*4,act:null,beat:0,bob:0};
   // guarda verso il primo corridoio libero
   for(const [a,dx,dy] of [[0,1,0],[Math.PI/2,0,1]])if(!M.g[(1+dy)*M.N+1+dx]){G.pa=a;break}
-  root.classList.add('on');resize();msg('🔦 Sei a bordo della '+d.name+'. Il silenzio non è vuoto.',3500);
+  for(const c of comps){c.x=1.5;c.y=1.5}
+  root.classList.add('on');resize();sendBtn.style.display=comps.length?'block':'none';pickEl.classList.remove('on');
+  msg('🔦 Sei a bordo della '+d.name+(comps.length?' con '+comps.map(c=>c.name.split(' ')[0]).join(', '):'')+'. Il silenzio non è vuoto.',3500);
   au();sfx.beat();last=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
   try{if(typeof music!=='undefined'&&music&&music.master)window.__dxMusic=music.master.gain.value}catch(e){}
+ }
+ function humanSprite(guard,seed){const cv=document.createElement('canvas');cv.width=32;cv.height=32;const c=cv.getContext('2d'),suit=guard?'#2c3036':['#3a5578','#5a4a78','#3d6a5a','#6a5a3a'][seed%4],skin=['#e9c3a0','#c98f62','#8d5a3b','#f1d2b6'][(seed>>2)%4];
+  c.fillStyle='#1a1a1e';c.fillRect(12,26,3,6);c.fillRect(17,26,3,6);c.fillStyle=suit;c.fillRect(11,14,10,13);c.fillRect(9,15,3,9);c.fillRect(20,15,3,9);
+  c.fillStyle=guard?'#40454c':skin;c.fillRect(12,6,8,8);if(guard){c.fillStyle='#ff3a2a';c.fillRect(13,9,6,2)}else{c.fillStyle='#1d1d22';c.fillRect(13,9,2,1);c.fillRect(17,9,2,1)}
+  c.fillStyle='#bfc6cf';c.fillRect(11,14,10,2);c.fillStyle='#222';c.fillRect(20,19,7,3);c.fillStyle='#ff6a50';c.fillRect(26,20,2,1);
+  c.fillStyle='rgba(255,240,200,.9)';c.fillRect(9,17,2,2);return c.getImageData(0,0,32,32)}
+ function creatureSprite(cr){const cv=document.createElement('canvas');cv.width=64;cv.height=64;const c=cv.getContext('2d');try{drawArenaCreature(c,cr,32,60,1.25,1)}catch(e){c.fillStyle='#7a9a6a';c.fillRect(20,30,24,24)}return c.getImageData(0,0,64,64)}
+ function makeComp(c,i){
+  const o={...c,idx:i,hp:0,max:0,cd:0,sent:null,down:false,x:1.5,y:1.5,sp:2.4,dmg:16,rate:.75,range:7,img:null};
+  if(c.kind==='guard'){o.max=110;o.dmg=22;o.rate=.6;o.img=humanSprite(true,c.seed)}
+  else if(c.kind==='crew'){o.max=75;o.dmg=16;o.rate=.75;o.img=humanSprite(false,c.seed)}
+  else{let p=null;try{p=creatureProfile(c.cr)}catch(e){}o.max=Math.round(60+(p?p.endurance*.6:30));o.dmg=Math.round(12+(p?p.force*.45:10));o.sp=2.2+(p?p.speed*.012:.4);o.rate=.85;o.range=.95;o.melee=true;o.img=creatureSprite(c.cr)}
+  o.hp=o.max;return o;
  }
  function msg(t,ms){msgEl.textContent=t;msgEl.style.opacity='1';clearTimeout(msg.t);msg.t=setTimeout(()=>{msgEl.style.opacity='0'},ms||2500)}
  function finish(how){
   if(!G)return;const d=G.d;
   if(how==='dead'){const loss=Math.min(Math.floor(state.credits*.05),2500);state.credits-=loss;toast('💀 Sei fuggito a stento dalla '+d.name+(loss?' · −'+loss+' cr in equipaggiamento perso':''))}
   else if(how==='flee'&&!G.opened)toast('🚪 Sei tornato sulla nave: la '+d.name+' è ancora infestata');
-  G=null;cancelAnimationFrame(raf);root.classList.remove('on');actBtn.style.display='none';
+  try{for(const c of G.squad){if(c.kind==='creature'&&c.cr){c.cr.xp=(c.cr.xp||0)+(c.down?1:3)+Math.min(4,c.kills||0)}}
+   const hurt=G.squad.filter(c=>c.down&&c.kind!=='creature');if(hurt.length)toast('🩹 '+hurt.map(c=>c.name.split(' ')[0]).join(', ')+' ferit'+(hurt.length>1?'i':'o')+': li hai riportati a bordo')}catch(e){}
+  G=null;cancelAnimationFrame(raf);root.classList.remove('on');actBtn.style.display='none';sendBtn.style.display='none';pickEl.classList.remove('on');root.querySelector('#dxSquad').textContent='';
   try{save(0,false);updateUI()}catch(e){}
  }
  function openChest(){
@@ -269,12 +326,16 @@
    if(!o.alert&&(d<5.5&&los(o.x,o.y,G.px,G.py)||d<1.6)){o.alert=true;if(G.scare>0){G.scare=0;sfx.screech();G.shake=1;msg('😱 Qualcosa ti ha visto.',1800)}else if(Math.random()<.4)sfx.screech()}
    if(!o.alert){o.ph+=dt;const w=.35*dt;const tx=o.x+Math.cos(o.ph*.7)*w,ty=o.y+Math.sin(o.ph*.9)*w;moveBody(o,tx-o.x,ty-o.y,.3);continue}
    o.cd-=dt;
+   // il bersaglio è il più vicino tra te e i compagni in piedi (chi va avanti ti protegge)
+   let tgt=null,td=d;for(const c of G.squad){if(c.down)continue;const cd2=Math.hypot(c.x-o.x,c.y-o.y);if(cd2<td-.3&&(cd2<1.2||los(o.x,o.y,c.x,c.y))){td=cd2;tgt=c}}
+   if(tgt){if(td>.75){const vx=(tgt.x-o.x)/td,vy=(tgt.y-o.y)/td;moveBody(o,vx*o.sp*dt,vy*o.sp*dt,o.big?.36:.28)}else if(o.cd<=0){o.cd=o.big?1.3:1.0;tgt.hp-=(o.big?18:11)+Math.floor(Math.random()*7);tgt.hurt=1;sfx.hurt();if(tgt.hp<=0){tgt.hp=0;tgt.down=true;tgt.sent=null;msg('⚠️ '+tgt.name.split(' ')[0]+' è a terra!',1800)}}continue}
    if(d>.75){
     let vx=dx/d,vy=dy/d;
     if(!los(o.x,o.y,G.px,G.py)&&G.distP){const ix=Math.floor(o.x),iy=Math.floor(o.y);let best=G.distP[iy*M.N+ix],bx=0,by=0;for(const [ex,ey] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=G.distP[(iy+ey)*M.N+ix+ex];if(v<best){best=v;bx=ex;by=ey}}if(bx||by){vx=(ix+.5+bx-o.x);vy=(iy+.5+by-o.y);const L=Math.hypot(vx,vy)||1;vx/=L;vy/=L}}
     const wob=Math.sin(G.t*3+o.ph)*.35;moveBody(o,(vx-vy*wob)*o.sp*dt,(vy+vx*wob)*o.sp*dt,o.big?.36:.28);
    }else if(o.cd<=0){o.cd=o.big?1.3:1.0;const dmg=(o.big?16:9)+Math.floor(Math.random()*7);G.hp-=dmg;G.red=1;G.shake=.8;sfx.hurt();if(G.hp<=0){G.hp=0;msg('💀 Ti hanno preso. Strisci fino al portello…',2600);const g=G;setTimeout(()=>{if(G===g)finish('dead')},2200);G.dying=true}}
   }
+  stepSquad(dt);
   // battito che accelera quando sono vicini
   G.beat-=dt;if(near<4&&G.beat<=0){sfx.beat();G.beat=.25+near*.18}
   if(!alive&&!G.won){G.won=true;msg('🗝️ È finita. Il baule nella stiva ti aspetta.',4000)}
@@ -283,6 +344,27 @@
   if(!G.opened&&dc2<1.3){actBtn.style.display='block';if(G.won){actBtn.textContent='📦 Apri il baule';G.act=openChest}else{actBtn.textContent='🔒 Il baule è sigillato: eliminali tutti';G.act=null}}
   else if(G.opened){actBtn.style.display='block'}
   else actBtn.style.display='none';
+ }
+ function stepSquad(dt){
+  const M=G.M,ca=Math.cos(G.pa),sa=Math.sin(G.pa);G.beams=G.beams.filter(b=>(b.t-=dt)>0);
+  G.squad.forEach((c,i)=>{
+   c.hurt=Math.max(0,(c.hurt||0)-dt*3);if(c.down)return;c.cd-=dt;
+   // obiettivo: il punto avanzato oppure un posto dietro di te
+   let gx,gy;if(c.sent){gx=c.sent.x;gy=c.sent.y}else{const side=(i-(G.squad.length-1)/2)*.55;gx=G.px-ca*.85-sa*side;gy=G.py-sa*.85+ca*side;if(solid(gx,gy)){gx=G.px-ca*.5;gy=G.py-sa*.5}}
+   // bersaglio
+   let tg=null,td=1e9;for(const o of G.monsters){if(o.dead)continue;const d=Math.hypot(o.x-c.x,o.y-c.y);if(d<(c.melee?5:c.range)&&d<td&&los(c.x,c.y,o.x,o.y)){td=d;tg=o}}
+   if(c.melee&&tg&&(c.trained||c.sent||td<2.2)){gx=tg.x;gy=tg.y}
+   const dx=gx-c.x,dy=gy-c.y,dl=Math.hypot(dx,dy);
+   if(dl>.25){let vx=dx/dl,vy=dy/dl;
+    if(!los(c.x,c.y,gx,gy)&&G.distP&&!c.sent){const ix=Math.floor(c.x),iy=Math.floor(c.y);let best=G.distP[iy*M.N+ix],bx=0,by=0;for(const [ex,ey] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=G.distP[(iy+ey)*M.N+ix+ex];if(v<best){best=v;bx=ex;by=ey}}if(bx||by){vx=ix+.5+bx-c.x;vy=iy+.5+by-c.y;const L=Math.hypot(vx,vy)||1;vx/=L;vy/=L}}
+    const sp=c.sp*dt*Math.min(1,dl*1.5);moveBody(c,vx*sp,vy*sp,.22)}
+   if(tg&&c.cd<=0){
+    if(c.melee){if(td<c.range){c.cd=c.rate;tg.hp-=c.dmg;tg.hurt=1;tg.alert=true;sfx.hit()}}
+    else{c.cd=c.rate+Math.random()*.2;const hitp=Math.random()<.8;if(hitp){tg.hp-=c.dmg;tg.hurt=1;tg.alert=true}G.beams.push({a:{x:c.x,y:c.y},b:{x:tg.x,y:tg.y},t:.12});tone(1100,240,.12,'square',.025)}
+    if(tg.hp<=0&&!tg.dead){tg.dead=.001;c.kills=(c.kills||0)+1;sfx.die();msg('✔ '+c.name.split(' ')[0]+' ne ha abbattuto uno',1300)}
+   }
+  });
+  const sq=root.querySelector('#dxSquad');sq.innerHTML=G.squad.map(c=>(c.kind==='creature'?'🧬 ':c.kind==='guard'?'🛡️ ':'🧑‍🚀 ')+c.name.split(' ')[0]+' '+(c.down?'· a terra':'❤ '+Math.round(c.hp))+(c.sent?' · avanti':'')).join('<br>');
  }
  function shoot(){
   G.cool=.26;G.flash=1;G.shot=.12;sfx.laser();
@@ -322,20 +404,23 @@
    for(let y=y0;y<y1;y++){const ty=Math.floor((y-(half-lh/2))/lh*TEX)&(TEX-1),c=T[ty*TEX+tx];const R=(c&255)*L+rr*120,Gc=((c>>8)&255)*L+rr*10,B=((c>>16)&255)*L+rr*8;u32[y*RW+x]=(255<<24)|(Math.min(255,B)<<16)|(Math.min(255,Gc)<<8)|Math.min(255,R)}
   }
   // sprite: mostri e baule, dal più lontano
-  const spr=[];for(const o of G.monsters)spr.push({x:o.x,y:o.y,o});spr.push({x:M.chest.x,y:M.chest.y,chest:1});
+  const spr=[];for(const o of G.monsters)spr.push({x:o.x,y:o.y,o});spr.push({x:M.chest.x,y:M.chest.y,chest:1});for(const c of G.squad)spr.push({x:c.x,y:c.y,c});
   const inv=1/(plx*sa-ca*ply);
   for(const s of spr)s.d=(s.x-G.px)**2+(s.y-G.py)**2;spr.sort((a,b)=>b.d-a.d);
   for(const s of spr){
    const rx=s.x-G.px,ry=s.y-G.py,tx=inv*(sa*rx-ca*ry),ty=inv*(-ply*rx+plx*ry);if(ty<=.1)continue;
-   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.chest?.55:.8*big)),img=s.chest?G.chestImg[G.opened?1:0]:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)];
-   const top=Math.round(half+RH/ty*.5-size),L=light(Math.sqrt(s.d),sxp/RW),hurt=o?o.hurt:0;
+   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
+   const top=Math.round(half+RH/ty*.5-size*(cc&&cc.down?.35:1)),L=light(Math.sqrt(s.d),sxp/RW)*(cc&&cc.down?.5:1),hurt=o?o.hurt:cc?cc.hurt||0:0,squash=cc&&cc.down?.35:1;
    const fade=o&&o.dead?Math.max(0,1-o.dead/6):1;if(fade<=0)continue;
-   for(let x=Math.max(0,sxp-size/2|0);x<Math.min(RW,sxp+size/2);x++){if(ty>=zb[x])continue;const u=Math.floor((x-(sxp-size/2))/size*32);if(u<0||u>31)continue;
-    for(let y=Math.max(0,top);y<Math.min(RH,top+size);y++){const v=Math.floor((y-top)/size*32),i=(v*32+u)*4,a=img.data[i+3];if(a<40)continue;
+   for(let x=Math.max(0,sxp-size/2|0);x<Math.min(RW,sxp+size/2);x++){if(ty>=zb[x])continue;const u=Math.floor((x-(sxp-size/2))/size*IW);if(u<0||u>=IW)continue;
+    for(let y=Math.max(0,top);y<Math.min(RH,top+size*squash);y++){const v=Math.floor((y-top)/(size*squash)*IH),i=(v*IW+u)*4,a=img.data[i+3];if(a<40)continue;
      let R=img.data[i]*L+hurt*140,Gc=img.data[i+1]*L,B=img.data[i+2]*L;if(s.chest&&G.won&&!G.opened){R+=20;Gc+=30+20*Math.sin(G.t*4);B+=40}
      u32[y*RW+x]=(255<<24)|(Math.min(255,B*fade)<<16)|(Math.min(255,Gc*fade)<<8)|Math.min(255,R*fade)}}
   }
   lc.putImageData(buf,0,0);
+  // raggi laser dei compagni
+  if(G.beams.length){const P=(wx,wy)=>{const rx=wx-G.px,ry=wy-G.py,tx=inv*(sa*rx-ca*ry),ty=inv*(-ply*rx+plx*ry);return ty>.15?{x:RW/2*(1+tx/ty),y:half+RH/ty*.05,ty}:null};
+   lc.save();lc.globalCompositeOperation='lighter';for(const b of G.beams){const a=P(b.a.x,b.a.y),e=P(b.b.x,b.b.y);if(!a||!e)continue;lc.strokeStyle='rgba(255,90,70,.9)';lc.lineWidth=1;lc.beginPath();lc.moveTo(a.x,a.y);lc.lineTo(e.x,e.y);lc.stroke()}lc.restore()}
   const W2=cv.width,H2=cv.height;dc.imageSmoothingEnabled=false;dc.drawImage(low,0,0,W2,H2);
   // alone della torcia e vignetta
   const g=dc.createRadialGradient(W2/2,H2*.5,W2*.08,W2/2,H2*.5,Math.max(W2,H2)*.62);g.addColorStop(0,'rgba(255,230,180,.07)');g.addColorStop(.45,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.92)');dc.fillStyle=g;dc.fillRect(0,0,W2,H2);

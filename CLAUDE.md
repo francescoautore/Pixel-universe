@@ -65,6 +65,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - `src/54-biblioteca-lore.js` (16 KB) — generatore di libri della Fortezza: misteri, creature, avvenimenti, regole, leggi, racconti (`fortressLoreBooks`)
 - `src/55-luce-sulle-navi.js` (4 KB) — chiaroscuro della stella sugli scafi (maschera per 16 direzioni) e cono d'ombra per le navi disegnate fuori dal traffico
 - `src/57-navi-abbandonate.js` (25 KB) — 3-4 navi abbandonate per galassia ai margini dei sistemi (`allDerelicts`, sprite scuri generati), abbordaggio in prima persona horror a raycasting (torcia, pistola laser, mostri generati, baule con tecnologia via `relicLootRaw`), comandi twin-stick (`__twinStick`) anche per la caccia sul pianeta (`__s3.aim`)
+- `src/58-prove-creature-animate.js` (9 KB) — scene animate nella cella per le prove delle creature (osservazione, visita umana, compagnia, combattimento), avvolgendo `creatureTrial`/`creatureDetailMenu`
+- Squadra d'abbordaggio (src/57): `squadCandidates` (equipaggio, guardie se c'è un hangar, creature), `makeComp`, `stepSquad`, pulsante «Avanti» (`sendAhead`)
 - `src/56-battaglie-nel-sistema.js` (13 KB) — battaglie nello spazio reale del sistema: arena invisibile 3600 (`combatWidth/Height` sono `let`), nemici fuori schermo, ostacoli (`obstacles`) che bloccano i colpi con impatto, coperture/schivate/fuga, telecamera che segue l'ammiraglia, barra comandi compatta
 
 ## Fortezza della solitudine (src/49-…)
