@@ -118,9 +118,9 @@
  addEventListener('resize',()=>{if(S)resize()});
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
- const ROOM={x0:-3,x1:3,z0:-2.5,z1:2.5,h:2.8,h2:2.6};
+ const ROOM={x0:-3.45,x1:3.45,z0:-2.875,z1:2.875,h:2.8,h2:2.6}; // v5.9.14: interni +15% (i mobili restano dov'erano, si spostano solo le pareti e ciò che vi è appoggiato)
  const GY=-6;
- const GAL={x0:-6.8,dz0:1.55,dz1:2.35,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
+ const GAL={x0:-7.25,dz0:1.55,dz1:2.35,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
   const e=site.env,sd=e.seed;
   const wood=e.style==='wood';
@@ -256,11 +256,23 @@
   const so=P.sofa,so2=dk(so,.82),lg=wood?[70,48,30]:[60,60,60];
   box(sc,-5.9,.32,.95,-3.9,.45,1.35,[so,so2,so2,so2,so2,so2],'solid','tnsew');
   for(const lx of [-5.85,-3.99])box(sc,lx,0,1.0,lx+.09,.32,1.3,lg,'solid','nsew');
-  // tavolo con la mappa stellare
-  box(sc,-5.4,0,-1.3,-4.4,.74,-.5,wood?[[90,60,36],[70,46,28]]:[[60,62,66],[48,50,54]],'solid','nsew');
-  box(sc,-5.45,.74,-1.35,-4.35,.8,-.45,[40,44,52],'solid','tnsew');
-  quad(sc,[[-5.35,.805,-1.25],[-5.35,.805,-.55],[-4.45,.805,-.55],[-4.45,.805,-1.25]],[40,110,200],'marquee',{bias:.05});
-  for(let k=0;k<9;k++){const sx=-5.3+R(k*7+1)*.8,sz=-1.2+R(k*7+2)*.6;quad(sc,[[sx,.81,sz],[sx,.81,sz+.03],[sx+.03,.81,sz+.03],[sx+.03,.81,sz]],[230,240,255],'marquee',{bias:.08})}
+  // tavolo da ping pong (al posto della mappa stellare): lungo l'asse z, rete a metà
+  {const tx0=-5.6,tx1=-4.1,tz0=-2.25,tz1=.49,ty=.76,tm=(tz0+tz1)/2,leg=wood?[70,48,30]:[50,52,56];
+   for(const [lx,lz] of [[tx0+.12,tz0+.25],[tx1-.18,tz0+.25],[tx0+.12,tz1-.31],[tx1-.18,tz1-.31]])box(sc,lx,0,lz,lx+.06,ty-.03,lz+.06,leg,'solid','nsew');
+   box(sc,tx0,ty-.03,tz0,tx1,ty,tz1,[[26,92,70],[18,64,48]],'solid','tnsew');
+   const W=[235,240,235],y=ty+.004,e=.02;
+   quad(sc,[[tx0,y,tz0],[tx0,y,tz1],[tx0+e,y,tz1],[tx0+e,y,tz0]],W,'solid',{bias:.06});
+   quad(sc,[[tx1-e,y,tz0],[tx1-e,y,tz1],[tx1,y,tz1],[tx1,y,tz0]],W,'solid',{bias:.06});
+   quad(sc,[[tx0,y,tz0],[tx0,y,tz0+e],[tx1,y,tz0+e],[tx1,y,tz0]],W,'solid',{bias:.06});
+   quad(sc,[[tx0,y,tz1-e],[tx0,y,tz1],[tx1,y,tz1],[tx1,y,tz1-e]],W,'solid',{bias:.06});
+   const cx=(tx0+tx1)/2;quad(sc,[[cx-.006,y,tz0],[cx-.006,y,tz1],[cx+.006,y,tz1],[cx+.006,y,tz0]],W,'solid',{bias:.06});
+   box(sc,tx0-.05,ty,tm-.008,tx1+.05,ty+.15,tm+.008,[[225,225,225],[200,200,200]],'solid','tnsew');
+   for(const px of [tx0-.05,tx1+.03])box(sc,px,ty-.04,tm-.02,px+.02,ty+.16,tm+.02,[40,40,40],'solid','tnsew');
+   // racchette e pallina appoggiate
+   quad(sc,[[cx-.5,y+.01,tz0+.35],[cx-.5,y+.01,tz0+.5],[cx-.35,y+.01,tz0+.5],[cx-.35,y+.01,tz0+.35]],[200,40,40],'solid',{bias:.08});
+   quad(sc,[[cx+.35,y+.01,tz1-.5],[cx+.35,y+.01,tz1-.35],[cx+.5,y+.01,tz1-.35],[cx+.5,y+.01,tz1-.5]],[30,30,30],'solid',{bias:.08});
+   box(sc,cx+.1,y,tz0+.7,cx+.14,y+.04,tz0+.74,[250,250,240],'solid','tnsew');
+   sc.pong={x:cx,y:ty,z:tm};}
   // teche con cristalli lungo la parete ovest
   [[-1.0,[170,90,255]],[0,[80,220,255]],[1.0,[255,190,90]]].forEach(([z,col])=>{
    box(sc,X0+.1,0,z-.22,X0+.5,.95,z+.22,[[80,80,86],[60,60,66]],'solid','tnse');
@@ -273,15 +285,15 @@
   quad(sc,[[-5.8,1.35,z0+.05],[-4.2,1.35,z0+.05],[-4.2,1.62,z0+.05],[-5.8,1.62,z0+.05]],[110,80,120],'solid',{bias:.06});
   quad(sc,[[-5.8,1.1,z0+.05],[-4.2,1.1,z0+.05],[-4.2,1.35,z0+.05],[-5.8,1.35,z0+.05]],[50,70,60],'solid',{bias:.06});
   // pianta
-  box(sc,-3.75,0,-2.3,-3.35,.4,-1.95,[[150,90,60],[120,70,45]],'solid','tnsew');
-  for(let i=0;i<6;i++){const a=i*TAU/6,lx=-3.55+Math.cos(a)*.18,lz=-2.12+Math.sin(a)*.18;quad(sc,[[-3.55,.4,-2.12],[lx,1.1+R(i+40)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
-  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.9,.95,-3.9,1.35],[-5.45,-1.35,-4.35,-.45],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-3.8,-2.35,-3.3,-1.9])}
+  box(sc,-4.2,0,-2.3,-3.8,.4,-1.95,[[150,90,60],[120,70,45]],'solid','tnsew');
+  for(let i=0;i<6;i++){const a=i*TAU/6,lx=-4.0+Math.cos(a)*.18,lz=-2.12+Math.sin(a)*.18;quad(sc,[[-4.0,.4,-2.12],[lx,1.1+R(i+40)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
+  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.9,.95,-3.9,1.35],[-5.6,-2.25,-4.1,.49],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-4.25,-2.35,-3.75,-1.9])}
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
     gradoni. Di sopra: tavolo da pranzo con sei sedie e lampada a sospensione, salotto con divano, tavolino,
     tappeto e cuscini a terra, poltroncina davanti alla vetrata nord-est, tre cabinati da sala giochi. */
- const ST={xa:-2.0,xb:1.5,za:-2.48,zb:-1.62},LIB=[[-1,-.35,.5],[-.35,.3,1.02],[.3,.95,1.54],[.95,1.25,1.98]];
+ const ST={xa:-2.0,xb:1.5,za:ROOM.z0+.02,zb:ROOM.z0+.88},LIB=[[-1,-.35,.5],[-.35,.3,1.02],[.3,.95,1.54],[.95,1.25,1.98]];
  const stairH=x=>clamp((x-ST.xa)/(ST.xb-ST.xa),0,1)*ROOM.h;
  function qo(sc,pts,col,kind,out,extra){let n=normalOf(pts);if(out&&n[0]*out[0]+n[1]*out[1]+n[2]*out[2]<0)pts=pts.slice().reverse();quad(sc,pts,col,kind,extra)}
  const ARCADE=[{z:2.15,body:[28,26,40],side:[200,40,120],mq:[255,80,180],game:0,name:'GALAXY RAID'},{z:1.45,body:[24,30,36],side:[40,170,220],mq:[90,220,255],game:1,name:'MAZE MUNCH'},{z:.8,body:[36,28,24],side:[240,170,40],mq:[255,200,80],game:2,name:'NEON RACER'}];
@@ -1051,8 +1063,8 @@
   sc.catScreen={x:x-.05*s,y:y-.1*s,r:.25*s};
  }
  /* ───────── movimento ───────── */
- const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[-3,-1,-2.3,1.45],[-1.4,-2.5,1.6,-1.55],[2.4,-2.3,2.75,-1.85],[2.3,1.85,2.8,2.35],[-1.85,.45,-1.05,1.35]];
- const SOLID1=[[-3,.4,-2.15,2.55],[-3,-1.5,-2.3,-.6],[-3,-.6,-2.5,.5],[-1.45,.05,1.35,2.35],[1.85,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.0,-2.5,.9,-1.55]];
+ const SOLID=[[-1.5,-.8,1.4,.2],[-.65,.5,.65,1.2],[ROOM.x0,-1,ROOM.x0+.7,1.45],[ST.xa+.35,ROOM.z0,.2,ST.zb],[.2,ROOM.z0,1.6,ROOM.z0+.4],[2.4,-2.3,2.75,-1.85],[2.3,1.85,2.8,2.35],[-1.85,.45,-1.05,1.35]];
+ const SOLID1=[[ROOM.x0,.4,ROOM.x0+.85,2.55],[ROOM.x0,-1.5,ROOM.x0+.7,-.6],[ROOM.x0,-.6,ROOM.x0+.5,.5],[-1.45,.05,1.35,2.35],[1.85,-1.6,2.95,-.75],[1.7,-.1,2.7,.65],[2.1,1.5,2.95,2.45],[-2.0,ROOM.z0,.9,ST.zb+.07]];
  function stepMove(sc,dt){
   const cam=sc.cam,sp=1.4,fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let vx=(fx*-joy.y+rx*joy.x)*sp,vz=(fz*-joy.y+rz*joy.x)*sp;
@@ -1220,6 +1232,7 @@
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
   if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
    if(hitJuke(px,py)){tapJuke();return}
+   {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
    if(hitLibrary(px,py)){openShelf();return}
    if(hitDoor(px,py)){tapDoor();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
@@ -1950,7 +1963,7 @@
  function partySlots(){
   // ogni posto ha un gruppo: chi gioca, chi mangia, chi legge sulle scale, gruppetti da tre a terra, divani, finestre
   const U=ROOM.h,C=S.chairs||[],yawOf=f=>f==='n'?0:f==='s'?PI:f==='e'?PI/2:-PI/2,L={};
-  L.play=ARCADE.map(a=>({act:'play',pose:'arcade',x:-1.62,y:U,z:a.z,yaw:-PI/2,lvl:1}));
+  L.play=ARCADE.map(a=>({act:'play',pose:'arcade',x:ROOM.x0+1.38,y:U,z:a.z,yaw:-PI/2,lvl:1}));
   L.eat=[0,1,4,2,3].map(i=>C[i]).filter(Boolean).map(ch=>({act:'eat',pose:'chair',x:ch[0],y:U,z:ch[1],yaw:yawOf(ch[2]),seat:U+.49,lvl:1}));
   L.sofa=[2.25,2.7].map(x=>({act:'talk',pose:'sofa',x,y:U,z:-1.08,yaw:0,seat:U+.42,lvl:1,glass:'red'}));
   // sulle scale, seduti a leggere (gradini a metà e in alto)
@@ -2456,7 +2469,7 @@
  function stopJ(keepList){
   for(const k in J.els){const el=J.els[k];try{el.pause()}catch(e){}}
   if(J.seq){clearInterval(J.seq.timer);J.seq=null}
-  J.cur=-1;if(!keepList){J.list=null;J.loop=false;muteGame(false)}refreshJ();
+  J.cur=-1;if(!keepList){J.list=null;J.loop=false;if(!S)muteGame(false)}refreshJ();
  }
  function playJ(i){
   Snd.start();const bus=jBus(),t=JT[i];if(!t)return;stopJ(true);J.cur=i;muteGame(true);
@@ -2563,6 +2576,10 @@
  function openJuke(){refreshJ();juke.classList.add('on');requestAnimationFrame(drawPanel)}
  // telecomando: il jukebox si comanda da qualunque punto della casa (anche da fuori)
  root.querySelector('#fzmusic').addEventListener('click',e=>{e.stopPropagation();if(juke.classList.contains('on'))juke.classList.remove('on');else openJuke()});
+ function hitArcade(px,py){if(!S)return -1;
+  if(S.cam.y>ROOM.h+.15){for(const a of ARCADE){const q=project(S.cam,[ROOM.x0+.61,ROOM.h+1.37,a.z]);if(q&&q.z<3.2&&Math.abs(q.x-px)<Math.max(14,F/q.z*.3)&&Math.abs(q.y-py)<Math.max(14,F/q.z*.32))return a.game}}
+  else if(S.pong){const p=S.pong;for(const dz of [-.9,0,.9]){const q=project(S.cam,[p.x,p.y,p.z+dz]);if(q&&q.z<4.5&&Math.hypot(q.x-px,q.y-py)<Math.max(16,F/q.z*.55))return 3}}
+  return -1}
  function hitJuke(px,py){if(!S||!S.jukeAt||S.cam.y<ROOM.h+.15)return false;for(const dy of [-.5,0,.45]){const q=project(S.cam,[S.jukeAt[0],S.jukeAt[1]+dy,S.jukeAt[2]]);if(q&&q.z<9&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.3))return true}return false}
  function tapJuke(){const d=Math.hypot(S.cam.x-S.jukeAt[0],S.cam.z-S.jukeAt[2]);if(d<2.3){openJuke();return}if(J.cur>=0)stopJ();else playlistJ(['ritmo','alieno'],false)}
 
@@ -2700,9 +2717,10 @@
   root.querySelector('#fztitle').innerHTML='🏔️ Fortezza della solitudine<small></small>';
   root.classList.add('on');setOutside(true);
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
+  muteGame(true); // nella fortezza tace la colonna sonora: suona solo il jukebox
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;try{window.__fzArcadeClose&&window.__fzArcadeClose()}catch(e){}muteGame(false);root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  window.__fzLib={markRead:b=>markRead(b),buildBooks:()=>buildBooks(),openShelf:()=>openShelf(),openBook:i=>{BOOKS=BOOKS||buildBooks();openBook(i)},sitOn:s=>sitOn(s)};window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;window.fortressLightning=()=>{if(S)lightning(S)};
 })();
 

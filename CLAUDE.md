@@ -71,6 +71,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Esploratori della squadra (src/57): `scoutStep` segue il corridoio finché vede un alieno, poi urla (`o.lure`); i compagni al centro della visuale sono semitrasparenti
 - `src/56-battaglie-nel-sistema.js` (13 KB) — battaglie nello spazio reale del sistema: arena invisibile 3600 (`combatWidth/Height` sono `let`), nemici fuori schermo, ostacoli (`obstacles`) che bloccano i colpi con impatto, coperture/schivate/fuga, telecamera che segue l'ammiraglia, barra comandi compatta
 
+- `src/60-arcade-giocabili.js` — i cabinati della fortezza giocabili davvero (`window.__fzArcade(g)`: 0 Galaxy Raid, 1 Maze Munch, 2 Neon Racer, 3 Ping pong), schermo 240×320, record in `state.arcadeHi`; tocco sul cabinato/tavolo → `hitArcade` in src/49
+
 ## Fortezza della solitudine (src/49-…)
 - Interno: `buildRoom` (piano terra) + `buildUpper` (scala, libreria sotto la scala, piano di sopra). Facce con `lvl` 0/1/2(scala).
 - Esterno: `buildOutside` (legno) / `buildBrutal`; mare: `drawSea`, `stepSpray`. Audio: oggetto `Snd`.
@@ -82,6 +84,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - v5.9.5: esterno sempre monolitico (`buildBrutal`: ala ovest piena, tetto alto `RT`, pianoro a quota `GY`=-6), LED caldi sulle scale (`sc.leds`, facce con `led`), resa cinematografica `cinema()`, porta che si spalanca da dentro (`tapDoor`, `stepGust`, `S.wet`).
 - v5.9.9: gigante di 130 m che si china alle vetrate (`drawGiant`, `giantPose`, `__fzGiant()` per provarlo); canto di balena al posto del verso etereo (`Snd.call`, max 1 ogni 3 min, ≤6 s).
 - v5.9.13: monolite allargato anche verso sud (`MS`, nicchia d'ingresso `NX0..NX1`, la scala parte da `sc.nicheZ`); galleria interna nell'ala ovest (`GAL`, `buildGallery`, varco in fondo alla parete ovest, movimento in `stepMove`).
+- v5.9.14: interni +15% (`ROOM` ±3.45 × ±2.875; mobili fermi, pareti e oggetti a muro seguono `ROOM`, scala `ST` legata a `ROOM.z0`), tavolo da ping pong nella galleria (`sc.pong`), colonna sonora muta per tutta la visita (`muteGame(true)` in `openFortress`; suona solo il jukebox).
 - Modellino dell'ammiraglia sopra la libreria: `buildFlagshipModel` (posizione `MODEL`, luce calda in `lightAt`).
 - Libri: `buildBooks` (50 classici + lore fino a `LIB_TOTAL`), `throwAway` / `putBack`, libri buttati in `state.booksThrown`.
 
