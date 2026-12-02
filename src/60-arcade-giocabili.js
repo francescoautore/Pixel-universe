@@ -171,8 +171,8 @@ const pong={
   for(let k=0;k<12;k++){vv=(tv-b.v)/T;vu=(tu-u)/T;vh=(-h+.5*GR*T*T)/T;const tn=(.5-b.v)/vv,hn=h+vh*tn-.5*GR*tn*tn;if(hn>.14)break;T+=.06}
   b.vv=vv;b.vu=vu;b.vh=vh;G.ball=b;beep(who==='p'?720:560,.05,'square',.05);G.msg=''},
  point(G,toP){if(toP){G.ps++;G.score+=10;beep(880,.2,'triangle',.06,300)}else{G.as++;beep(220,.3,'triangle',.06,-100)}
-  G.ball=null;G.wait=1.1;const tot=G.ps+G.as;G.serve=(tot>=20?tot%2:Math.floor(tot/2)%2)?'a':'p';
-  if((G.ps>=11||G.as>=11)&&Math.abs(G.ps-G.as)>=2){if(G.ps>G.as){G.won++;G.score+=100;G.msg='PARTITA VINTA '+G.ps+'-'+G.as;G.lvl++;G.ps=G.as=0;G.wait=2.4;beep(520,.6,'triangle',.07,520)}
+  G.ball=null;G.wait=1.1;const tot=G.ps+G.as;if(tot===7&&!G.counted){G.counted=1;played(3)}G.serve=(tot>=20?tot%2:Math.floor(tot/2)%2)?'a':'p';
+  if((G.ps>=11||G.as>=11)&&Math.abs(G.ps-G.as)>=2){if(G.ps>G.as){G.won++;G.counted=0;G.score+=100;G.msg='PARTITA VINTA '+G.ps+'-'+G.as;G.lvl++;G.ps=G.as=0;G.wait=2.4;beep(520,.6,'triangle',.07,520)}
    else{G.final=G.ps+'-'+G.as;over(G,'HAI PERSO '+G.ps+'-'+G.as)}}},
  step(G,dt){const k=steerKey();if(inp.down)G.pu+=(clamp((inp.x-W/2)/100,-1.3,1.3)-G.pu)*Math.min(1,dt*12);else G.pu=clamp(G.pu+k*2.6*dt,-1.3,1.3);
   const b=G.ball;
@@ -204,7 +204,8 @@ const pong={
 const GAMES=[raid,munch,racer,pong];
 
 function start(){G.mode='play';G.score=0;G.parts=[];G.t=0;GAMES[G.g].init(G);beep(440,.08,'square',.05);setTimeout(()=>beep(660,.08,'square',.05),90);setTimeout(()=>beep(880,.12,'square',.05),180)}
-function over(G,why){G.mode='over';G.ot=0;G.why=why||'GAME OVER';G.newHi=saveHi(G.g,G.score);try{if(G.newHi&&typeof saveGame==='function')saveGame()}catch(e){}}
+function played(g){try{if(typeof state!=='undefined'&&state){state.arcadePlays=state.arcadePlays||{};state.arcadePlays[g]=(state.arcadePlays[g]||0)+1}}catch(e){}}
+function over(G,why){played(G.g);G.mode='over';G.ot=0;G.why=why||'GAME OVER';G.newHi=saveHi(G.g,G.score);try{if(G.newHi&&typeof saveGame==='function')saveGame()}catch(e){}}
 function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!G)return;G.t+=dt;
  if(!inp.down)inp.vx*=Math.pow(.02,dt);
  if(G.mode==='title'){if(inp.tap||inp.k[' ']||inp.k.Enter)start()}

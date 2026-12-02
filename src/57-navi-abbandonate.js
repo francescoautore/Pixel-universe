@@ -302,6 +302,7 @@
  function msg(t,ms){msgEl.textContent=t;msgEl.style.opacity='1';clearTimeout(msg.t);msg.t=setTimeout(()=>{msgEl.style.opacity='0'},ms||2500)}
  function finish(how){
   if(!G)return;const d=G.d;
+  try{if(G.opened)state.derelictOpened=(state.derelictOpened||0)+1;window.dispatchEvent(new CustomEvent('pu-derelict',{detail:{id:d.id,how,opened:!!G.opened,custom:!!d.custom}}))}catch(e){}
   if(how==='dead'){const loss=Math.min(Math.floor(state.credits*.05),2500);state.credits-=loss;toast('💀 Sei fuggito a stento dalla '+d.name+(loss?' · −'+loss+' cr in equipaggiamento perso':''))}
   else if(how==='flee'&&!G.opened)toast('🚪 Sei tornato sulla nave: la '+d.name+' è ancora infestata');
   try{for(const c of G.squad){if(c.kind==='creature'&&c.cr){c.cr.xp=(c.cr.xp||0)+(c.down?1:3)+Math.min(4,c.kills||0)}}
@@ -499,7 +500,7 @@
   if(!G.dying)step(dt);else{G.t+=dt;G.red=Math.min(1,G.red+dt)}
   render();
  }
- window.__derelicts={all:allDerelicts,here,start:id=>{const d=byId(id)||allDerelicts()[0];start(d)},finish,get G(){return G}};
+ window.__derelicts={all:allDerelicts,here,start:id=>{const d=byId(id)||allDerelicts()[0];start(d)},startCustom:(d,squad)=>start({...d,custom:true},squad||[]),finish,get G(){return G}};
 
  /* ═════════ stessi comandi da sparatutto nella caccia sul pianeta ═════════
     levetta sinistra: movimento (già presente) · levetta destra: mira · grilletto accanto alla levetta destra */

@@ -13143,7 +13143,7 @@ function novelFinishChapter(option){
  const y=ylemState();for(const id of c.secrets||[])if(!y.revealed.includes(id))y.revealed.push(id);
  const page={ch:n.ch,title:c.title,text:c.diary?.[novelDominant()]||'',day:state.day};
  n.diary.push(page);
- if(n.ch===8&&n.campaign!=='foresta'){const key=state.owned.at(-1);if(key){(state.planetIdentity??={})[key]={...(state.planetIdentity[key]||{}),name:'Nuova Elia'};const [si,pi]=key.split(':').map(Number);if(systems[si]?.planets[pi])systems[si].planets[pi].name='Nuova Elia'}}
+ if(n.ch===8&&n.campaign!=='foresta'&&n.campaign!=='seme'){const key=state.owned.at(-1);if(key){(state.planetIdentity??={})[key]={...(state.planetIdentity[key]||{}),name:'Nuova Elia'};const [si,pi]=key.split(':').map(Number);if(systems[si]?.planets[pi])systems[si].planets[pi].name='Nuova Elia'}}
  log('📖 Capitolo '+novelChapNo(n.ch)+' concluso · '+c.title);
  playStinger(true);
  const final=n.ch>=novelChapters.length-1;

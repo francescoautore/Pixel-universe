@@ -1035,10 +1035,11 @@ drawNovelGalaxyMarker=function(ox,oy,z){
 const MODES={
  sandbox:{label:'Sandbox',icon:'🪐',color:'#63e0b4',bg:'rgba(99,224,180,.10)'},
  piega:{label:'Storia 1 · La Piega di Solaria',icon:'📖',color:'#ffd777',bg:'rgba(255,215,119,.10)'},
- foresta:{label:'Storia 2 · La Foresta Nera',icon:'🌑',color:'#b48cff',bg:'rgba(180,140,255,.12)'}
+ foresta:{label:'Storia 2 · La Foresta Nera',icon:'🌑',color:'#b48cff',bg:'rgba(180,140,255,.12)'},
+ seme:{label:'Storia 3 · Il Seme sotto la Montagna',icon:'🌱',color:'#7dffb0',bg:'rgba(125,255,176,.10)'}
 };
 const SLOTS=4;
-const modeOfState=s=>s?.saveMode||(s?.novel?.campaign==='foresta'?'foresta':s?.novel?'piega':'sandbox');
+const modeOfState=s=>s?.saveMode||(s?.novel?.campaign==='foresta'?'foresta':s?.novel?.campaign==='seme'?'seme':s?.novel?'piega':'sandbox');
 const autoKey=mode=>'pu_auto_'+mode;
 const modeSlotKey=(mode,i)=>'pu_'+mode+'_slot'+i;
 window.currentSaveMode=()=>modeOfState(state);
@@ -1076,8 +1077,8 @@ save=function(slot=0,notify=true){
 function describe(data){
  const s=data.state,mode=modeOfState(s);
  let story='';
- if(s.novel){const ch=(mode==='foresta'?forestChapters:novelChaptersPiega)[s.novel.ch];
-  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
+ if(s.novel){const ch=(mode==='foresta'?forestChapters:mode==='seme'?(window.novelChaptersSeme||[]):novelChaptersPiega)[s.novel.ch];
+  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'||mode==='seme'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
  return 'Giorno '+s.day+' · '+Math.floor(s.credits)+' cr · '+s.ships.length+' navi · '+s.owned.length+' pianeti'+story;
 }
 function saveCard(mode,key,label,slot,canSave){
@@ -1096,7 +1097,7 @@ function loadKey(key){
 window.loadSaveKey=loadKey;
 function savesHtml(canSaveMode){
  let html='';
- for(const mode of ['sandbox','piega','foresta']){
+ for(const mode of ['sandbox','piega','foresta','seme']){
   const M=MODES[mode];
   html+='<h3 style="color:'+M.color+'">'+M.icon+' '+esc2(M.label)+(mode===canSaveMode?' · partita in corso':'')+'</h3>';
   html+=saveCard(mode,autoKey(mode),'Salvataggio automatico',0,false);
@@ -1106,7 +1107,7 @@ function savesHtml(canSaveMode){
 }
 showSaves=function(){
  const mode=modeOfState(state);
- openMenu('showSaves',showSaves,'<h2>💾 Salva e carica</h2><p class="muted">Sandbox, Storia 1 e Storia 2 hanno salvataggi separati. Puoi salvare solo nella sezione della partita in corso.</p>'+
+ openMenu('showSaves',showSaves,'<h2>💾 Salva e carica</h2><p class="muted">Sandbox e ogni storia hanno salvataggi separati. Puoi salvare solo nella sezione della partita in corso.</p>'+
   (lastSaveError?'<p style="color:#ffb7a5">Ultimo errore: '+esc2(lastSaveError)+'</p>':'')+savesHtml(mode)+
   '<div class="chips">'+btn('▶ Nuova partita',newGameMenu)+btn('Esporta partita',exportGameSave)+btn('Importa file',pickGameSave)+'</div>');
 };
@@ -1123,9 +1124,9 @@ function story1Done(){
  return false;
 }
 function titleScreen(){
- const last=localStorage.getItem('pu_last'),hasAny=['sandbox','piega','foresta'].some(m=>localStorage.getItem(autoKey(m)));
- openMenu('title',titleScreen,'<div class="title-screen"><h1>✦ PIXEL UNIVERSE</h1><p class="muted">Galassie, sbarchi, guerre e due storie</p>'+
-  '<div class="mode-pick">'+btn('▶ Nuova partita<br><small>Scegli Sandbox, Storia 1 o Storia 2</small>',newGameMenu)+
+ const last=localStorage.getItem('pu_last'),hasAny=['sandbox','piega','foresta','seme'].some(m=>localStorage.getItem(autoKey(m)));
+ openMenu('title',titleScreen,'<div class="title-screen"><h1>✦ PIXEL UNIVERSE</h1><p class="muted">Galassie, sbarchi, guerre e tre storie</p>'+
+  '<div class="mode-pick">'+btn('▶ Nuova partita<br><small>Scegli Sandbox o una delle tre storie</small>',newGameMenu)+
   btn('📂 Carica partita<br><small>'+(hasAny?'Salvataggi divisi per modalità':'Nessun salvataggio trovato')+'</small>',()=>showSaves())+'</div>'+
   (last&&localStorage.getItem(autoKey(last))?'<div class="chips">'+btn('↻ Continua: '+esc2(MODES[last].label),()=>loadKey(autoKey(last)))+'</div>':'')+'</div>');
 }
@@ -1138,13 +1139,13 @@ function newGameMenu(){
  openMenu('newGame',newGameMenu,'<h2>▶ Nuova partita</h2><div class="mode-pick">'+
   card('sandbox','Universo libero, senza trama: commercia, esplora e conquista',()=>beginNew('sandbox'))+
   card('piega','13 capitoli, scelte, crescita del personaggio e tre finali',()=>beginNew('piega'))+
-  card('foresta','34 capitoli · '+forestTotal()+' missioni · la Goccia, il Consiglio dei Venti e la Black Forest',()=>beginNew('foresta'),!unlocked)+
+  card('foresta','34 capitoli · '+forestTotal()+' missioni · la Goccia, il Consiglio dei Venti e la Black Forest',()=>beginNew('foresta'))+
+  card('seme','11 capitoli · la festa, Nara, una promessa, il seme vethrano, la guerra e l’assedio della Fortezza',()=>beginNew('seme'))+
   '</div><div class="chips">'+btn('◂ Indietro',titleScreen)+'</div>');
 }
 window.newGameMenu=newGameMenu;
 window.beginNew=beginNew;
 function beginNew(mode){
- if(mode==='foresta'&&!story1Done()){toast('Finisci prima la Storia 1');return}
  const prev=localStorage.getItem(autoKey(mode));
  if(prev){let free=0;for(let i=1;i<=SLOTS;i++)if(!localStorage.getItem(modeSlotKey(mode,i))){free=i;break}
   if(free)localStorage.setItem(modeSlotKey(mode,free),prev);
@@ -1158,6 +1159,7 @@ function beginNew(mode){
  close();
  if(mode==='sandbox'){state.gameMode='sandbox';save(0,false);welcomeSandbox()}
  else if(mode==='piega'){save(0,false);startNovel()}
+ else if(mode==='seme'&&window.startSeme)window.startSeme();
  else startForesta();
  updateUI();
 }

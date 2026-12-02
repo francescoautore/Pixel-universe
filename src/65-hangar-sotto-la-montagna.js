@@ -45,6 +45,7 @@
   if(x>r.x-10&&x<r.x+r.w+10&&y>r.y-10&&y<r.y+r.h+10){H.ph='open';H.t=0;el.querySelector('.hx').style.display='none';msg('Apertura del tetto dell’hangar…');snd('hatch')}
  }
  function launchOut(){
+  try{state.hangarLaunches=(state.hangarLaunches||0)+1}catch(e){}
   const S=window.fortressScene&&window.fortressScene(),si=S?S.si:state.system,pi=S?S.pi:0;
   close();try{window.closeFortress&&window.closeFortress()}catch(e){}
   try{if(typeof surfacePlanet!=='undefined'&&surfacePlanet!==null)leaveSurface(true)}catch(e){}
@@ -62,7 +63,7 @@
    if(H.t>3.6){if(H.ph==='elev'){H.ph='arrive';H.t=0;snd('door')}else{close();return}}}
   else{
    drawHangar(dt);
-   if(H.ph==='arrive'){if(H.t>1){H.ph='hangar';H.t=0;el.querySelector('.hx').style.display='';msg('Tocca la nave per decollare')}}
+   if(H.ph==='arrive'){if(!H.counted){H.counted=1;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}}if(H.t>1){H.ph='hangar';H.t=0;el.querySelector('.hx').style.display='';msg('Tocca la nave per decollare')}}
    else if(H.ph==='open'){H.hatch=Math.min(1,H.t/2.4);if(H.t>2.6){H.ph='launch';H.t=0;msg('');snd('launch')}}
    else if(H.ph==='launch'){const k=H.t;H.shipY=-Math.pow(Math.max(0,k-.6),2)*70;H.shipS=Math.max(.05,1-Math.max(0,k-.6)*.32);if(k>3.4){H.ph='out';H.t=0}}
    else if(H.ph==='out'){c.fillStyle='rgba(255,255,255,'+Math.min(1,H.t/.6)+')';c.fillRect(0,0,W,LH);if(H.t>.8){launchOut();return}}
