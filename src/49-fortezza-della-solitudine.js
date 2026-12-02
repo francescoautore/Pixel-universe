@@ -256,6 +256,19 @@
   const so=P.sofa,so2=dk(so,.82),lg=wood?[70,48,30]:[60,60,60];
   box(sc,-5.9,.32,.95,-3.9,.45,1.35,[so,so2,so2,so2,so2,so2],'solid','tnsew');
   for(const lx of [-5.85,-3.99])box(sc,lx,0,1.0,lx+.09,.32,1.3,lg,'solid','nsew');
+  // v5.9.16 · ascensore per l'hangar sotto la montagna (parete ovest della galleria, angolo nord)
+  {const x=X0+.015,za=1.62,zb=2.42,H=2.25,st=[150,156,164],st2=[118,124,132],fr2=[60,62,68];
+   box(sc,X0,0,za-.12,X0+.1,H+.2,za,fr2,'solid','tnsew');box(sc,X0,0,zb,X0+.1,H+.2,zb+.12,fr2,'solid','tnsew');box(sc,X0,H,za,X0+.1,H+.2,zb,fr2,'solid','tbew');
+   const zm=(za+zb)/2;
+   quad(sc,[[x+.09,0,zm],[x+.09,0,za],[x+.09,H,za],[x+.09,H,zm]],st,'solid',{bias:.02});
+   quad(sc,[[x+.09,0,zb],[x+.09,0,zm],[x+.09,H,zm],[x+.09,H,zb]],st2,'solid',{bias:.02});
+   quad(sc,[[x+.1,0,zm+.006],[x+.1,0,zm-.006],[x+.1,H,zm-.006],[x+.1,H,zm+.006]],[30,32,36],'solid',{bias:.04});
+   // pulsantiera e indicatore ▼ illuminati
+   box(sc,X0,1.05,za-.32,X0+.04,1.45,za-.16,[40,42,48],'solid','tnsew');
+   quad(sc,[[X0+.045,1.18,za-.2],[X0+.045,1.18,za-.28],[X0+.045,1.3,za-.28],[X0+.045,1.3,za-.2]],[255,190,90],'solid',{bias:.05,led:1});
+   quad(sc,[[X0+.115,H+.06,zm+.08],[X0+.115,H+.06,zm-.08],[X0+.115,H+.15,zm-.08],[X0+.115,H+.15,zm+.08]],[255,120,60],'solid',{bias:.05,led:1});
+   sc.elev={x:X0+.1,y:1.2,z:zm};
+   if(!SOLID.__elev){SOLID.__elev=1;SOLID.push([X0,za-.15,X0+.35,zb+.15])}}
   // tavolo da ping pong (al posto della mappa stellare): lungo l'asse z, rete a metà
   {const tx0=-5.6,tx1=-4.1,tz0=-2.25,tz1=.49,ty=.76,tm=(tz0+tz1)/2,leg=wood?[70,48,30]:[50,52,56];
    for(const [lx,lz] of [[tx0+.12,tz0+.25],[tx1-.18,tz0+.25],[tx0+.12,tz1-.31],[tx1-.18,tz1-.31]])box(sc,lx,0,lz,lx+.06,ty-.03,lz+.06,leg,'solid','nsew');
@@ -1233,6 +1246,7 @@
   if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
    if(hitJuke(px,py)){tapJuke();return}
    {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
+   if(S&&S.elev&&S.cam.y<ROOM.h&&S.cam.x<ROOM.x0+.2&&window.__fzHangar){const q=project(S.cam,[S.elev.x,S.elev.y,S.elev.z]);if(q&&q.z<4.5&&Math.abs(q.x-px)<Math.max(18,F/q.z*.45)&&Math.abs(q.y-py)<Math.max(24,F/q.z*.9)){window.__fzHangar();return}}
    if(hitLibrary(px,py)){openShelf();return}
    if(hitDoor(px,py)){tapDoor();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}

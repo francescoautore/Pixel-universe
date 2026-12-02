@@ -10,8 +10,8 @@ const HELP=['Trascina per muovere la nave · spara da sola finché tieni premuto
 let el=null,cv,c,G=null,raf=0,last=0,actx=null;
 const inp={down:false,x:W/2,y:H/2,vx:0,sw:-1,tap:false,k:{},lx:0,lt:0,ax:0,ay:0};
 
-function hiOf(g){try{return ((window.state||{}).arcadeHi||{})[g]||0}catch(e){return 0}}
-function saveHi(g,v){try{const st=window.state;if(!st)return false;if(!st.arcadeHi)st.arcadeHi={};if(v>(st.arcadeHi[g]||0)){st.arcadeHi[g]=v;return true}}catch(e){}return false}
+function hiOf(g){try{return ((typeof state!=='undefined'&&state||{}).arcadeHi||{})[g]||0}catch(e){return 0}}
+function saveHi(g,v){try{const st=typeof state!=='undefined'?state:null;if(!st)return false;if(!st.arcadeHi)st.arcadeHi={};if(v>(st.arcadeHi[g]||0)){st.arcadeHi[g]=v;return true}}catch(e){}return false}
 function beep(f,d,type,v,slide){try{
  actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
  const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);

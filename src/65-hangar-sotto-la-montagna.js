@@ -1,0 +1,142 @@
+/* ═══ v5.9.16 · Hangar sotto la montagna ═══
+   Dalla galleria della Fortezza un ascensore scende nella roccia fino a un hangar enorme dove è ormeggiata la tua
+   nave. Toccandola il tetto dell'hangar si apre, la nave sale verso il cielo e si esce sulla mappa del sistema.
+   Alla prima partita si comincia dentro la Fortezza. ═══ */
+(function(){
+ 'use strict';
+ const TAU=Math.PI*2,R=Math.random;
+ let el,cv,c,raf=0,last=0,H=null,actx=null,noise=null;
+ const LH=320;let LW=180;
+ function snd(kind){try{
+  actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+  let mix=1;try{if(typeof audioMix==='function')mix=audioMix().sfx}catch(e){}
+  if(!noise){noise=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const t=actx.currentTime,src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();src.buffer=noise;src.loop=true;
+  const D={rumble:[120,3.2,.22],door:[900,.7,.08],hatch:[200,2.6,.25],launch:[260,4.2,.4]}[kind]||[300,1,.1];
+  f.type='lowpass';f.frequency.setValueAtTime(D[0],t);if(kind==='launch')f.frequency.linearRampToValueAtTime(1400,t+2.2);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(D[2]*mix,t+.15);g.gain.linearRampToValueAtTime(0,t+D[1]);
+  src.connect(f);f.connect(g);g.connect(actx.destination);src.start(t);src.stop(t+D[1]+.05);
+  if(kind==='door'||kind==='hatch'){const o=actx.createOscillator(),og=actx.createGain();o.type='triangle';o.frequency.setValueAtTime(kind==='door'?660:220,t);o.frequency.linearRampToValueAtTime(kind==='door'?440:180,t+.4);og.gain.setValueAtTime(.05*mix,t);og.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(og);og.connect(actx.destination);o.start(t);o.stop(t+.55)}
+ }catch(e){}}
+ function shipSprite(){try{return spriteForShip(state.ships[0],0)}catch(e){return null}}
+ function sky(){try{const S=window.fortressScene&&window.fortressScene();const p=S&&S.env&&S.env.pal;if(p&&p.sky)return p.sky}catch(e){}return null}
+ function build(){
+  const st=document.createElement('style');st.textContent='#fzHangar{position:fixed;inset:0;z-index:125;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#fzHangar.on{display:block}#fzHangar canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}#fzHangar .hx{position:absolute;top:10px;left:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer}#fzHangar .hm{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ffd890;font:13px monospace;text-shadow:0 1px 2px #000;pointer-events:none}';
+  document.head.appendChild(st);
+  el=document.createElement('div');el.id='fzHangar';el.innerHTML='<canvas></canvas><div class="hx">⬆ Torna su</div><div class="hm"></div>';document.body.appendChild(el);
+  cv=el.querySelector('canvas');c=cv.getContext('2d');
+  el.querySelector('.hx').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(H&&(H.ph==='hangar'))goUp()});
+  el.addEventListener('pointerdown',e=>{if(e.target.classList.contains('hx')||!H)return;e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*LW/r.width,y=(e.clientY-r.top)*LH/r.height;tap(x,y)});
+  addEventListener('resize',fit);
+ }
+ function fit(){if(!el)return;LW=Math.max(180,Math.min(640,Math.round(LH*innerWidth/Math.max(1,innerHeight))));cv.width=LW;cv.height=LH;c.imageSmoothingEnabled=false}
+ function msg(t){el.querySelector('.hm').textContent=t||''}
+ function open(){
+  if(!el)build();el.classList.add('on');fit();
+  H={ph:'elev',t:0,dir:1,crew:[...Array(7)].map((_,i)=>({x:R()*LW,y:250+R()*50,v:(R()<.5?-1:1)*(8+R()*10),c:['#ffd35a','#ff8a3a','#5ad7ff','#9cff7a'][i%4]})),dust:[],sparks:[],shipY:0,shipS:1,hatch:0};
+  el.querySelector('.hx').style.display='none';msg('');snd('door');setTimeout(()=>snd('rumble'),700);
+  last=0;if(!raf)raf=requestAnimationFrame(frame);
+ }
+ function goUp(){H.ph='elevUp';H.t=0;el.querySelector('.hx').style.display='none';msg('');snd('door');setTimeout(()=>snd('rumble'),600)}
+ function close(){if(!el)return;el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
+ function shipRect(){const sp=shipSprite();const w=LW*.42,h=sp?w*sp.height/sp.width:w*1.15;return {x:LW/2-w/2,y:200-h/2+H.shipY,w,h,sp}}
+ function tap(x,y){
+  if(H.ph!=='hangar')return;const r=shipRect();
+  if(x>r.x-10&&x<r.x+r.w+10&&y>r.y-10&&y<r.y+r.h+10){H.ph='open';H.t=0;el.querySelector('.hx').style.display='none';msg('Apertura del tetto dell’hangar…');snd('hatch')}
+ }
+ function launchOut(){
+  const S=window.fortressScene&&window.fortressScene(),si=S?S.si:state.system,pi=S?S.pi:0;
+  close();try{window.closeFortress&&window.closeFortress()}catch(e){}
+  try{if(typeof surfacePlanet!=='undefined'&&surfacePlanet!==null)leaveSurface(true)}catch(e){}
+  try{
+   state.mode='system';if(state.system!==si){state.system=si}
+   const p=systems[si].planets[pi],pos=planetPos(p),r=p.size*systemPlanetScale+80;state.x=pos.x+r;state.y=pos.y;state.heading=-Math.PI/2;state.target=null;state.autopilot=false;
+   if(typeof resetSystemCamera==='function')resetSystemCamera();
+  }catch(e){}
+  try{toast('🚀 Decollo dall’hangar della Fortezza')}catch(e){}
+  try{save(0,false)}catch(e){}
+ }
+ function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!H)return;H.t+=dt;
+  const W=LW;c.setTransform(1,0,0,1,0,0);
+  if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.ph==='elevUp');
+   if(H.t>3.6){if(H.ph==='elev'){H.ph='arrive';H.t=0;snd('door')}else{close();return}}}
+  else{
+   drawHangar(dt);
+   if(H.ph==='arrive'){if(H.t>1){H.ph='hangar';H.t=0;el.querySelector('.hx').style.display='';msg('Tocca la nave per decollare')}}
+   else if(H.ph==='open'){H.hatch=Math.min(1,H.t/2.4);if(H.t>2.6){H.ph='launch';H.t=0;msg('');snd('launch')}}
+   else if(H.ph==='launch'){const k=H.t;H.shipY=-Math.pow(Math.max(0,k-.6),2)*70;H.shipS=Math.max(.05,1-Math.max(0,k-.6)*.32);if(k>3.4){H.ph='out';H.t=0}}
+   else if(H.ph==='out'){c.fillStyle='rgba(255,255,255,'+Math.min(1,H.t/.6)+')';c.fillRect(0,0,W,LH);if(H.t>.8){launchOut();return}}
+  }
+ }
+ // cabina dell'ascensore: porte che si chiudono, la roccia scorre, porte che si aprono
+ function drawElevator(t,up){
+  const W=LW;c.fillStyle='#0b0c10';c.fillRect(0,0,W,LH);
+  // pozzo con strati di roccia che scorrono
+  const sp=(t<.8?0:t>3.1?0:1)*(up?-1:1);H.off=(H.off||0)+sp*160*(1/60);
+  for(let y=-40;y<LH+40;y+=20){const yy=((y+H.off)%(LH+40)+LH+40)%(LH+40)-20;c.fillStyle=((Math.floor((y+H.off)/20))%2)?'#3a3430':'#2e2926';c.fillRect(W*.2,yy,W*.6,20);
+   c.fillStyle='rgba(255,200,120,.5)';if(Math.floor((y+H.off)/20)%7===0)c.fillRect(W*.2,yy+8,W*.6,2)}
+  // vetro della cabina e telaio
+  c.fillStyle='rgba(120,160,200,.08)';c.fillRect(W*.2,40,W*.6,LH-80);c.strokeStyle='#666c78';c.lineWidth=3;c.strokeRect(W*.2,40,W*.6,LH-80);
+  // porte: chiuse durante la corsa
+  const closed=t<.7?t/.7:t>3.0?Math.max(0,1-(t-3.0)/.6):1,dw=W*.3*closed;
+  c.fillStyle='#9aa2ae';c.fillRect(W*.2,40,dw,LH-80);c.fillRect(W*.8-dw,40,dw,LH-80);c.fillStyle='#6b7280';c.fillRect(W*.2+dw-2,40,2,LH-80);c.fillRect(W*.8-dw,40,2,LH-80);
+  // indicatore di piano
+  const floor=up?Math.round(-12+Math.min(1,t/3)*12):Math.round(-Math.min(1,t/3)*12);
+  c.fillStyle='#000';c.fillRect(W/2-24,12,48,20);c.fillStyle='#ff9a3a';c.font='bold 12px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText((up?'▲ ':'▼ ')+(floor===0?'T':floor),W/2,22);
+  if(sp){const sh=(R()-.5)*1.5;c.translate(sh,0)}
+ }
+ // l'hangar scavato nella montagna
+ function drawHangar(dt){
+  const W=LW,h=LH,o=H.hatch||0;
+  // cielo visibile dal tetto che si apre
+  const skyCol=sky();
+  const g=c.createLinearGradient(0,0,0,90);g.addColorStop(0,skyCol?'rgb('+skyCol.join(',')+')':'#3a6ea8');g.addColorStop(1,'#9cc4e8');c.fillStyle=g;c.fillRect(W*.15,0,W*.7,70);
+  // pareti di roccia in prospettiva
+  c.fillStyle='#24201e';c.fillRect(0,0,W,h);
+  c.fillStyle='#2f2a27';c.beginPath();c.moveTo(0,0);c.lineTo(W*.15,70);c.lineTo(W*.15,230);c.lineTo(0,h);c.fill();c.beginPath();c.moveTo(W,0);c.lineTo(W*.85,70);c.lineTo(W*.85,230);c.lineTo(W,h);c.fill();
+  c.fillStyle='#3a3431';c.fillRect(W*.15,70,W*.7,160);
+  for(let i=0;i<18;i++){c.fillStyle='rgba(0,0,0,.18)';c.fillRect((i*53)%W,(i*37)%230,6+(i%4)*5,3)}
+  // pavimento con segnaletica
+  c.fillStyle='#4a4d52';c.beginPath();c.moveTo(W*.15,230);c.lineTo(W*.85,230);c.lineTo(W,h);c.lineTo(0,h);c.fill();
+  c.strokeStyle='#e6c040';c.lineWidth=2;c.beginPath();c.ellipse(W/2,255,W*.28,22,0,0,TAU);c.stroke();
+  for(let i=0;i<8;i++){c.fillStyle=i%2?'#e6c040':'#222';c.fillRect(W*.15+i*W*.0875,228,W*.0875,4)}
+  // tetto: due ante che scorrono
+  const hw=W*.35*(1-o);c.fillStyle='#55504b';c.fillRect(W*.15,0,hw,70);c.fillRect(W*.85-hw,0,hw,70);
+  c.fillStyle='#e6c040';for(let i=0;i<6;i++){c.fillRect(W*.15+hw-6,i*12,6,6);c.fillRect(W*.85-hw,i*12+6,6,6)}
+  c.fillStyle='#1b1816';c.fillRect(0,66,W,6);
+  // fari e lampeggianti
+  for(const lx of [W*.22,W*.5,W*.78]){const gr=c.createRadialGradient(lx,74,1,lx,200,120);gr.addColorStop(0,'rgba(255,240,200,.35)');gr.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=gr;c.beginPath();c.moveTo(lx-4,74);c.lineTo(lx-50,h);c.lineTo(lx+50,h);c.lineTo(lx+4,74);c.fill()}
+  if(H.ph==='open'||H.ph==='launch'){const a=H.t*6;for(const lx of [W*.17,W*.83]){c.fillStyle='rgba(255,150,40,'+(.5+.5*Math.sin(a))+')';c.beginPath();c.arc(lx,80,5,0,TAU);c.fill()}
+   if(R()<.6)H.dust.push({x:W*.15+R()*W*.7,y:70,v:20+R()*40})}
+  for(const d of H.dust){d.y+=d.v*dt}H.dust=H.dust.filter(d=>d.y<h);c.fillStyle='rgba(200,190,170,.6)';for(const d of H.dust)c.fillRect(d.x|0,d.y|0,1,2);
+  // gru e piattaforme laterali
+  c.fillStyle='#6b5a2a';c.fillRect(W*.18,120,4,110);c.fillRect(W*.18,120,W*.18,4);c.fillStyle='#333';c.fillRect(W*.34,124,1,24);
+  c.fillStyle='#3d4047';c.fillRect(W*.7,190,W*.12,40);c.fillStyle='#ffd35a';c.fillRect(W*.72,196,6,4);c.fillRect(W*.76,196,6,4);
+  // equipaggio che cammina
+  for(const p of H.crew){p.x+=p.v*dt;if(p.x<W*.1||p.x>W*.9)p.v*=-1;c.fillStyle='#1a1a1a';c.fillRect(p.x|0,(p.y-6)|0,3,6);c.fillStyle=p.c;c.fillRect(p.x|0,(p.y-5)|0,3,3);c.fillStyle='#e8c8a0';c.fillRect(p.x|0,(p.y-8)|0,3,2)}
+  // la nave ormeggiata
+  const r=shipRect(),s=H.shipS||1,cx=r.x+r.w/2,cy=r.y+r.h/2;
+  if(H.ph==='launch'){const k=Math.min(1,H.t);for(let i=0;i<6;i++)H.sparks.push({x:cx+(R()-.5)*r.w*.3*s,y:cy+r.h*.45*s,vx:(R()-.5)*40,vy:40+R()*60,t:.6});
+   c.translate((R()-.5)*2*k,(R()-.5)*2*k)}
+  for(const p of H.sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}H.sparks=H.sparks.filter(p=>p.t>0);for(const p of H.sparks){c.fillStyle='rgba(255,'+(150+Math.round(p.t*150))+',80,'+Math.min(1,p.t*2)+')';c.fillRect(p.x|0,p.y|0,2,2)}
+  c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(W/2,255,r.w*.42*Math.max(.3,s),10*Math.max(.3,s),0,0,TAU);c.fill();
+  if(r.sp){c.save();c.imageSmoothingEnabled=false;c.drawImage(r.sp,cx-r.w*s/2,cy-r.h*s/2,r.w*s,r.h*s);c.restore()}
+  else{c.fillStyle='#ccd';c.fillRect(cx-r.w*s/4,cy-r.h*s/2,r.w*s/2,r.h*s)}
+  if(H.ph==='hangar'&&((H.t*2)|0)%2){c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1;c.strokeRect(r.x-4,r.y-4,r.w+8,r.h+8)}
+  c.setTransform(1,0,0,1,0,0);
+ }
+ window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){H.ph=ph;H.t=0;if(ph==="hangar")el.querySelector(".hx").style.display=""}};
+ // alla prima partita si comincia dalla Fortezza
+ setInterval(()=>{try{
+  if(typeof state==='undefined'||!state||state.fortressIntro)return;
+  if(state.gameMode!=='sandbox'&&state.gameMode!=='novel')return;
+  if((state.day||0)>2||(state.playtime||0)>120000){state.fortressIntro=true;return}
+  if(document.querySelector('#fortress.on'))return;
+  if(typeof panelRoute!=='undefined'&&panelRoute)return; // aspetta che il benvenuto sia chiuso
+  try{if(document.getElementById('panel')&&!document.getElementById('panel').classList.contains('hidden')&&document.getElementById('panel').offsetParent&&document.querySelector('#panel button'))return}catch(e){}
+  state.fortressIntro=true;
+  const sys=systems[state.system];const list=(sys.planets||[]).map((p,i)=>({p,i})).filter(o=>!o.p.gone&&o.p.population>0);
+  for(const o of list){try{window.openFortress(state.system,o.i);if(window.fortressScene&&window.fortressScene()){toast('🏔️ La tua Fortezza della solitudine · scendi con l’ascensore della galleria fino all’hangar per partire');break}}catch(e){}}
+  try{save(0,false)}catch(e){}
+ }catch(e){}},1500);
+})();
