@@ -47,7 +47,7 @@
    if(W0&&state.mode==='system'){
     const e=performance.now()-W0.t0,cam=systemCameraCenter(),z=state.zoom;
     const scr=(x,y)=>[(x-cam.x)*z+W/2,(y-cam.y)*z+H/2];
-    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.save();ctx.setTransform(dpr*.7,0,0,dpr*.7,dpr*W*.15,dpr*H*.15); /* v5.9.5: animazione del salto ridotta del 30% attorno al centro dello schermo */
     if(e<700){const k=e/700;const [wx,wy]=scr(W0.from.x+W0.ux*110,W0.from.y+W0.uy*110);wormhole(ctx,wx,wy,10+k*34,t,Math.min(1,k*2),W0.ang+Math.PI/2);
      if(e>420)streaks(ctx,W/2,H/2,(e-420)/280,40+(e-420)*.5,200)}
     if(e>=700&&!W0.done){W0.done=true;state.x=W0.to.x;state.y=W0.to.y;state.warpBoostUntil=state.playtime+1500;if(manualSystemCamera)resetSystemCamera()}
@@ -55,9 +55,10 @@
      wormhole(ctx,wx,wy,44*(1-Math.max(0,k2-.55)/.45*.8),t,k2<.6?1:(1-k2)/.4,W0.ang+Math.PI/2);
      if(k2<.5)streaks(ctx,W/2,H/2,1-k2*2,130*(1-k2*2)+10,205);
      const back=70*(1-k2);if(back>2){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(150,220,255,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2,H/2);ctx.lineTo(W/2-W0.ux*back*1.6,H/2-W0.uy*back*1.6);ctx.stroke();ctx.restore()}}
-    // lampo bianco al passaggio
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    // lampo bianco al passaggio (più tenue, la scena è più piccola)
     const fl=e<700?Math.max(0,(e-560)/140):Math.max(0,1-(e-700)/350);
-    if(fl>0){ctx.fillStyle='rgba(235,245,255,'+Math.min(1,fl)*.85+')';ctx.fillRect(0,0,W,H)}
+    if(fl>0){ctx.fillStyle='rgba(235,245,255,'+Math.min(1,fl)*.6+')';ctx.fillRect(0,0,W,H)}
     ctx.restore();
     if(e>=W0.dur){W0=null}
    }
