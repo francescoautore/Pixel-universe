@@ -81,6 +81,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Dal piano di sopra i gradini sotto il solaio sono ritagliati sul vano scala (`it.below` in `drawInterior`).
 - v5.9.5: esterno sempre monolitico (`buildBrutal`: ala ovest piena, tetto alto `RT`, pianoro a quota `GY`=-6), LED caldi sulle scale (`sc.leds`, facce con `led`), resa cinematografica `cinema()`, porta che si spalanca da dentro (`tapDoor`, `stepGust`, `S.wet`).
 - v5.9.9: gigante di 130 m che si china alle vetrate (`drawGiant`, `giantPose`, `__fzGiant()` per provarlo); canto di balena al posto del verso etereo (`Snd.call`, max 1 ogni 3 min, ≤6 s).
+- v5.9.13: monolite allargato anche verso sud (`MS`, nicchia d'ingresso `NX0..NX1`, la scala parte da `sc.nicheZ`); galleria interna nell'ala ovest (`GAL`, `buildGallery`, varco in fondo alla parete ovest, movimento in `stepMove`).
 - Modellino dell'ammiraglia sopra la libreria: `buildFlagshipModel` (posizione `MODEL`, luce calda in `lightAt`).
 - Libri: `buildBooks` (50 classici + lore fino a `LIB_TOTAL`), `throwAway` / `putBack`, libri buttati in `state.booksThrown`.
 

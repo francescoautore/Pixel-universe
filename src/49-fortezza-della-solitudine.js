@@ -119,7 +119,8 @@
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
  const ROOM={x0:-3,x1:3,z0:-2.5,z1:2.5,h:2.8,h2:2.6};
- const GY=-6; // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
+ const GY=-6;
+ const GAL={x0:-6.8,dz0:1.55,dz1:2.35,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
   const e=site.env,sd=e.seed;
   const wood=e.style==='wood';
@@ -172,7 +173,8 @@
   // parete ovest (camino) e sud (porta, libreria): fasce a doghe o cassero
   const bands=7;
   for(let i=0;i<bands;i++){const ya=h*i/bands,yb=h*(i+1)/bands;
-   quad(sc,[[x0,ya,z1],[x0,ya,z0],[x0,yb,z0],[x0,yb,z1]],i%2?P.wall:P.wall2,'wall');   // ovest, normale +x
+   if(yb<=GAL.dh+.01){quad(sc,[[x0,ya,GAL.dz0],[x0,ya,z0],[x0,yb,z0],[x0,yb,GAL.dz0]],i%2?P.wall:P.wall2,'wall');quad(sc,[[x0,ya,z1],[x0,ya,GAL.dz1],[x0,yb,GAL.dz1],[x0,yb,z1]],i%2?P.wall:P.wall2,'wall')}
+   else quad(sc,[[x0,ya,z1],[x0,ya,z0],[x0,yb,z0],[x0,yb,z1]],i%2?P.wall:P.wall2,'wall');   // ovest, normale +x
    quad(sc,[[x0,ya,z0],[x1,ya,z0],[x1,yb,z0],[x0,yb,z0]],i%2?P.wall2:P.wall,'wall');   // sud, normale +z
   }
   // porta
@@ -223,8 +225,57 @@
   box(sc,x0,-.25,z1+.05,x1+.5,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tnew');
   box(sc,x1+.05,-.25,z0,x1+.7,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tns');
   for(let i=nT0;i<sc.faces.length;i++)sc.faces[i].terrace=true;
-  buildUpper(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
+  buildGallery(sc);buildUpper(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
   box(sc,-2.7,0,1.92,-2.4,.07,2.18,[[200,60,60],[160,40,40]],'solid','tnsew');box(sc,-2.67,.07,1.95,-2.43,.075,2.15,[150,100,60],'solid','t'); // ciotola di Micu
+ }
+ /* v5.9.13 · galleria nell'ala ovest: stessa altezza del piano terra, vetrata a nord sul panorama,
+    tavolo con la mappa stellare luminosa, panca davanti al vetro, teche con cristalli, lampade, un quadro e una pianta */
+ function buildGallery(sc){
+  const P=sc.P,{z0,z1,h}=ROOM,X0=GAL.x0,X1=ROOM.x0,wood=sc.env.style==='wood';
+  for(let i=0;i<5;i++){const a=X0+(X1-X0)*i/5,b=X0+(X1-X0)*(i+1)/5;quad(sc,[[a,0,z0],[a,0,z1],[b,0,z1],[b,0,z0]],i%2?P.floor:P.floor2,'floor')}
+  quad(sc,[[X0,h,z0],[X1,h,z0],[X1,h,z1],[X0,h,z1]],P.ceil,'ceil');
+  for(const bx of [-5.6,-4.2])box(sc,bx-.11,h-.22,z0,bx+.11,h,z1,[P.beam,P.beam,dk(P.beam,.9),dk(P.beam,.8),P.beam,P.beam],'solid','bnsew');
+  const bands=7;
+  for(let i=0;i<bands;i++){const ya=h*i/bands,yb=h*(i+1)/bands,c1=i%2?P.wall:P.wall2,c2=i%2?P.wall2:P.wall;
+   quad(sc,[[X0,ya,z1],[X0,ya,z0],[X0,yb,z0],[X0,yb,z1]],c1,'wall');                 // ovest
+   quad(sc,[[X0,ya,z0],[X1,ya,z0],[X1,yb,z0],[X0,yb,z0]],c2,'wall');                 // sud
+   const e=X1-.012;                                                                     // retro della parete della casa, col varco
+   if(yb<=GAL.dh+.01){quad(sc,[[e,ya,z0],[e,ya,GAL.dz0],[e,yb,GAL.dz0],[e,yb,z0]],c1,'wall');quad(sc,[[e,ya,GAL.dz1],[e,ya,z1],[e,yb,z1],[e,yb,GAL.dz1]],c1,'wall')}
+   else quad(sc,[[e,ya,z0],[e,ya,z1],[e,yb,z1],[e,yb,z0]],c1,'wall');
+  }
+  // stipiti e architrave del varco
+  const fr=P.frame;box(sc,X1-.08,0,GAL.dz0-.07,X1+.08,GAL.dh,GAL.dz0,fr,'solid','nsew');box(sc,X1-.08,0,GAL.dz1,X1+.08,GAL.dh,GAL.dz1+.07,fr,'solid','nsew');box(sc,X1-.08,GAL.dh-.08,GAL.dz0,X1+.08,GAL.dh,GAL.dz1,fr,'solid','tbew');
+  // vetrata nord
+  const nF0=sc.faces.length;
+  for(let i=0;i<=3;i++){const x=X0+(X1-X0)*i/3;box(sc,x-.05,0,z1-.05,x+.05,h,z1+.05,fr,'solid','nsew')}
+  box(sc,X0,0,z1-.06,X1,.08,z1+.06,fr,'solid','tns');box(sc,X0,h-.08,z1-.06,X1,h,z1+.06,fr,'solid','bns');
+  for(let i=nF0;i<sc.faces.length;i++)sc.faces[i].shell=true;
+  quad(sc,[[X1,0,z1],[X0,0,z1],[X0,h,z1],[X1,h,z1]],[170,200,215],'glass',{wall:'n'});
+  // tappeto e panca davanti al vetro
+  quad(sc,[[-6.2,.012,-1.3],[-6.2,.012,1.5],[-3.6,.012,1.5],[-3.6,.012,-1.3]],dk(P.rug,.85),'rug');
+  const so=P.sofa,so2=dk(so,.82),lg=wood?[70,48,30]:[60,60,60];
+  box(sc,-5.9,.32,.95,-3.9,.45,1.35,[so,so2,so2,so2,so2,so2],'solid','tnsew');
+  for(const lx of [-5.85,-3.99])box(sc,lx,0,1.0,lx+.09,.32,1.3,lg,'solid','nsew');
+  // tavolo con la mappa stellare
+  box(sc,-5.4,0,-1.3,-4.4,.74,-.5,wood?[[90,60,36],[70,46,28]]:[[60,62,66],[48,50,54]],'solid','nsew');
+  box(sc,-5.45,.74,-1.35,-4.35,.8,-.45,[40,44,52],'solid','tnsew');
+  quad(sc,[[-5.35,.805,-1.25],[-5.35,.805,-.55],[-4.45,.805,-.55],[-4.45,.805,-1.25]],[40,110,200],'marquee',{bias:.05});
+  for(let k=0;k<9;k++){const sx=-5.3+R(k*7+1)*.8,sz=-1.2+R(k*7+2)*.6;quad(sc,[[sx,.81,sz],[sx,.81,sz+.03],[sx+.03,.81,sz+.03],[sx+.03,.81,sz]],[230,240,255],'marquee',{bias:.08})}
+  // teche con cristalli lungo la parete ovest
+  [[-1.0,[170,90,255]],[0,[80,220,255]],[1.0,[255,190,90]]].forEach(([z,col])=>{
+   box(sc,X0+.1,0,z-.22,X0+.5,.95,z+.22,[[80,80,86],[60,60,66]],'solid','tnse');
+   box(sc,X0+.22,.95,z-.07,X0+.38,1.3,z+.07,col,'marquee','tnse')});
+  // lampade a stelo
+  for(const [lx,lz] of [[-6.45,-2.1],[-6.45,2.05]]){box(sc,lx-.08,0,lz-.08,lx+.08,.04,lz+.08,[40,40,40],'solid','tnsew');box(sc,lx-.015,.04,lz-.015,lx+.015,1.5,lz+.015,[50,50,50],'solid','nsew');box(sc,lx-.18,1.5,lz-.18,lx+.18,1.76,lz+.18,[[240,214,160],[255,236,190]],'lamp','nsew')}
+  // quadro sulla parete sud
+  box(sc,-5.9,1.0,z0,-4.1,2.1,z0+.04,fr,'solid','n');
+  quad(sc,[[-5.8,1.62,z0+.05],[-4.2,1.62,z0+.05],[-4.2,2.0,z0+.05],[-5.8,2.0,z0+.05]],[230,170,120],'solid',{bias:.06});
+  quad(sc,[[-5.8,1.35,z0+.05],[-4.2,1.35,z0+.05],[-4.2,1.62,z0+.05],[-5.8,1.62,z0+.05]],[110,80,120],'solid',{bias:.06});
+  quad(sc,[[-5.8,1.1,z0+.05],[-4.2,1.1,z0+.05],[-4.2,1.35,z0+.05],[-5.8,1.35,z0+.05]],[50,70,60],'solid',{bias:.06});
+  // pianta
+  box(sc,-3.75,0,-2.3,-3.35,.4,-1.95,[[150,90,60],[120,70,45]],'solid','tnsew');
+  for(let i=0;i<6;i++){const a=i*TAU/6,lx=-3.55+Math.cos(a)*.18,lz=-2.12+Math.sin(a)*.18;quad(sc,[[-3.55,.4,-2.12],[lx,1.1+R(i+40)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
+  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.9,.95,-3.9,1.35],[-5.45,-1.35,-4.35,-.45],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-3.8,-2.35,-3.3,-1.9])}
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
@@ -1007,8 +1058,12 @@
   let vx=(fx*-joy.y+rx*joy.x)*sp,vz=(fz*-joy.y+rz*joy.x)*sp;
   if(keys.w)vx+=fx*sp,vz+=fz*sp;if(keys.s)vx-=fx*sp,vz-=fz*sp;if(keys.d)vx+=rx*sp,vz+=rz*sp;if(keys.a)vx-=rx*sp,vz-=rz*sp;
   if(keys.ArrowLeft)cam.yaw-=dt*1.6;if(keys.ArrowRight)cam.yaw+=dt*1.6;
-  let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
   sc.level=sc.level||0;
+  let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
+  // v5.9.13: galleria a ovest, raggiungibile dal varco in fondo alla parete ovest
+  if(sc.level===0&&!sc.onSt){const tx=cam.x+vx*dt,tz=cam.z+vz*dt,inGal=cam.x<ROOM.x0+.25,door=tz>GAL.dz0+.18&&tz<GAL.dz1-.18;
+   if(inGal||(tx<ROOM.x0+.3&&door)){nx=clamp(tx,GAL.x0+.3,ROOM.x1-.3);nz=clamp(tz,ROOM.z0+.3,ROOM.z1-.3);
+    if(nx>ROOM.x0-.3&&nx<ROOM.x0+.3)nz=clamp(nz,GAL.dz0+.18,GAL.dz1-.18)}}
   if(sc.sit){const st=sc.sit;if(keys.w||keys.s||keys.a||keys.d){standUp();return}cam.x=st.x;cam.z=st.z;cam.y=st.lvl*ROOM.h+st.seat+.74;return}
   // v5.9: in fondo alla scala c'era una «barriera invisibile»: appena scesi si veniva rimessi sulla scala (che blocca il
   // movimento verso la stanza) e da lì si riscendeva, all'infinito. Ora si sale solo attraversando davvero il primo gradino
@@ -1227,11 +1282,11 @@
  function buildDoorStair(sc,L,C){
   const door=L.find(f=>f.kind==='door');const xs=door?door.pts.map(p=>p[0]):[1,1.9],dz=door?door.pts[0][2]:ROOM.z0-.14;
   const xa=Math.min(...xs),xb=Math.max(...xs),wood=false;sc.leds=[];
-  const plank=wood?[118,82,50]:[120,118,112],dark=dk(plank,.7),post=wood?[70,52,36]:[90,90,88],zO=dz-.95,zI=dz-.06,EYE=1.6;
+  const zf=sc.nicheZ??dz,plank=wood?[118,82,50]:[120,118,112],dark=dk(plank,.7),post=wood?[70,52,36]:[90,90,88],zO=zf-.95,zI=zf-.06,EYE=1.6;
   const top=(a,b,y)=>faceTo(L,[[a,y,zO],[b,y,zO],[b,y,zI],[a,y,zI]],plank,'stair',[0,1,0]);
   // pianerottolo davanti alla porta
   top(xa-.2,xb+.25,0);faceTo(L,[[xa-.2,-.14,zO],[xb+.25,-.14,zO],[xb+.25,0,zO],[xa-.2,0,zO]],dark,'stair',[0,0,-1]);
-  const N=Math.round(-GY/.2),rise=.2,run=sc.env.seaStack?.2:.24,route=[[ (xa+xb)/2,EYE,dz-.5],[xa-.05,EYE,dz-.5]];
+  const N=Math.round(-GY/.2),rise=.2,run=sc.env.seaStack?.2:.24,route=[[ (xa+xb)/2,EYE,dz-.5],[(xa+xb)/2,EYE,zf-.5],[xa-.05,EYE,zf-.5]];
   for(let i=0;i<N;i++){const x1=xa-.2-i*run,x0=x1-run,y=-(i+1)*rise;
    top(x0,x1,y);
    faceTo(L,[[x1,y,zO],[x1,y,zI],[x1,y+rise,zI],[x1,y+rise,zO]],dk(plank,.82),'stair',[1,0,0]);   // alzata
@@ -1239,14 +1294,14 @@
    if(i%3===0){const px=x1-.05;faceTo(L,[[px-.03,y,zO+.04],[px+.03,y,zO+.04],[px+.03,y+.95,zO+.04],[px-.03,y+.95,zO+.04]],post,'stair',[0,0,-1])}
    if(i%3===1){ // LED a scomparsa nell'alzata, ai due lati del gradino
     for(const zz of [zO+.1,zI-.16]){faceTo(L,[[x1+.004,y+.05,zz],[x1+.004,y+.05,zz+.06],[x1+.004,y+.1,zz+.06],[x1+.004,y+.1,zz]],[255,200,130],'stair',[1,0,0],{led:1});sc.leds.push([x1+.06,y+.07,zz+.03])}}
-   route.push([(x0+x1)/2,y+EYE,dz-.5]);
+   route.push([(x0+x1)/2,y+EYE,zf-.5]);
   }
   // corrimano e cosciale
   const xe=xa-.2-N*run;
   faceTo(L,[[xa-.2,.9,zO+.04],[xe,-N*rise+.9,zO+.04],[xe,-N*rise+.96,zO+.04],[xa-.2,.96,zO+.04]],post,'stair',[0,0,-1]);
   faceTo(L,[[xa-.2,-.2,zO],[xe,-N*rise-.2,zO],[xe,-N*rise,zO],[xa-.2,0,zO]],dk(dark,.9),'stair',[0,0,-1]);
   for(let k=4;k<N;k+=5){const x=xa-.2-k*run-run/2;faceTo(L,[[x-.06,GY,zO+.3],[x+.06,-3,zO+.3],[x+.06,-(k+1)*rise,zO+.3],[x-.06,-(k+1)*rise,zO+.3]],post,'stair',[0,0,-1])}
-  const foot=[xe-(sc.env.seaStack?.15:.35),GY,dz-.5];route.push([foot[0],GY+EYE,foot[2]]);
+  const foot=[xe-(sc.env.seaStack?.15:.35),GY,zf-.5];route.push([foot[0],GY+EYE,foot[2]]);
   sc.walkStart=route;return foot;
  }
  function buildCliffPath(sc,L,rings,cx,cz,C,foot){
@@ -1313,7 +1368,7 @@
   }
   if(e.seaStack)sc.stackBase=ring[ring.length-1];
   // massi e alberi sul pianoro, lontani dalla casa
-  const free=(x,z)=>!(x>x0-13.4&&x<x1+1.4&&z>z0-1.9&&z<z1+1.4);
+  const free=(x,z)=>!(x>x0-5.4&&x<x1+1.4&&z>z0-4.6&&z<z1+1.4);
   if(!e.seaStack)for(let i=0;i<9;i++){const a=R(sd+300+i)*TAU,r=8+R(sd+310+i)*4,x=cx+Math.cos(a)*r*1.12,z=cz+Math.sin(a)*r;if(!free(x,z))continue;const s=.22+R(sd+320+i)*.42,col=dk(C.rock,.95+R(sd+330+i)*.15);boxL(x-s,GY-.05,z-s*.8,x+s,GY+s*1.1,z+s*.8,[col,dk(col,.7),dk(col,.9),dk(col,.85),dk(col,.95),dk(col,.8)],'boulder','tnsew')}
   if(!e.seaStack&&(e.forest||e.cold||(!e.desert&&!e.lava&&!e.gas))){
    const tc=e.cold?[38,62,56]:[34,64,40],snow=[228,236,244];
@@ -1378,16 +1433,31 @@
   const W=x0-.32,S=z0-.32,XN=x1+.72,ZN=z1+.72; // filo esterno di pareti e lastra
   // v5.9.5 · monolite: un unico blocco di cemento, più largo del 50% verso ovest, sollevato di 3 m, con un tetto alto;
   // la casa è ricavata all'interno e si affaccia a nord e a est
-  const MW=W-(XN-W)*1.25,RT=h+3.3; // v5.9.12: ancora +50% di larghezza
-  boxL(MW,GY-.1,S,W,RT,ZN,[kc(.93),Kd,kc(.9),kc(.82),kc(.88),kc(.84)],'shell','nsw');       // ala piena a ovest, da terra al tetto
+  // v5.9.13: il monolite cresce in larghezza e in profondità (pianta quasi quadrata), non solo in lunghezza
+  const MW=W-(XN-W)*.55,MS=S-2.7,RT=h+3.3,NX0=1.0,NX1=2.3,NY=2.6;sc.nicheZ=MS;
+  const KS=[kc(.93),Kd,kc(.9),kc(.82),kc(.88),kc(.84)];
+  // ala ovest: basamento pieno, pilastro all'angolo, e la galleria interna che si affaccia a nord (vetrata a z1, come la casa)
+  boxL(MW,GY-.1,S,W,-.02,ZN,KS,'shell','tnw');
+  boxL(MW,-.02,S,GAL.x0,h+.1,ZN,KS,'shell','nw');
+  faceTo(L,[[GAL.x0,-.02,z1+.06],[GAL.x0,-.02,ZN],[GAL.x0,ROOM.h,ZN],[GAL.x0,ROOM.h,z1+.06]],kc(.8),'shell',[1,0,0]);
+  boxL(GAL.x0,ROOM.h,S,W,h+.1,ZN,KS,'shell','nb');                // piano di sopra dell'ala: pieno, sopra la galleria
+  boxL(MW,GY-.1,MS,NX0,h+.1,S,KS,'shell','sw');                   // ala sud, a sinistra dell'ingresso
+  boxL(NX1,GY-.1,MS,XN,h+.1,S,KS,'shell','se');                   // ala sud, a destra dell'ingresso
+  boxL(NX0,NY,MS,NX1,h+.1,S,KS,'shell','sb');                     // architrave sopra la nicchia d'ingresso
+  boxL(NX0,GY-.1,MS,NX1,-.02,S,KS,'shell','st');                  // sotto il pavimento della nicchia
+  faceTo(L,[[NX0,-.02,MS],[NX0,-.02,S],[NX0,NY,S],[NX0,NY,MS]],kc(.78),'shell',[1,0,0]);   // pareti della nicchia
+  faceTo(L,[[NX1,-.02,MS],[NX1,-.02,S],[NX1,NY,S],[NX1,NY,MS]],kc(.74),'shell',[-1,0,0]);
+  faceTo(L,[[NX0,-.02,S],[1.2,-.02,S],[1.2,NY,S],[NX0,NY,S]],kc(.7),'shell',[0,0,-1]);     // fondo della nicchia attorno alla porta
+  faceTo(L,[[2.1,-.02,S],[NX1,-.02,S],[NX1,NY,S],[2.1,NY,S]],kc(.7),'shell',[0,0,-1]);
+  faceTo(L,[[1.2,2.2,S],[2.1,2.2,S],[2.1,NY,S],[1.2,NY,S]],kc(.7),'shell',[0,0,-1]);
   // lastra del pavimento a sbalzo: fianchi e intradosso; in alto solo le parti fuori dalle vetrate (il terrazzino)
   boxL(W,-.72,S,XN,-.02,ZN,[K[0],dk(Kd,.75),kc(.9),kc(.84),kc(.94),kc(.86)],'shell','bnsew');
   faceTo(L,[[W,-.02,z1+.06],[XN,-.02,z1+.06],[XN,-.02,ZN],[W,-.02,ZN]],kc(.97),'shell',[0,1,0]);
   faceTo(L,[[x1+.06,-.02,S],[XN,-.02,S],[XN,-.02,z1+.06],[x1+.06,-.02,z1+.06]],kc(.95),'shell',[0,1,0]);
   // pareti cieche in cemento a vista: casseri orizzontali, colature più scure verso il basso
   const strips=11;
-  for(let i=0;i<strips;i++){const ya=-.02+(h+.1)*i/strips,yb=-.02+(h+.1)*(i+1)/strips,col=dk(K[i%2],.84+.16*Math.min(1,i/5));
-   faceTo(L,[[W,ya,S],[x1+.06,ya,S],[x1+.06,yb,S],[W,yb,S]],dk(col,.97),'shell',[0,0,-1]);}
+  for(let i=0;i<strips;i++){const ya=GY-.1+(h+.2-GY)*i/strips,yb=GY-.1+(h+.2-GY)*(i+1)/strips,col=dk(K[i%2],.84+.16*Math.min(1,i/5));
+   for(const [a2,b2] of [[MW,NX0],[NX1,XN]])faceTo(L,[[a2,ya,MS-.01],[b2,ya,MS-.01],[b2,yb,MS-.01],[a2,yb,MS-.01]],dk(col,.97),'shell',[0,0,-1],{bias:.02});}
   faceTo(L,[[W,-.02,z1+.06],[x0,-.02,z1+.06],[x0,h+.08,z1+.06],[W,h+.08,z1+.06]],kc(.88),'shell',[0,0,1]);
   faceTo(L,[[W,-.02,ZN],[W,-.02,z1+.06],[W,h+.1,z1+.06],[W,h+.1,ZN]],kc(.8),'shell',[1,0,0]); // spalla dell'incavo
   faceTo(L,[[x1+.06,-.02,S],[x1+.06,-.02,z0],[x1+.06,h+.08,z0],[x1+.06,h+.08,S]],kc(.9),'shell',[1,0,0]);
@@ -1401,7 +1471,7 @@
   boxL(W,-.02,ZN-.16,XN,.62,ZN,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
   boxL(XN-.16,-.02,S,XN,.62,ZN-.16,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
   // lastra del tetto: spessa, piatta, molto sporgente sopra le vetrate
-  boxL(MW,h+.1,S,XN+.35,RT,ZN+.35,[e.cold?[226,232,242]:kc(.92),dk(Kd,.68),kc(.95),kc(.86),kc(.93),kc(.84)],'roof','tbnsew'); // tetto alto del monolite
+  boxL(MW,h+.1,MS,XN+.35,RT,ZN+.35,[e.cold?[226,232,242]:kc(.92),dk(Kd,.68),kc(.95),kc(.86),kc(.93),kc(.84)],'roof','tbnsew'); // tetto alto del monolite
   // ciminiera: un camino basso che esce dal tetto
   const cx0=W-.78,cx1=W,cz0=-.55,cz1=.45;
   boxL(cx0,RT,cz0,cx1,RT+.7,cz1,[kc(.9),Kd,kc(.92),kc(.82),kc(.95),kc(.85)],'shell','tnsew');
@@ -1409,9 +1479,9 @@
   // ingresso: porta in corten, lama di luce sopra; finestra a nastro sul lato sud
   faceTo(L,[[1.2,0,S-.01],[2.1,0,S-.01],[2.1,2.2,S-.01],[1.2,2.2,S-.01]],[128,66,40],'door',[0,0,-1],{bias:.6});
   boxL(1.05,2.34,S-.07,2.25,2.4,S-.01,[255,214,150],'lantern','tnsew');
-  faceTo(L,[[-2.6,1.55,S-.01],[-.3,1.55,S-.01],[-.3,1.85,S-.01],[-2.6,1.85,S-.01]],[170,200,215],'win',[0,0,-1],{bias:.6});
-  sc.lantern=[1.65,2.37,S-.1];sc.smallWin=[-1.45,1.7,S-.02];
-  sc.shadowPts=[[MW,GY,S],[XN,-.72,S],[MW,GY,ZN],[XN,-.72,ZN],[MW,RT,S],[XN+.35,RT,S],[MW,RT,ZN+.35],[XN+.35,RT,ZN+.35],[cx0,RT+.7,cz0],[cx1,RT+.7,cz1]];
+  faceTo(L,[[-4.6,1.55,MS-.02],[-.6,1.55,MS-.02],[-.6,1.85,MS-.02],[-4.6,1.85,MS-.02]],[170,200,215],'win',[0,0,-1],{bias:.6});
+  sc.lantern=[1.65,2.37,S-.1];sc.smallWin=[-2.6,1.7,MS-.03];
+  sc.shadowPts=[[MW,GY,MS],[XN,GY,MS],[MW,GY,ZN],[XN,-.72,ZN],[MW,RT,MS],[XN+.35,RT,MS],[MW,RT,ZN+.35],[XN+.35,RT,ZN+.35],[cx0,RT+.7,cz0],[cx1,RT+.7,cz1]];
  }
  /* ── mare in burrasca attorno allo scoglio: superficie a onde, schiuma, onde che si infrangono ── */
  function waveH(sc,x,z){const A=.3+sc.weather.storm*1.15,t=sc.time;return A*(.55*Math.sin(.28*x+.17*z-1.15*t)+.3*Math.sin(.45*z-.21*x-1.6*t+1.3)+.15*Math.sin(.9*x+.7*z-2.5*t+.5))}
