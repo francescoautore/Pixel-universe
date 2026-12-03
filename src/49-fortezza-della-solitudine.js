@@ -1992,7 +1992,26 @@
   // testa: guarda dove serve
   const hy=P.lookYaw||0,hp=P.lookPitch||0,hf=[Math.sin(P.yaw+hy)*Math.cos(hp),Math.sin(hp),Math.cos(P.yaw+hy)*Math.cos(hp)],hr=[Math.cos(P.yaw+hy),0,-Math.sin(P.yaw+hy)];
   const hb=va(neck,[0,.02,0]),ht=va(hb,[0,.23*H/1.7,0]);
-  prism(L,hb,ht,hr,.13,.15,.16,.18,K.skin,P);
+  // v6.10 · testa modellata: un ovoide a 10 spicchi e 7 anelli (mascella, zigomi, fronte, cranio), naso, orecchie,
+  // capelli come calotta che segue il cranio, barba come guscio sulla mascella. Niente più scatola.
+  const HH=.23*H/1.7,hc0=va(hb,[0,HH*.5,0]),SEG=10,male=!K.f;
+  const HF=(pts,col,b)=>{let n=normalOf(pts);const ce=pts.reduce((a,p)=>va(a,p),[0,0,0]).map(x=>x/pts.length);if(vd(n,vs(ce,hc0))<0){pts=pts.slice().reverse();n=vm(n,-1)}L.push({pts,col,kind:'person',n,lvl:lv,alpha:P.alpha,bias:b||0,pid:P.id})};
+  // anelli: [altezza 0..1, mezza larghezza, mezza profondità, spostamento in avanti, squadratura]
+  const RINGS=[[0,male?.040:.030,.035,.050,male?3:1.6],[.13,male?.064:.052,.062,.030,male?3.2:1.8],[.30,male?.072:.066,.085,.012,male?2.6:2],[.50,.075,.096,.004,2.2],[.68,.074,.096,0,2.1],[.84,.065,.086,-.006,2],[.96,.042,.058,-.01,2]];
+  const ringPt=(r,i,sc)=>{const [yy,rx,rz,fo,pw]=r,a=i/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),sg=(v)=>Math.sign(v)*Math.pow(Math.abs(v),2/pw);
+   const k=sc||1;return va(va(va(hb,[0,yy*HH,0]),vm(hf,(sg(ca)*rz+fo)*k+(1-k)*fo)),vm(hr,sg(sa)*rx*k))};
+  const RP=RINGS.map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i)));
+  const front=i=>{const a=i/SEG*Math.PI*2;return Math.cos(a)};
+  const skinAt=(ri,i)=>{let c=K.skin;const fr=front(i+.5);if(fr<-.2)c=dk(c,.93);if(K.stubble&&ri<=1&&fr>-.1)c=mix(c,K.hair,.32);return c};
+  for(let ri=0;ri<RP.length-1;ri++)for(let i=0;i<SEG;i++){const j=(i+1)%SEG;HF([RP[ri][i],RP[ri][j],RP[ri+1][j],RP[ri+1][i]],skinAt(ri,i))}
+  {const top=va(hb,[0,HH*1.0,0]),bot=va(va(hb,[0,-.005,0]),vm(hf,.03)),R6=RP[RP.length-1],R0=RP[0];
+   for(let i=0;i<SEG;i++){const j=(i+1)%SEG;HF([R6[i],R6[j],top],K.skin);HF([R0[j],R0[i],bot],dk(K.skin,.85))}}
+  // naso e orecchie
+  {const nb=va(va(hb,[0,HH*.47,0]),vm(hf,.098)),nt=va(va(hb,[0,HH*.40,0]),vm(hf,.124)),nl=va(va(va(hb,[0,HH*.36,0]),vm(hf,.1)),vm(hr,-.014)),nr=va(va(va(hb,[0,HH*.36,0]),vm(hf,.1)),vm(hr,.014));
+   HF([nb,nr,nt],K.skin,.01);HF([nb,nt,nl],dk(K.skin,.94),.01);HF([nl,nt,nr],dk(K.skin,.8),.01);
+   for(const sd of [-1,1]){const e0=va(va(hb,[0,HH*.40,0]),vm(hr,sd*.076)),e1=va(va(hb,[0,HH*.62,0]),vm(hr,sd*.078)),bk=vm(hf,-.03);
+    HF([va(e0,vm(hf,.012)),va(e1,vm(hf,.012)),va(va(e1,bk),vm(hr,sd*.018)),va(va(e0,bk),vm(hr,sd*.014))],dk(K.skin,.9),.005)}}
+  P.meshHead=1;
   const fc=va(vm(va(hb,ht),.5),vm(hf,.09*H/1.7+.006));
   // ── volto espressivo: occhi che sbattono, sopracciglia, bocca che sorride, ride, parla, mastica ──
   const FQ=(pts,col,b)=>L.push({pts,col,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:b||.02,pid:P.id});
@@ -2057,10 +2076,15 @@
   }
   // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
   // v5.9b: i capelli non coprono più gli occhi — la calotta parte sopra le sopracciglia e la parte bassa sta solo sulla nuca
-  if(!K.hairless){const hh=.23*H/1.7;
-   prism(L,va(va(hb,[0,hh*.76,0]),vm(hf,-.012)),va(ht,[0,.03,0]),hr,.155,.16,.165,.19,K.hair,P);                 // calotta, sopra la fronte
-   prism(L,va(va(hb,[0,hh*.22,0]),vm(hf,-.058)),va(va(ht,[0,.01,0]),vm(hf,-.058)),hr,.152,.158,.07,.085,K.hair,P)} // nuca e lati, dietro al volto
-  if(K.beard){prism(L,va(va(fc,[0,-.05,0]),vm(hf,-.01)),va(va(fc,[0,-.11,0]),vm(hf,-.03)),hr,.13,.09,.05,.05,K.beard,P)}
+  if(!K.hairless){const SC=1.1,hair=K.hair,hair2=dk(K.hair,.85),HP=RINGS.map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i,SC)));
+   // davanti i capelli partono dalla fronte (anello 5), ai lati e dietro scendono fino all'orecchio (anello 3) o alla nuca (anello 2)
+   for(let ri=1;ri<HP.length-1;ri++)for(let i=0;i<SEG;i++){const j=(i+1)%SEG,fr=front(i+.5),from=fr>.55?5:fr>-.1?3:(K.long?1:2);if(ri<from)continue;
+    HF([HP[ri][i],HP[ri][j],HP[ri+1][j],HP[ri+1][i]],fr<-.2?hair2:hair,.004)}
+   const top=va(hb,[0,HH*1.06,0]),R6=HP[HP.length-1];for(let i=0;i<SEG;i++){const j=(i+1)%SEG;HF([R6[i],R6[j],top],hair,.004)}
+   if(!K.f&&!K.long){for(let i=0;i<SEG;i++){const fr=front(i+.5);if(fr>.55){const j=(i+1)%SEG;HF([HP[4][i],HP[4][j],HP[5][j],HP[5][i]],hair,.004)}}} // frangia corta
+  }
+  if(K.beard){const BP=RINGS.slice(0,4).map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i,1.06)));
+   for(let ri=0;ri<3;ri++)for(let i=0;i<SEG;i++){const fr=front(i+.5);if(fr<-.15)continue;const j=(i+1)%SEG;if(ri===2&&fr>.6)continue;HF([BP[ri][i],BP[ri][j],BP[ri+1][j],BP[ri+1][i]],K.beard,.012)}}
   if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
   // gambe
   for(const s of [-1,1]){
