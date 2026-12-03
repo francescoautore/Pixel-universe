@@ -278,6 +278,8 @@
   return _done.apply(this,arguments);
  };
  // fine di un abbordaggio: le discese del seme si completano aprendo il baule (o sopravvivendo fino in fondo)
+ // v6.7 · la discesa si completa quando apri il baule: la scena che segue si recita ancora a bordo
+ addEventListener('pu-derelict-open',e=>{try{if(!isCustom())return;const st=cur();if(st?.type==='deep'&&e.detail.id===deepId(st))state.novel.deepDone=true}catch(err){}});
  addEventListener('pu-derelict',e=>{try{const d=e.detail;if(!isCustom())return;const st=cur();if(st?.type==='deep'&&d.id===deepId(st)&&(d.opened||d.how==='won'))state.novel.deepDone=true;
    if(st?.type==='deep'&&d.id===deepId(st)&&!d.opened)toast('Non hai raggiunto il fondo: riprova dal pannello della storia');}catch(err){}});
  // ---- azione per ogni passo: un pulsante che porta sempre avanti ----

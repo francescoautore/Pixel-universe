@@ -46,13 +46,14 @@
  function ride(dest){const from=H.ph==='pool'?-6:H.ph==='hangar'?-12:0;if(H.ph==='pool'&&window.__fzPool)window.__fzPool.stop();
   H.from=from;H.to=FLOOR[dest];H.dest=dest;H.ph='elev';H.t=0;H.off=0;ui(true);msg('');snd('door');setTimeout(()=>snd('rumble'),650)}
  function goUp(){if(H.ph==='pool'&&window.__fzPool)window.__fzPool.stop();H.from=H.ph==='pool'?-6:-12;H.to=0;H.ph='elevUp';H.t=0;ui(true);msg('');snd('door');setTimeout(()=>snd('rumble'),600)}
- function ui(hide){const hx=el.querySelector('.hx'),hy=el.querySelector('.hy');if(hide||!H){hx.style.display='none';hy.style.display='none';return}
+ function ui(hide){const hx=el.querySelector('.hx'),hy=el.querySelector('.hy');if(hide||!H||H.venue){hx.style.display='none';hy.style.display='none';return}
   if(H.ph==='pool'){const sw=window.__fzPool&&window.__fzPool.swim();hx.style.display='';hx.textContent=sw?'🧍 Esci dall’acqua':'⬆ Torna su';hy.style.display=sw?'none':'';hy.textContent='⬇ Hangar';msg(window.__fzPool?window.__fzPool.hint():'')}
   else if(H.ph==='hangar'){hx.style.display='';hx.textContent='⬆ Torna su';hy.style.display='';hy.textContent='⬆ Piscina'}
   else{hx.style.display='none';hy.style.display='none'}}
  function close(){if(!el)return;HS.actors=[];try{window.__fzPool&&window.__fzPool.stop()}catch(e){}try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}el.querySelector('.hc').classList.remove('on');el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
  function shipRect(){const sp=shipSprite();const w=LW*.42,h=sp?w*sp.height/sp.width:w*1.15;return {x:LW/2-w/2,y:200-h/2+H.shipY,w,h,sp}}
  function tap(x,y){
+  if(H.venue)return;
   if(H.ph==='pool'){if(window.__fzPool&&window.__fzPool.tap(x,y))ui();return}
   if(H.ph!=='hangar')return;const r=shipRect();
   if(x>r.x-10&&x<r.x+r.w+10&&y>r.y-10&&y<r.y+r.h+10){H.ph='open';H.t=0;el.querySelector('.hx').style.display='none';msg('Apertura del tetto dell’hangar…');snd('hatch')}
@@ -138,6 +139,7 @@
   c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(W/2,255,r.w*.42*Math.max(.3,s),10*Math.max(.3,s),0,0,TAU);c.fill();
   if(r.sp){c.save();c.imageSmoothingEnabled=false;c.drawImage(r.sp,cx-r.w*s/2,cy-r.h*s/2,r.w*s,r.h*s);c.restore()}
   else{c.fillStyle='#ccd';c.fillRect(cx-r.w*s/4,cy-r.h*s/2,r.w*s/2,r.h*s)}
+  if(H.theme==='citadel')try{drawCitadel()}catch(e){}
   try{drawActors()}catch(e){}
   if(H.ph==='hangar'&&((H.t*2)|0)%2){c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1;c.strokeRect(r.x-4,r.y-4,r.w+8,r.h+8)}
   c.setTransform(1,0,0,1,0,0);
@@ -169,6 +171,15 @@
   c.restore();
   if(o.talk&&o.bubble!==false){const by=o.lie?y-4*u:y-h-10,bx=o.lie?x-h*.4:x;c.fillStyle='rgba(255,248,236,.9)';c.beginPath();c.ellipse(bx,by,9,6,0,0,Math.PI*2);c.fill();c.fillStyle='#2a1d14';const k=((t*3)|0)%3;for(let i=0;i<3;i++)c.fillRect(bx-5+i*4,by-(i===k?1:0),2,2)}
  }
+ // hangar della Cittadella: metallo chiaro, stendardi della Repubblica, guardie in fila, la stella dal tetto
+ const GUARD={skin:'#d8b090',hair:'#1c1c22',top:'#e8eef6',legs:'#2a3a5a',f:false,lip:'#9a6a5a'};
+ function drawCitadel(){const W=LW,t=performance.now()/1000;
+  c.fillStyle='rgba(40,70,120,.35)';c.fillRect(0,0,W,LH);
+  const g=c.createRadialGradient(W/2,20,4,W/2,20,W*.5);g.addColorStop(0,'rgba(255,200,120,.55)');g.addColorStop(1,'rgba(255,160,80,0)');c.fillStyle=g;c.fillRect(W*.15,0,W*.7,70);
+  for(const bx of [W*.2,W*.8]){c.fillStyle='#1f4a96';c.fillRect(bx-9,80,18,90);c.beginPath();c.moveTo(bx-9,170);c.lineTo(bx,180);c.lineTo(bx+9,170);c.fill();c.fillStyle='#e8c050';c.beginPath();c.arc(bx,110,6,0,TAU);c.fill();for(let k=0;k<8;k++){const a=k/8*TAU+t*.2;c.fillRect(bx+Math.cos(a)*9-1,110+Math.sin(a)*9-1,2,2)}}
+  c.fillStyle='#e8eef6';c.font='bold 9px monospace';c.textAlign='center';c.fillText('CITTADELLA DELLA REPUBBLICA',W/2,84);
+  for(let i=0;i<6;i++){const x=W*(.24+i*.104);pxPerson(c,x,262,22,GUARD,{bubble:false})}
+ }
  window.__pxPerson=pxPerson;window.__pxLook=lookOf;
  function drawActors(){
   const W=LW,list=HS.actors.filter(a=>a.where==='hangar');let i=0;
@@ -179,7 +190,12 @@
   active:()=>!!H&&['arrive','hangar','pool'].includes(H.ph),where:()=>H&&(H.ph==='pool'?'pool':'hangar'),
   actor(key,o){o=o||{};const where=H&&H.ph==='pool'?'pool':'hangar';let a=HS.actors.find(q=>q.key===key&&q.where===where);if(!a){a={key,where,talkUntil:0};HS.actors.push(a)}Object.assign(a,o);return a},
   talk(key,sec){const a=HS.actors.find(q=>q.key===key);if(a)a.talkUntil=performance.now()+(sec||3)*1000},
-  remove(key){HS.actors=HS.actors.filter(q=>q.key!==key)},clear(){HS.actors=[]},list:where=>HS.actors.filter(a=>!where||a.where===where)
+  remove(key){HS.actors=HS.actors.filter(q=>q.key!==key)},clear(){HS.actors=[]},list:where=>HS.actors.filter(a=>!where||a.where===where),
+  // v6.7 · l'hangar come set: si apre direttamente (senza ascensore né decollo) per le scene delle storie; tema 'citadel' = hangar della Cittadella
+  venue(theme){if(!el)build();el.classList.add('on');fit();el.querySelector('.hc').classList.remove('on');
+   H={ph:'hangar',t:1,venue:true,theme:theme||'home',from:-12,to:-12,crew:[...Array(theme==='citadel'?10:7)].map((_,i)=>({x:R()*LW,y:250+R()*50,v:(R()<.5?-1:1)*(8+R()*10),c:theme==='citadel'?['#e8eef6','#9fc4ff'][i%2]:['#ffd35a','#ff8a3a','#5ad7ff','#9cff7a'][i%4]})),dust:[],sparks:[],shipY:0,shipS:1,hatch:0};
+   HS.actors=[];ui();msg('');try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}last=0;if(!raf)raf=requestAnimationFrame(frame);snd('door')},
+  isVenue:()=>!!(H&&H.venue),theme:()=>H&&H.theme,closeVenue(){if(H&&H.venue)close()}
  };
  window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
  // alla prima partita si comincia dalla Fortezza

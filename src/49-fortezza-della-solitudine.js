@@ -1440,7 +1440,8 @@
    boxQ(ua,ua+.82,-.5,.5,y,y+.42,lea);                 // seduta
    boxQ(ua-.08,ua+.16,-.5,.5,y+.42,y+1.12,dk(lea,.9));  // schienale
    for(const sd of [-1,1])boxQ(ua+.02,ua+.8,sd>0?.4:-.58,sd>0?.58:-.4,y+.42,y+.66,dk(lea,.95)); // braccioli
-   boxQ(ua+.3,ua+.7,.85,1.2,y,y+.5,[40,40,42]);       // tavolino di cemento
+   boxQ(ua+.3,ua+.7,.85,1.2,y,y+.5,[40,40,42]);
+   boxQ(u1-1.2,u1-.9,HW2-.08,HW2-.02,y+1.0,y+1.4,[30,30,32]);R1([Q(u1-1.13,HW2-.085,y+1.12),Q(u1-.97,HW2-.085,y+1.12),Q(u1-.97,HW2-.085,y+1.26),Q(u1-1.13,HW2-.085,y+1.26)],[255,40,30],[se,0,-ce],{led:1}); // pulsante d'autodistruzione       // tavolino di cemento
    sc.caveFire=null;sc.caveRoom={u0,u1,rr,y,HW2,OW,OH,cx,cz,ce,se};sc.caveN=[ce,0,se];
    {const m=Q(rr+1.2,0,y);route.push([m[0],y+EYE,m[2]]);const m2=Q(rr-.6,0,y);route.push([m2[0],y+EYE,m2[2]]);const m3=Q(ua+.5,0,y);route.push([m3[0],y+1.18,m3[2]])}
    sc.walkEnd={kind:'cave',look:[ce,se]};
@@ -1755,7 +1756,8 @@
    if(f.kind==='path'||f.kind==='stair')steps.push(it);else (f.kind==='ground'||f.kind==='rock'||f.kind==='cave'?ground:items).push(it)}
   for(const f of sc.faces){
    if(f.kind==='glass'){const it=prep(sc,f,true,true);if(it){it.glass=true;glass.push(it);items.push(it)}}
-   else if(f.kind==='outside'||f.shell){if(f.terrace)continue;const it=prep(sc,f,true);if(it)items.push(it)}
+   else if(f.kind==='outside'||f.shell){if(f.terrace&&!sc.boom)continue;const it=prep(sc,f,!(sc.boom&&sc.boom.det));if(it)items.push(it)}
+   else if(sc.boom&&sc.boom.det&&!f.gone){const it=prep(sc,f,false);if(it)items.push(it)}
   }
   if(sc.env.seaStack){drawSea(c,sc,sun,fogC,hor);drawFoamSpray(c,sc,sun,fogC,false)}
   ground.sort((a,b)=>b.depth-a.depth);for(const it of ground)drawFace(c,sc,sun,it,fogC);
@@ -1779,7 +1781,7 @@
   items.sort((a,b)=>b.depth-a.depth);
   const back=items.filter(it=>!it.glass&&!HOUSE[it.f.kind]&&it.depth>dH+1.2),front=items.filter(it=>!back.includes(it));
   for(const it of back)drawFace(c,sc,sun,it,fogC);
-  for(const [view,walls] of [['g',['n','e']],['u',['n2','e2']]]){const gl=glass.filter(it=>walls.includes(it.f.wall));if(!gl.length)continue;
+  if(!(sc.boom&&sc.boom.det))for(const [view,walls] of [['g',['n','e']],['u',['n2','e2']]]){const gl=glass.filter(it=>walls.includes(it.f.wall));if(!gl.length)continue;
    c.save();c.beginPath();for(const it of gl){const p=it.cp.map(scr);c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()}c.clip();
    drawInterior(c,sc,sun,f=>f.kind!=='outside'&&!f.shell&&f.kind!=='glass',view);c.restore()}
   for(const it of front){if(it.glass)glassOut(c,sc,sun,it,top,hor);else if(it.f.kind==='win'){pathPts(c,it.cp.map(scr));c.fillStyle='#1e1812';c.fill();glassOut(c,sc,sun,it,top,hor);if(day<.7){pathPts(c,it.cp.map(scr));c.fillStyle='rgba(255,170,90,'+((.7-day)*.8).toFixed(3)+')';c.fill()}}else drawFace(c,sc,sun,it,fogC)}
@@ -2704,11 +2706,14 @@
   S.time+=dt;{const su=sunState(S);S.day+=dt*S.dayRate*(S.fast?24:1)*(su.el>0?1.5:.5)}
   stepWeather(S,dt);stepDoor(S,dt);stepGust(S,dt);if(S.outside){if(S.walk)stepWalk(S,dt);else stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
+  try{stepBoom(dt)}catch(e){console.error(e)}if(!S){raf=0;return}
+  try{boomBtn.style.display=S.walk&&S.caveRoom&&inCave(S)&&!S.boom?'block':'none'}catch(e){}
   stepPeople(dt);try{Snd.maybeCall(S);stepJ()}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);
   else{drawExterior(cx2,S,sun);try{drawGiant(cx2,S,sun)}catch(e){}drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
+  try{drawBoomFx(cx2,S)}catch(e){}
   cinema(cx2);
   // vignetta calda
   const vg=cx2.createRadialGradient(RW/2,RH/2,RH*.25,RW/2,RH/2,RH*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,4,0,.55)');cx2.fillStyle=vg;cx2.fillRect(0,0,RW,RH);
@@ -2916,6 +2921,72 @@
   const sw=G.swing,px=RW*.72-sw*RW*.2,py=RH*.82-sw*RH*.08;c.save();c.translate(px,py);c.rotate(-.5+sw*.9);c.fillStyle='#5a3a24';c.fillRect(-RW*.012,0,RW*.024,RH*.12);c.fillStyle='#b8202a';c.beginPath();c.ellipse(0,-RH*.03,RW*.07,RH*.06,0,0,TAU);c.fill();c.restore();
   const sy=RH*.17;c.fillStyle='rgba(10,10,14,.65)';c.fillRect(RW/2-70,sy,140,22);c.fillStyle='#ffe2b0';c.font='bold 12px monospace';c.textAlign='center';c.fillText(G.names[0]+' '+G.me+' – '+G.op+' '+G.names[1],RW/2,sy+15);
  }
+ /* ───────── v6.7 · autodistruzione: il pulsante rosso nella stanza della grotta ─────────
+    Conto alla rovescia con le sirene, poi la telecamera esce: la Fortezza esplode, pareti, vetri e arredi saltano in aria
+    (le facce vere della scena volano via ruotando e ricadono), palle di fuoco, fumo e scintille. 5 secondi dopo la fine
+    si torna alla mappa stellare: «Ho fatto un brutto sogno». Niente è cambiato davvero: la scena si ricostruisce identica. */
+ const boomBtn=document.createElement('button');boomBtn.id='fzboom';boomBtn.textContent='☢ Autodistruzione';root.appendChild(boomBtn);
+ {const st=document.createElement('style');st.textContent='#fzboom{position:absolute;right:16px;bottom:118px;display:none;z-index:4;padding:10px 14px!important;background:#5a0a0a!important;border:2px solid #ff4a3a!important;color:#ffd0c8!important;font:bold 13px monospace!important;box-shadow:0 0 14px #ff2a1a88}#fzboom.arm{animation:fzb .5s infinite alternate}@keyframes fzb{to{background:#b01010!important}}';document.head.appendChild(st)}
+ boomBtn.addEventListener('click',e=>{e.stopPropagation();if(!S||S.boom)return;
+  if(!boomBtn.classList.contains('arm')){boomBtn.classList.add('arm');boomBtn.textContent='☢ Sicuro? Tocca ancora';clearTimeout(boomBtn.t);boomBtn.t=setTimeout(()=>{boomBtn.classList.remove('arm');boomBtn.textContent='☢ Autodistruzione'},3500);return}
+  boomBtn.classList.remove('arm');boomBtn.style.display='none';S.boom={t:0,det:false,beep:-1,parts:[],sec:[],ended:false};hintEl.textContent='';});
+ const DET=3.4,SEQ=8.5,HOLD=5;
+ function boomSound(kind){try{const ctx=Snd.ctxRef();if(!ctx)return;const t=ctx.currentTime,out=ctx.destination,g=v=>{const x=ctx.createGain();x.gain.value=v;return x};
+  if(kind==='beep'){const o=ctx.createOscillator(),gg=g(0);o.type='square';o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(660,t+.18);gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.18,t+.01);gg.gain.exponentialRampToValueAtTime(.0001,t+.38);o.connect(gg);gg.connect(out);o.start(t);o.stop(t+.4);return}
+  // detonazione: sotto profondo, colpo di rumore che si apre e si chiude, crepitii
+  const o=ctx.createOscillator(),og=g(0);o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(24,t+3.5);og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(kind==='big'?.9:.4,t+.04);og.gain.exponentialRampToValueAtTime(.0001,t+(kind==='big'?4.5:2));o.connect(og);og.connect(out);o.start(t);o.stop(t+5);
+  const n=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);
+  const s=ctx.createBufferSource();s.buffer=n;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(5000,t);f.frequency.exponentialRampToValueAtTime(220,t+3);const ng=g(kind==='big'?.8:.35);s.connect(f);f.connect(ng);ng.connect(out);s.start(t);
+  try{Snd.thunder(.05,kind==='big'?1.4:.7,0,true)}catch(e){}
+ }catch(e){}}
+ function detonate(sc){
+  const E=[.2,1.4,.1],R2=()=>Math.random();
+  for(const f of sc.faces){if(f.kind==='glass'&&R2()<.5){f.gone=1;continue}
+   const c=[0,0,0];for(const p of f.pts){c[0]+=p[0];c[1]+=p[1];c[2]+=p[2]}c[0]/=f.pts.length;c[1]/=f.pts.length;c[2]/=f.pts.length;
+   const dx=c[0]-E[0],dy=c[1]-E[1],dz=c[2]-E[2],dl=Math.hypot(dx,dy,dz)||1,sp=(5+R2()*11)*(f.shell||f.kind==='outside'?1.15:1);
+   const ax=vn([R2()-.5,R2()-.5,R2()-.5]);
+   f.boom={p0:f.pts.map(p=>p.slice()),c,v:[dx/dl*sp,dy/dl*sp*.6+5+R2()*7,dz/dl*sp],ax,w:(R2()-.5)*9,delay:R2()*.25}}
+  const parts=sc.boom.parts;for(let i=0;i<260;i++){const a=R2()*TAU,b=R2()*PI-PI/2,s2=(R2()<.7?6:14)*(.4+R2()),kind=i<150?'fire':i<220?'smoke':'spark';
+   parts.push({p:[E[0]+(R2()-.5)*3,E[1]+(R2()-.5)*2,E[2]+(R2()-.5)*3],v:[Math.cos(a)*Math.cos(b)*s2,Math.abs(Math.sin(b))*s2*.8+(kind==='smoke'?2:3),Math.sin(a)*Math.cos(b)*s2],life:0,max:kind==='smoke'?5+R2()*4:kind==='spark'?1.2+R2():1+R2()*1.6,kind,r:kind==='smoke'?1.2+R2()*1.5:.8+R2()*1.4})}
+  sc.weather.flash=1;boomSound('big');
+ }
+ function rot(p,ax,a){const c=Math.cos(a),s=Math.sin(a),d=vd(ax,p),x=vx(ax,p);return [p[0]*c+x[0]*s+ax[0]*d*(1-c),p[1]*c+x[1]*s+ax[1]*d*(1-c),p[2]*c+x[2]*s+ax[2]*d*(1-c)]}
+ function stepBoom(dt){
+  const sc=S,B=sc&&sc.boom;if(!B)return;B.t+=dt;
+  if(!B.det){const sec=Math.floor(B.t);if(sec!==B.beep&&B.t<DET){B.beep=sec;boomSound('beep')}
+   if(B.t>=DET-.4&&!B.out){B.out=true;if(sc.walk){sc.walk=null;root.classList.remove('walking')}sc.outside=true;sc.cam=sc.ocam;root.classList.add('out');sc.orb.dist=26;sc.orb.el=.2;sc.orb.idle=0;orbitCam(sc)}
+   if(B.t>=DET){B.det=true;B.t0=B.t;detonate(sc);[1.1,1.9,2.8].forEach(k=>B.sec.push({at:B.t+k,done:false}))}}
+  if(B.det){const tau=B.t-B.t0;
+   for(const f of sc.faces){const b=f.boom;if(!b)continue;const t=Math.max(0,tau-b.delay),pts=[];
+    for(const p of b.p0){const r=rot([p[0]-b.c[0],p[1]-b.c[1],p[2]-b.c[2]],b.ax,b.w*t);pts.push([b.c[0]+r[0]+b.v[0]*t,b.c[1]+r[1]+b.v[1]*t-4.9*t*t,b.c[2]+r[2]+b.v[2]*t])}
+    f.pts=pts;f.n=normalOf(pts)}
+   for(const s2 of B.sec)if(!s2.done&&B.t>=s2.at){s2.done=true;boomSound('small');sc.weather.flash=.6;const E=[(Math.random()-.5)*6,Math.random()*3,(Math.random()-.5)*5];for(let i=0;i<60;i++){const a=Math.random()*TAU,s3=3+Math.random()*7;B.parts.push({p:E.slice(),v:[Math.cos(a)*s3,2+Math.random()*6,Math.sin(a)*s3],life:0,max:.8+Math.random(),kind:'fire',r:.6+Math.random()})}}
+   for(const q of B.parts){q.life+=dt;q.p[0]+=q.v[0]*dt;q.p[1]+=q.v[1]*dt;q.p[2]+=q.v[2]*dt;const k=q.kind==='smoke'?.6:q.kind==='spark'?0:1.6;q.v[0]*=1-dt*k;q.v[2]*=1-dt*k;q.v[1]+=(q.kind==='spark'?-9:q.kind==='smoke'?1.2:-.5)*dt;if(q.kind!=='spark')q.r+=dt*(q.kind==='smoke'?1.1:.9)}
+   B.parts=B.parts.filter(q=>q.life<q.max);
+   // fumo che continua a salire dalle rovine
+   if(tau<SEQ+HOLD&&Math.random()<dt*14)B.parts.push({p:[(Math.random()-.5)*6,GY+.3,(Math.random()-.5)*5],v:[(Math.random()-.5)*.6,2+Math.random()*1.5,(Math.random()-.5)*.6],life:0,max:5,kind:'smoke',r:.8+Math.random()});
+   if(tau<SEQ&&Math.random()<dt*10)B.parts.push({p:[(Math.random()-.5)*5,GY+.2,(Math.random()-.5)*4],v:[0,1.5,0],life:0,max:.9,kind:'fire',r:.5+Math.random()*.6});
+   // scossa della telecamera
+   const sh=Math.max(0,1-tau/2.5)*.9;sc.ocam.x+=(Math.random()-.5)*sh;sc.ocam.y+=(Math.random()-.5)*sh;sc.ocam.z+=(Math.random()-.5)*sh;
+   if(tau>SEQ+HOLD&&!B.ended){B.ended=true;B.fade=0}
+   if(B.ended){B.fade+=dt;if(B.fade>.7){const go=()=>{try{const m={who:'diario',text:'Ho fatto un brutto sogno.'};if(typeof novelScene==='function')novelScene([m],()=>{},'mistero','');else toast('😮‍💨 Ho fatto un brutto sogno.')}catch(e){}};closeFortress();setTimeout(go,600)}}}
+ }
+ function drawBoomFx(c,sc){
+  const B=sc.boom;if(!B)return;const cam=sc.cam;
+  if(!B.det){const a=.18+.18*Math.sin(B.t*9);c.fillStyle='rgba(255,20,10,'+a.toFixed(3)+')';c.fillRect(0,0,RW,RH);
+   const n=Math.max(1,Math.ceil(3-B.t*3/DET));c.fillStyle='rgba(255,220,210,.95)';c.font='bold '+Math.round(RH*.16)+'px monospace';c.textAlign='center';c.fillText(String(n),RW/2,RH*.5);c.font='bold '+Math.round(RH*.035)+'px monospace';c.fillText('AUTODISTRUZIONE',RW/2,RH*.34);return}
+  const tau=B.t-B.t0;
+  for(const q of B.parts){if(q.kind!=='smoke')continue;const p=project(cam,q.p);if(!p)continue;const k=Math.sin(Math.PI*q.life/q.max),r=Math.max(2,F/p.z*q.r);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(30,26,24,'+(k*.55).toFixed(3)+')');g.addColorStop(1,'rgba(30,26,24,0)');c.fillStyle=g;c.fillRect(p.x-r,p.y-r,r*2,r*2)}
+  c.save();c.globalCompositeOperation='lighter';
+  if(tau<2.2){const q=project(cam,[.2,1.6,.1]);if(q){const r=F/q.z*(1.5+tau*6),a=Math.max(0,1-tau/2.2);const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,'rgba(255,250,220,'+a.toFixed(3)+')');g.addColorStop(.3,'rgba(255,180,80,'+(a*.8).toFixed(3)+')');g.addColorStop(.7,'rgba(220,60,20,'+(a*.45).toFixed(3)+')');g.addColorStop(1,'rgba(120,20,10,0)');c.fillStyle=g;c.beginPath();c.arc(q.x,q.y,r,0,TAU);c.fill()}}
+  for(const q of B.parts){if(q.kind==='smoke')continue;const p=project(cam,q.p);if(!p)continue;const k=1-q.life/q.max,r=Math.max(1,F/p.z*q.r*(q.kind==='spark'?.08:1));
+   if(q.kind==='spark'){c.fillStyle='rgba(255,220,150,'+k.toFixed(2)+')';c.fillRect(p.x,p.y,Math.max(1,r),Math.max(1,r));continue}
+   const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(255,230,160,'+(k*.9).toFixed(3)+')');g.addColorStop(.5,'rgba(255,120,40,'+(k*.55).toFixed(3)+')');g.addColorStop(1,'rgba(160,30,10,0)');c.fillStyle=g;c.fillRect(p.x-r,p.y-r,r*2,r*2)}
+  c.restore();
+  if(tau<.25){c.fillStyle='rgba(255,250,235,'+(1-tau/.25).toFixed(3)+')';c.fillRect(0,0,RW,RH)}
+  if(B.ended){c.fillStyle='rgba(0,0,0,'+Math.min(1,B.fade/.7).toFixed(3)+')';c.fillRect(0,0,RW,RH)}
+ }
+ window.__fzBoom=()=>{if(S&&!S.boom){S.boom={t:0,det:false,beep:-1,parts:[],sec:[],ended:false}}};
  window.__fzWalkAt=k=>{if(!S)return;enterWalk();if(S.walk&&S.walkRoute){S.walk.s=S.walkRoute[S.walkRoute.length-1].s*k;walkCam(S,1)}};
  window.__fzStage={
   scene:()=>S,inside:()=>!!S&&!S.outside,enter(){if(S&&S.outside)setOutside(false)},

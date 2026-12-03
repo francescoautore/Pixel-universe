@@ -295,7 +295,7 @@
  function makeComp(c,i){
   const o={...c,idx:i,hp:0,max:0,cd:0,sent:null,down:false,x:1.5,y:1.5,sp:2.4,dmg:16,rate:.75,range:7,img:null};
   if(c.kind==='guard'){o.max=110;o.dmg=22;o.rate=.6;o.img=humanSprite(true,c.seed)}
-  else if(c.kind==='crew'){o.max=75;o.dmg=16;o.rate=.75;o.img=humanSprite(false,c.seed)}
+  else if(c.kind==='crew'){o.max=75;o.dmg=16;o.rate=.75;o.img=c.key&&typeof novelCast!=='undefined'&&novelCast[c.key]&&window.__pxPerson?npcImg(c.key):humanSprite(false,c.seed)}
   else{let p=null;try{p=creatureProfile(c.cr)}catch(e){}o.max=Math.round(60+(p?p.endurance*.6:30));o.dmg=Math.round(12+(p?p.force*.45:10));o.sp=2.2+(p?p.speed*.012:.4);o.rate=.85;o.range=.95;o.melee=true;o.img=creatureSprite(c.cr)}
   o.hp=o.max;return o;
  }
@@ -312,6 +312,7 @@
  }
  function openChest(){
   if(!G||G.opened)return;G.opened=true;sfx.chest();doneMap()[G.d.id]=state.day;
+  try{window.dispatchEvent(new CustomEvent('pu-derelict-open',{detail:{id:G.d.id,custom:!!G.d.custom}}))}catch(e){}
   const out=[];try{out.push(window.relicLootRaw('ignota',[50,38,12],'tech'))}catch(e){}
   try{out.push(window.relicLootRaw('ignota',[50,38,12],Math.random()<.5?'art':undefined))}catch(e){}
   const c=600+Math.floor(rnd(G.d.seed+5)*1400);state.credits+=c;out.push('+'+c+' cr');
@@ -423,13 +424,13 @@
    for(let y=y0;y<y1;y++){const ty=Math.floor((y-(half-lh/2))/lh*TEX)&(TEX-1),c=T[ty*TEX+tx];const R=(c&255)*L+rr*120,Gc=((c>>8)&255)*L+rr*10,B=((c>>16)&255)*L+rr*8;u32[y*RW+x]=(255<<24)|(Math.min(255,B)<<16)|(Math.min(255,Gc)<<8)|Math.min(255,R)}
   }
   // sprite: mostri e baule, dal più lontano
-  const spr=[];for(const o of G.monsters)spr.push({x:o.x,y:o.y,o});spr.push({x:M.chest.x,y:M.chest.y,chest:1});for(const c of G.squad)spr.push({x:c.x,y:c.y,c});
+  const spr=[];for(const o of G.monsters)spr.push({x:o.x,y:o.y,o});for(const n of G.npcs||[])spr.push({x:n.x,y:n.y,n});spr.push({x:M.chest.x,y:M.chest.y,chest:1});for(const c of G.squad)spr.push({x:c.x,y:c.y,c});
   const inv=1/(plx*sa-ca*ply);
   for(const s of spr)s.d=(s.x-G.px)**2+(s.y-G.py)**2;spr.sort((a,b)=>b.d-a.d);
   for(const s of spr){
    const rx=s.x-G.px,ry=s.y-G.py,tx=inv*(sa*rx-ca*ry),ty=inv*(-ply*rx+plx*ry);if(ty<=.1)continue;
-   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
-   const top=Math.round(half+RH/ty*.5-size*(cc&&cc.down?.35:1)),L=light(Math.sqrt(s.d),sxp/RW)*(cc&&cc.down?.5:1),hurt=o?o.hurt:cc?cc.hurt||0:0,squash=cc&&cc.down?.35:1;
+   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.n?.95:s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.n?s.n.img:s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
+   const top=Math.round(half+RH/ty*.5-size*(cc&&cc.down?.35:1)),L=Math.max(s.n?.55:0,light(Math.sqrt(s.d),sxp/RW))*(cc&&cc.down?.5:1)*(s.n&&s.n.talk>G.t?1.15:1),hurt=o?o.hurt:cc?cc.hurt||0:0,squash=cc&&cc.down?.35:1;
    const fade=o&&o.dead?Math.max(0,1-o.dead/6):1;if(fade<=0)continue;
    const ghost=cc&&Math.abs(sxp-RW/2)<size*.75&&Math.sqrt(s.d)<4.5?.28:1; // i compagni non coprono il centro della visuale
    for(let x=Math.max(0,sxp-size/2|0);x<Math.min(RW,sxp+size/2);x++){if(ty>=zb[x])continue;const u=Math.floor((x-(sxp-size/2))/size*IW);if(u<0||u>=IW)continue;
@@ -500,6 +501,20 @@
   if(!G.dying)step(dt);else{G.t+=dt;G.red=Math.min(1,G.red+dt)}
   render();
  }
+ // v6.7 · regia: i personaggi delle storie compaiono a bordo, in piedi davanti a te (sprite in pixel coi colori dei volti)
+ function npcImg(key,talk){const cv=document.createElement('canvas');cv.width=32;cv.height=32;const c=cv.getContext('2d');try{const L=window.__pxLook(key);window.__pxPerson(c,16,31,L.child?24:30,L,{talk:false,bubble:false})}catch(e){c.fillStyle='#888';c.fillRect(12,8,8,22)}return c.getImageData(0,0,32,32)}
+ function freeAhead(dist){const ca=Math.cos(G.pa),sa=Math.sin(G.pa);for(let d=dist;d>.6;d-=.2){const x=G.px+ca*d,y=G.py+sa*d;if(!solid(x,y)&&!solid(x+.25,y)&&!solid(x-.25,y)&&!solid(x,y+.25)&&!solid(x,y-.25))return [x,y]}return [G.px+ca*.8,G.py+sa*.8]}
+ const dxStage={
+  active:()=>!!G,host:()=>root,
+  actor(key,o){if(!G)return null;G.npcs=G.npcs||[];let n=G.npcs.find(q=>q.key===key);if(n)return n;const sq=G.squad.find(c=>c.key===key);if(sq)return sq;
+   const k=G.npcs.length,[x,y]=o&&o.at?[o.at.x,o.at.y]:freeAhead(3-k*.2);const side=(k%2?1:-1)*Math.ceil(k/2)*.45,ca=Math.cos(G.pa),sa=Math.sin(G.pa);
+   n={key,x:x-sa*side,y:y+ca*side,img:npcImg(key),talk:0};G.npcs.push(n);return n},
+  swap(from,to){if(!G||!G.npcs)return;const n=G.npcs.find(q=>q.key===from);if(n){n.key=to;n.img=npcImg(to)}},
+  talk(key,sec){if(!G)return;const n=(G.npcs||[]).find(q=>q.key===key);if(n)n.talk=G.t+(sec||3)},
+  face(key){if(!G)return;const n=(G.npcs||[]).find(q=>q.key===key)||G.squad.find(c=>c.key===key);if(n){G.pa=Math.atan2(n.y-G.py,n.x-G.px)}},
+  remove(key){if(G&&G.npcs)G.npcs=G.npcs.filter(q=>q.key!==key)}
+ };
+ window.__dxStage=dxStage;
  window.__derelicts={all:allDerelicts,here,start:id=>{const d=byId(id)||allDerelicts()[0];start(d)},startCustom:(d,squad)=>start({...d,custom:true},squad||[]),finish,get G(){return G}};
 
  /* ═════════ stessi comandi da sparatutto nella caccia sul pianeta ═════════

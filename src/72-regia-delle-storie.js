@@ -24,13 +24,13 @@
 .rg-box .rg-where{font-size:11px;opacity:.7;margin-bottom:4px}.rg-box .rg-nar{font-style:italic;opacity:.92}
 .rg-box .rg-btn{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rg-box button{padding:7px 12px;border:1px solid #6a8aa0;border-radius:8px;background:#163042;color:#fff;font:13px monospace;cursor:pointer}
 .rg-box.fz button{border-color:#8a6a48;background:#2a1d14}.rg-box .rg-opt{display:block;width:100%;text-align:left;margin-top:5px}
-#fzHangar .rg-box{bottom:auto;top:52px}
+#fzHangar .rg-box,#dx .rg-box{bottom:auto;top:52px}#dx .rg-box{z-index:30}
 #fortress.reading .rg-box,#fortress.photo .rg-box{display:none}`;document.head.appendChild(css);
  let box=null;
  const hgOn=()=>{try{return !!(window.__hangarStage&&window.__hangarStage.active()&&document.querySelector('#fzHangar.on'))}catch(e){return false}};
  function getBox(fz){
-  const hg=hgOn();if(hg)fz=true;
-  const host=hg?document.getElementById('fzHangar'):fz?document.getElementById('fortress'):document.body;
+  const dx=window.__dxStage&&window.__dxStage.active(),hg=!dx&&hgOn();if(hg||dx)fz=true;
+  const host=dx?window.__dxStage.host():hg?document.getElementById('fzHangar'):fz?document.getElementById('fortress'):document.body;
   if(!box||box.parentNode!==host||box.classList.contains('fz')!==!!fz){if(box)box.remove();box=document.createElement('div');box.className='rg-box'+(fz?' fz':'');host.appendChild(box)}
   box.style.display='flex';return box;
  }
@@ -41,18 +41,65 @@
    const sys=systems[state.system];return '📍 '+(sys?sys.name:'')+(state.mode==='galaxy'?' · mappa galattica':'')}catch(e){return ''}
  }
  const dur=t=>Math.min(9,1.2+String(t).length*.055);
- // un attore per posto: si dispongono a ventaglio davanti a te
+ // ───── dove si recita ogni scena (luoghi veri del gioco) e chi è presente ─────
+ // [luogo, presenti]: 'fortress' = Fortezza 3D, 'hangar' = hangar sotto la montagna, 'citadel' = hangar della Cittadella,
+ // 'board' = a bordo (abbordaggio in prima persona). Le altre scene scorrono sopra la mappa viva.
+ const H_=(...c)=>['hangar',c],F_=(...c)=>['fortress',c],C_=(...c)=>['citadel',c],B_=(...c)=>['board',c];
+ const STAGES={
+  figlio:{1:{intro:H_('teo'),outro:H_('teo')},2:{intro:H_('teo'),outro:F_('jun','teo')},3:{intro:F_('teo'),outro:H_('sela','teo')},
+   4:{intro:C_('corvin','teoc','sela'),outro:H_('teoc')},5:{intro:C_('corvin','teoc'),outro:H_('teoc')},
+   10:{after:{0:B_('velato','altrove','teoc')},outro:B_('altrove','teoc')},11:{intro:H_(),after:{1:H_('teoc','altrove')},outro:H_('teoc','altrove')},
+   epi:{ritorno:F_('teoc'),trono:C_('teoc'),anello:F_()}},
+  seme:{1:{intro:H_('nara')},2:{intro:F_('nara','lira'),outro:F_('lira','nara','tarek')},3:{intro:H_('lira','nara')},4:{intro:F_('lira'),outro:H_('nara')},
+   5:{intro:H_('tarek','nara'),outro:F_('nara','lira','tarek')},6:{intro:F_('lira','nara'),outro:F_('nara','lira','tarek')},7:{intro:H_('nara')},
+   8:{intro:C_('corvin','nara'),outro:C_('corvin','nara')},9:{intro:F_('nara','lira'),outro:F_('nara')},10:{intro:F_('nara'),after:{0:B_('veth')}},
+   epi:{any:F_('nara')}}
+ };
+ function specFor(lines,heading){
+  try{const n=state.novel,T=STAGES[camp()];if(!T)return null;
+   if(heading==='Epilogo'){const e=T.epi||{};return e[n.ending]||e.any||null}
+   const c=novelChapters[n.ch],S=T[n.ch];if(!c||!S)return null;const f=lines&&lines[0];
+   if(c.intro&&c.intro[0]===f)return S.intro||null;
+   if(c.outro&&c.outro[0]===f)return S.outro||null;
+   if(c.choice&&c.choice.options.some(o=>o.reply&&o.reply[0]===f))return S.outro||null;
+   const i=c.steps.findIndex(st=>st.after&&st.after[0]===f);if(i>=0&&S.after)return S.after[i]||null;
+  }catch(e){}return null;
+ }
+ const dxOn=()=>!!(window.__dxStage&&window.__dxStage.active());
+ function place(){return dxOn()?'board':hgOn()?'hangar':fzIn()?'fortress':fzOpen()?'fortress-out':'map'}
+ // il set aperto dalla regia si richiude a fine scena (se nessuna scena successiva lo usa)
+ let V=null,closeT=0;
+ function holdVenue(){clearTimeout(closeT)}
+ function releaseVenue(){clearTimeout(closeT);closeT=setTimeout(()=>{if(!V||novelSceneRun||(box&&box.dataset.run==='choice'&&box.style.display!=='none'))return;
+  try{if(V.kind==='hangar'||V.kind==='citadel')window.__hangarStage.closeVenue();
+   else if(V.kind==='fortress'&&V.opened){const st=curStep();if(!st||!['fortress','party','arcade','hangar','launch'].includes(st.type))window.closeFortress&&window.closeFortress()}}catch(e){}V=null},900)}
+ function openVenue(spec,cb){
+  const kind=spec[0];holdVenue();
+  if(kind==='board'){cb();return}
+  if(kind==='hangar'||kind==='citadel'){if(!(V&&V.kind===kind&&window.__hangarStage.isVenue())){try{window.__hangarStage.venue(kind==='citadel'?'citadel':'home')}catch(e){}V={kind}}setTimeout(cb,250);return}
+  if(kind==='fortress'){if(fzOpen()){try{if(window.__hangarStage&&window.__hangarStage.isVenue())window.__hangarStage.closeVenue()}catch(e){}ST().enter();if(!V)V={kind,opened:false};cb();return}
+   try{window.openHomeFortress&&window.openHomeFortress()}catch(e){}V={kind,opened:true};setTimeout(()=>{try{ST().enter()}catch(e){}cb()},700);return}
+  cb();
+ }
+ // presenti all'inizio della scena: entrano tutti insieme, a ventaglio davanti a te
+ function castAll(run){
+  const spec=run.spec;if(!spec||!spec[1])return;const pl=place(),who=spec[1].filter(k=>!(k==='altrove'&&spec[1].includes('velato')));
+  for(const k of who){try{if(pl==='hangar')window.__hangarStage.actor(k,{});else if(pl==='fortress')cast(k);else if(pl==='board')window.__dxStage.actor(k)}catch(e){}}
+ }
  function cast(who){const S=window.fortressScene();if(!S)return null;let p=ST().find(who);if(p)return p;
   const n=(S.people||[]).filter(q=>String(q.id).startsWith('st:')).length,side=[0,-.55,.55,-.95,.95][n%5];
   p=ST().actor(who,{side,dist:1.4+(n%2)*.25});return p}
+ function isPresent(run,line){if(line.via||line.who==='diario')return false;const sp=run.spec;if(sp&&sp[1])return sp[1].includes(line.who)||(dxOn()&&!!(window.__dxStage.actor&&false));return present(line.who,line)}
  function speak(line,m){try{stopVoiceBroadcast()}catch(e){}try{if(!playNovelVoice(line,m)&&line.who!=='diario')speakCrew(line.text,m,false,false)}catch(e){}}
- function endRun(run){if(novelSceneRun!==run)return;novelSceneRun=null;hideBox();try{stopVoiceBroadcast();stopNovelVoice()}catch(e){}try{run.done&&run.done()}catch(e){console.error(e)}}
+ function endRun(run){if(novelSceneRun!==run)return;novelSceneRun=null;hideBox();try{stopVoiceBroadcast();stopNovelVoice()}catch(e){}releaseVenue();try{run.done&&run.done()}catch(e){console.error(e)}}
  function show(run){
   if(novelSceneRun!==run){hideBox();return}
-  const line=run.lines[run.i],m=novelMember(line.who),last=run.i>=run.lines.length-1,fz=fzOpen();
-  if(hgOn()){if(present(line.who,line)){try{const HS=window.__hangarStage;HS.actor(line.who,line.pose==='lie'?{lie:true,xf:.5}:{});HS.talk(line.who,dur(line.text))}catch(e){}}}
-  else if(fz&&fzIn()&&present(line.who,line)){try{cast(line.who);ST().lookAt(line.who);ST().talk(line.who,dur(line.text))}catch(e){}}
-  const b=getBox(fz),nar=line.who==='diario',comm=COMM.has(line.who)||!!line.via;
+  const line=run.lines[run.i],m=novelMember(line.who),last=run.i>=run.lines.length-1,pl=place(),fz=pl!=='map';
+  if(isPresent(run,line)||(pl==='board'&&run.spec==null&&present(line.who,line))){try{const d=dur(line.text);
+   if(pl==='hangar'){const HS=window.__hangarStage;HS.actor(line.who,line.pose==='lie'?{lie:true,xf:.5}:{});HS.talk(line.who,d)}
+   else if(pl==='fortress'){cast(line.who);ST().lookAt(line.who);ST().talk(line.who,d)}
+   else if(pl==='board'){const D=window.__dxStage;if(line.who==='altrove'&&((run.spec||[])[1]||[]).includes('velato'))D.swap('velato','altrove');D.actor(line.who);D.face(line.who);D.talk(line.who,d)}}catch(e){}}
+  const b=getBox(fz),nar=line.who==='diario',comm=!isPresent(run,line)&&!nar;b.dataset.owner=run.id;b.dataset.run='';
   let av='';try{av=nar&&fz?'':talkingAvatar(crewPortrait(m),m,true,'',fz?54:64)}catch(e){}
   b.innerHTML='<div class="rg-av">'+av+'</div><div class="rg-tx">'+(run.i===0&&run.heading?'<div class="rg-where">'+esc(run.heading)+'</div>':'')+(run.i===0?'<div class="rg-where">'+esc(where())+'</div>':'')+
    '<b>'+(comm&&fz?'📡 ':'')+esc(nar?(fz?'Tu':m.name):m.name)+'</b><div class="'+(nar?'rg-nar':'')+'">'+esc(line.text)+'</div><div class="rg-btn"></div></div>';
@@ -67,13 +114,13 @@
  const _scene=novelScene;
  novelScene=function(lines,done,mood,heading){
   if(legacy()||!lines||!lines.length)return _scene.apply(this,arguments);
-  const run={lines,done,mood:mood||'solaria',heading:heading||'',i:0,rg:true};novelSceneRun=run;
+  const run={id:String(Math.random()),lines,done,mood:mood||'solaria',heading:heading||'',i:0,rg:true,spec:specFor(lines,heading)};novelSceneRun=run;holdVenue();
   try{if(typeof close==='function')close()}catch(e){}
-  const go=()=>{try{ST()&&ST().enter()}catch(e){}show(run)};
-  if(!fzOpen()&&wantsHome()&&window.openHomeFortress){try{window.openHomeFortress()}catch(e){}setTimeout(go,700)}
-  else if(fzOpen()&&wantsHome()){go()}
-  else show(run);
-  const watch=setInterval(()=>{if(novelSceneRun!==run){clearInterval(watch);if(box&&box.dataset.run!=='choice')hideBox()}},400);
+  let spec=run.spec;if(!spec&&wantsHome())spec=run.spec=['fortress',null];
+  if(spec&&spec[0]==='board'&&!dxOn())run.spec=spec=null;
+  const go=()=>{castAll(run);show(run)};
+  if(spec)openVenue(spec,go);else show(run);
+  const watch=setInterval(()=>{if(novelSceneRun!==run){clearInterval(watch);if(box&&box.dataset.run!=='choice'&&box.dataset.owner===run.id)hideBox()}},400);
  };
  // la scelta di fine capitolo, nello stesso riquadro
  const _choice=novelChoice;
@@ -83,7 +130,7 @@
    const n=state.novel,c=novelChapters[n.ch];if(!c||!c.choice)return _choice.apply(this,arguments);
    if(c.choice.options.some(o=>o.cost||o.need))return _choice.apply(this,arguments);
    try{if(typeof close==='function')close()}catch(e){}
-   const b=getBox(fzOpen());b.dataset.run='choice';
+   holdVenue();const b=getBox(place()!=='map');b.dataset.run='choice';
    b.innerHTML='<div class="rg-tx"><div class="rg-where">'+esc(c.title)+'</div><b>'+esc(c.choice.prompt)+'</b><div class="rg-btn" style="display:block"></div></div>';
    const bt=b.querySelector('.rg-btn');
    c.choice.options.forEach((o,i)=>{const e=document.createElement('button');e.className='rg-opt';e.textContent=o.label+(o.trait&&typeof novelTraits!=='undefined'?' · '+novelTraits[o.trait]+' +1':'');e.onclick=ev=>{ev.stopPropagation();b.dataset.run='';hideBox();novelPick(i)};bt.appendChild(e)});
