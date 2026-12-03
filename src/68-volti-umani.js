@@ -111,7 +111,7 @@
   for(const [ex,ey] of [s.eyeL,s.eyeR]){
    if(s.shadow&&open)R(s.shadow,ex,ey-1,6,1);
    if(open===0){R(s.lash,ex,ey+1,6,1);R(s.lash,ex-1,ey,1,1);continue}
-   const oh=Math.min(3,open)+(open>3?1:0),top=ey+3-Math.min(3,open);R('#f2eee8',ex+1,top,4,oh);R('#d8d0c8',ex,top+1,1,Math.max(1,oh-1));R('#d8d0c8',ex+5,top+1,1,Math.max(1,oh-1));
+   const oh=Math.min(3,open)+(open>3?1:0),top=ey+3-Math.min(3,open);R(s.sclera||'#f2eee8',ex+1,top,4,oh);R(s.sclera||'#d8d0c8',ex,top+1,1,Math.max(1,oh-1));R(s.sclera||'#d8d0c8',ex+5,top+1,1,Math.max(1,oh-1));
    const gx=ex+1+st.gaze+1,iy=top;R(s.iris,gx,iy,3,oh);R(s.irisD,gx,iy+oh-1,3,1);R('#06140c',gx+1,iy+(oh>1?1:0),1,1);R('#ffffff',gx+2,iy,1,1);
    R(s.lash,ex,top-1,6,1);if(s.g==='f'){R(s.lash,ex-1,top,1,1);R(s.lash,ex+6,top-1,1,1)}
    if(e==='happy')R(sk[2],ex,ey+2,6,1);else R(sk[1],ex,ey+3,6,1);
@@ -208,13 +208,37 @@
  try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
  window.__faceSpec=m=>{try{return specOf(m)}catch(e){return null}};
  // v6.8 · la testa del ritratto (senza sfondo) per vestire le figure 3D, in pixel e a bordo: stessa faccia dei menu
+ const hsl=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));const x=v=>Math.round(v*255).toString(16).padStart(2,'0');return '#'+x(f(0))+x(f(8))+x(f(4))};
+ function alienSpec(m){
+  const race=species[m.species]||{hue:(m.seed*37)%360,id:m.species},hu=race.hue,v=k=>hsh(((m.seed>>>0)^race.id*977)+k*7919),sat=30+v(1)%35;
+  const skin=[hsl(hu,sat,16),hsl(hu,sat,30),hsl(hu,sat,44),hsl(hu,sat-5,57),hsl(hu,sat-10,72)];
+  const crest=v(2)%3===0?skin.map((c,i)=>hsl(hu+25,sat+10,12+i*10)).slice(0,3):[hsl(hu+180+v(3)%60,45,16),hsl(hu+180+v(3)%60,45,28),hsl(hu+180+v(3)%60,45,42)];
+  const eye=hsl(hu+150+v(4)%90,90,58);
+  const b=specOf({...m,species:3,name:'Al'+m.seed,gender:v(5)%2?'m':'f',skinTone:skin,hairTone:crest,iris:[eye,hsl(hu+150,80,28)],beard:0,style:v(6)%6});
+  const s={...b,alien:true,sclera:hsl(hu+150,60,18),horns:v(7)%4===0,antennae:v(7)%4===1,pointy:v(8)%2===0,ridges:v(9)%3!==0,spots:v(10)%3===0,crestCol:crest,eyeGlow:eye,shadow:null,blush:skin[1],lip:skin[1],lipD:skin[0],lipL:skin[3],earring:false,seedT:(m.seed^race.id*131)>>>0};
+  return s;
+ }
+ function alienExtras(hd,s){const c=hd.getContext('2d'),R=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};const sk=s.skin;
+  if(s.pointy){for(let i=0;i<6;i++){R(sk[2],20-i,29-i,2,4);R(sk[2],51+i,29-i,2,4)}R(sk[1],15,23,1,2);R(sk[1],56,23,1,2)}
+  if(s.horns){for(let i=0;i<7;i++){R(s.crestCol[0],25-Math.floor(i/2),11-i,3,2);R(s.crestCol[0],44+Math.floor(i/2),11-i,3,2)}R(s.crestCol[2],22,4,2,1);R(s.crestCol[2],48,4,2,1)}
+  if(s.antennae){for(let i=0;i<9;i++){R(sk[1],29-Math.floor(i/3),8-i,1,1);R(sk[1],42+Math.floor(i/3),8-i,1,1)}R(s.eyeGlow,25,-1+1,3,3);R(s.eyeGlow,43,-1+1,3,3)}
+  if(s.ridges)for(let k=0;k<3;k++){R(sk[1],29+k*0,18+k*2,14,1)}
+  if(s.spots)for(const [x,y] of [[24,36],[26,38],[47,36],[45,38],[25,34],[46,34]])R(sk[1],x,y,1,1);
+ }
+ window.__alienSpec=alienSpec;
+ window.__alienPortrait=(m,size)=>{const s=alienSpec(m);let b=baseOf.get(s);if(!b){b=drawBase(s);alienExtras(b.head,s);baseOf.set(s,b)}const cv=document.createElement('canvas');cv.width=W;cv.height=H;render(cv.getContext('2d'),s,{expr:'neutral',mouth:null,blink:false,gaze:0,ox:0,oy:0});return cv};
  const headCache=new Map();
  window.__faceHead=(m,mouth,blink)=>{
   try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
    const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+(mouth||'')+(blink?'b':'');let cv=headCache.get(k);if(cv)return cv;
    const b=baseCanvas(s,m),tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');t.drawImage(b.head,0,0);
    drawFeatures(t,s,{expr:'neutral',mouth:mouth||null,blink:!!blink,gaze:0,ox:0,oy:0},0,0);
-   cv=document.createElement('canvas');cv.width=HC.w;cv.height=HC.h;cv.getContext('2d').drawImage(tmp,HC.x,HC.y,HC.w,HC.h,0,0,HC.w,HC.h);headCache.set(k,cv);return cv}catch(e){return null}};
+   cv=document.createElement('canvas');cv.width=HC.w;cv.height=HC.h;const cc=cv.getContext('2d');cc.drawImage(tmp,HC.x,HC.y,HC.w,HC.h,0,0,HC.w,HC.h);cleanEdges(cc,HC.w,HC.h,s);headCache.set(k,cv);return cv}catch(e){return null}};
+ function cleanEdges(cc,w,h,s){const im=cc.getImageData(0,0,w,h),d=im.data,on=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++){if(d[i*4+3]>=110){d[i*4+3]=255;on[i]=1}else d[i*4+3]=0}
+  const ol=s&&s.hair?s.hair[0]:'#140a0d',r=parseInt(ol.slice(1,3),16)*.55,g=parseInt(ol.slice(3,5),16)*.55,b=parseInt(ol.slice(5,7),16)*.55;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(on[i])continue;if((x>0&&on[i-1])||(x<w-1&&on[i+1])||(y>0&&on[i-w])||(y<h-1&&on[i+w])){d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=235}}
+  cc.putImageData(im,0,0)}
  const HC={x:8,y:2,w:56,h:58};
  window.__faceTest=(ctx,s,expr,mouth)=>{baseCanvas(s);render(ctx,s,{expr,mouth,blink:false,gaze:0,ox:0,oy:0})};
 })();

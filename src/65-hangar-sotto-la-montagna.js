@@ -162,8 +162,8 @@
   R(L.legs,-2,-6,-.4,0);R(L.legs,.4,-6,2,0);R('#18140f',-2.2,-1,-.3,0);R('#18140f',.3,-1,2.2,0);
   R(L.top,-2.6,-11.2,2.6,-5.6);R(L.top,-3.6,-11,-2.6,-6.4);R(L.top,2.6,-11,3.6,-6.4);R(L.skin,-3.6,-6.6,-2.6,-5.8);R(L.skin,2.6,-6.6,3.6,-5.8);
   if(L.f)R(L.top,-2.8,-7.2,2.8,-5.4);
-  R(L.skin,-.7,-12.2,.7,-11.2);R(L.skin,-2,-16,2,-12);
-  R(L.hair,-2.3,-16.7,2.3,-15.1);R(L.hair,-2.4,-16,-1.7,L.f?-10.8:-13.6);R(L.hair,1.7,-16,2.4,L.f?-10.8:-13.6);
+  if(!o.face){R(L.skin,-.7,-12.2,.7,-11.2);R(L.skin,-2,-16,2,-12);
+  R(L.hair,-2.3,-16.7,2.3,-15.1);R(L.hair,-2.4,-16,-1.7,L.f?-10.8:-13.6);R(L.hair,1.7,-16,2.4,L.f?-10.8:-13.6);}
   if(o.face){c.imageSmoothingEnabled=false;c.drawImage(o.face,Math.round(-3.9*u),Math.round(-18.3*u)+bob,Math.round(7.8*u),Math.round(8.1*u));c.restore();if(o.talk&&o.bubble!==false){}return drawBubble(c,x,y,h,u,o,t)}
   if(L.beard)R(L.beard,-1.6,-12.9,1.6,-12);
   const blink=(t*1.3+x*.01)%4<.12;R(blink?L.skin:'#1a1012',-1.3,-14.4,-.6,-13.8);R(blink?L.skin:'#1a1012',.6,-14.4,1.3,-13.8);
