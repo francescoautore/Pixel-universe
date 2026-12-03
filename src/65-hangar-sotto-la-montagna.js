@@ -201,7 +201,7 @@
    HS.actors=[];ui();msg('');try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}last=0;if(!raf)raf=requestAnimationFrame(frame);snd('door')},
   isVenue:()=>!!(H&&H.venue),theme:()=>H&&H.theme,closeVenue(){if(H&&H.venue)close()}
  };
- window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
+ window.__fzHangar=open;window.__fzHangarGo=d=>{open();el.querySelector('.hc').classList.remove('on');ride(d)};window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
  // alla prima partita si comincia dalla Fortezza
  setInterval(()=>{try{
   if(typeof state==='undefined'||!state||state.fortressIntro)return;

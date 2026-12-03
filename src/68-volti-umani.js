@@ -28,8 +28,8 @@
   const age=m.age??(v(9)%10<6?0:v(9)%10<9?1:2);
   const grey=age===2&&v(10)%2?['#5a5a62','#9a9aa4','#d8d8e0']:hair;
   s={g,skin,hair:grey,iris:m.iris?m.iris[0]:irisSet[v(8)%irisSet.length][0],irisD:m.iris?m.iris[1]:irisSet[v(8)%irisSet.length][1],age,
-   style:m.style??v(6)%6,scar:!!m.scar,jaw:g==='f'?0:1+v(11)%2,beard:m.beard??(g==='m'&&v(12)%10<4?1+v(13)%2:0),freckles:v(14)%7===0,mole:v(15)%4===0?[[24+v(16)%4,40],[45,39],[33,47]][v(16)%3]:null,
-   earring:g==='f'&&v(17)%2===0,brow:g==='m'?grey[0]:grey[1],browThick:1,lash:'#140a0d',shadow:g==='f'?['#b07a9a','#9a7ab0','#c09070','#a07a7a'][v(18)%4]:null,
+   style:m.style??v(6)%6,scar:!!m.scar,jaw:g==='f'?0:(m.jaw??1+v(11)%2),glasses:m.glasses??(v(21)%100<24?1+v(22)%5:0),gFrame:['#141418','#c9a24a','#b8bcc4','#a8282e','#6a3a1e','#2a4a8a','#f2f2f2'][v(23)%7],gTint:['#2a3a4a','#4a2a1a','#1a4a3a','#5a2a5a','#3a3a3a'][v(24)%5],beard:m.beard??(g==='m'?[0,0,0,0,1,1,2,3,4,5][v(12)%10]:0),freckles:v(14)%7===0,mole:v(15)%4===0?[[24+v(16)%4,40],[45,39],[33,47]][v(16)%3]:null,
+   earring:g==='f'&&v(17)%2===0,brow:g==='m'?grey[0]:grey[1],browThick:g==='m'&&v(20)%2?2:1,lash:'#140a0d',shadow:g==='f'?['#b07a9a','#9a7ab0','#c09070','#a07a7a'][v(18)%4]:null,
    lip:g==='f'?['#d4566e','#c4506a','#b8435a','#cc6a6a','#a85060'][v(19)%5]:skin[1],lipD:g==='f'?'#9a3248':skin[0],lipL:g==='f'?'#f08aa0':skin[3],
    blush:g==='f'?'#ff6f86':'#e08070',uniform:crewUniforms[m.role]||['#354452','#647685','#cedee7'],
    eyeL:[28,30],eyeR:[39,30],browY:26+(g==='m'?0:0),mouth:[36,43],mw:g==='f'?7:7,seedT:m.seed};
@@ -48,19 +48,20 @@
   const f=s.g==='f';
   if(f&&[0,1,3].includes(s.style))P(h0,[[18,30],[19.8,14],[28,8],[44,8],[52.2,14],[54,30],[54,s.style===3?44:56],[52.2,s.style===3?48:70],[46,74],[26,74],[19.8,70],[18,56]]);
   else if(f&&s.style===2)P(h0,[[18,30],[19.8,14],[28,8],[44,8],[52.2,14],[54,30],[54,50],[50.4,54],[21.6,54],[18,50]]);
-  else if(!f&&s.style===4)P(h0,[[16,28],[20,13],[30,8],[42,8],[52,13],[56,28],[56,46],[50,50],[22,50],[16,46]]);
+  else if(!f&&s.style===4)P(h0,[[19,28],[20,13],[30,8],[42,8],[52,13],[53,28],[52,33],[20,33]]);
   // collo e spalle in divisa
   P(u0,[[4,80],[9,67],[22,60],[30,59],[42,59],[50,60],[63,67],[68,80]]);
   P(u1,[[9,80],[12,69],[24,63],[30,66],[25,80]]);P(u1,[[63,80],[60,69],[48,63],[42,66],[47,80]]);
   R(u2,30,61,12,2);R(u2,35,63,2,7);if(s.g==='m'){R(u0,32,59,8,3)}
   c=hd.getContext('2d');
-  P(sk1,[[30,48],[42,48],[43,60],[29,60]]);R(sk0,30,57,12,2);
+  if(s.g==='m'){P(sk1,[[28,47],[44,47],[45,60],[27,60]]);R(sk0,28,57,16,2)}else{P(sk1,[[30,48],[42,48],[43,60],[29,60]]);R(sk0,30,57,12,2)}
   // viso: ovale (più largo e squadrato per gli uomini)
   const jw=s.jaw,face=jw===0?[[24,28],[28,18],[36,15],[44,18],[48,28],[47,39],[43,47],[36,51],[29,47],[25,39]]
-   :[[23,28],[27,17],[36,14],[45,17],[49,28],[49,40],[46,47],[38,52],[34,52],[26,47],[23,40]];
+   :jw===1?[[23,28],[26,17],[36,14],[46,17],[49,28],[49,43],[47,48],[42,52],[30,52],[25,48],[23,43]]
+   :[[22,28],[25,17],[36,14],[47,17],[50,28],[50,44],[48,50],[43,53],[29,53],[24,50],[22,44]];
   P(sk2,face);
   P(sk3,jw===0?[[27,26],[31,19],[36,17],[41,19],[45,26],[45,36],[41,42],[36,44],[31,42],[27,36]]:[[26,26],[30,19],[36,17],[42,19],[46,26],[46,37],[42,43],[36,45],[30,43],[26,37]]);
-  P(sk1,jw===0?[[25,38],[29,46],[36,50],[31,44]]:[[24,39],[28,46],[36,51],[30,44]]);
+  if(jw===0)P(sk1,[[25,38],[29,46],[36,50],[31,44]]);else{P(sk1,[[23,41],[25,48],[30,52],[28,46]]);P(sk1,[[49,41],[47,48],[42,52],[44,46]]);R(sk1,31,jw===2?52:51,10,1);R(sk1,24,39,1,4);R(sk1,48+(jw===2?1:0),39,1,4)}
   R(sk3,27,25,19,10);R(sk2,27,34,19,1);if(s.beard!==2){R(sk3,31,40,11,3);R(sk2,32,43,9,2);R(sk1,33,45,7,1)}
   // orecchie
   R(sk2,22,30,2,7);R(sk1,22,32,1,3);R(sk2,48+(jw?1:0),30,2,7);R(sk1,49+(jw?1:0),32,1,3);
@@ -86,8 +87,7 @@
    if(st===1){P(h0,[[23,26],[25,17],[34,12],[44,13],[50,19],[50,26],[44,20],[30,20]]);for(let i=0;i<14;i++)R(h1,25+i*2,18+(i%2),1,1)}
    else if(st===5){P(h0,[[22,30],[23,22],[27,19],[25,28]]);P(h0,[[50,30],[49,22],[45,19],[47,28]]);R(sk4,30,17,10,1)}
    else if(st===3){for(let i=0;i<9;i++){c.beginPath();c.fillStyle=i%2?h0:h1;c.arc(25+i*3,17+(i%3),4,0,7);c.fill()}P(h0,[[22,28],[24,18],[48,18],[50,28],[46,21],[28,21]])}
-   else{P(h0,[[22,30],[24,16],[33,10],[44,11],[51,17],[51,28],[46,20],[38,18],[30,21],[25,27]]);P(h1,st===2?[[30,13],[44,12],[48,17],[40,15]]:[[32,12],[40,11],[36,15]])}
-   if(st===4)R(h0,52,30,4,12);
+   else{P(h0,[[23,25],[24,16],[33,10],[44,11],[50,16],[50,24],[47,19],[38,17],[30,19],[26,22]]);P(h1,st===2?[[30,13],[44,12],[48,17],[40,15]]:[[32,12],[40,11],[36,15]]);R(h0,23,24,1,4);R(h0,49,24,1,4)}
   }
   // luce di scena
   return {bg:cv,head:hd};
@@ -113,15 +113,25 @@
    if(open===0){R(s.lash,ex,ey+1,6,1);R(s.lash,ex-1,ey,1,1);continue}
    const oh=Math.min(3,open)+(open>3?1:0),top=ey+3-Math.min(3,open);R(s.sclera||'#f2eee8',ex+1,top,4,oh);R(s.sclera||'#d8d0c8',ex,top+1,1,Math.max(1,oh-1));R(s.sclera||'#d8d0c8',ex+5,top+1,1,Math.max(1,oh-1));
    const gx=ex+1+st.gaze+1,iy=top;R(s.iris,gx,iy,3,oh);R(s.irisD,gx,iy+oh-1,3,1);R('#06140c',gx+1,iy+(oh>1?1:0),1,1);R('#ffffff',gx+2,iy,1,1);
-   R(s.lash,ex,top-1,6,1);if(s.g==='f'){R(s.lash,ex-1,top,1,1);R(s.lash,ex+6,top-1,1,1)}
+   R(s.g==='f'?s.lash:s.skin[0],ex,top-1,6,1);if(s.g==='f'){R(s.lash,ex-1,top,1,1);R(s.lash,ex+6,top-1,1,1)}
    if(e==='happy')R(sk[2],ex,ey+2,6,1);else R(sk[1],ex,ey+3,6,1);
   }
   if(s.scar){for(let i=0;i<11;i++)R(i%2?'#8a4a4a':'#a85a58',38+i,23+i,1,1)}
+  // v6.8 · occhiali: 1 tondi, 2 rettangolari, 3 da sole a goccia, 4 visore, 5 mezza montatura
+  if(s.glasses){const g=s.glasses,F=s.gFrame,[lx,ly]=s.eyeL,[rx]=s.eyeR,y0=ly-2;
+   if(g===4){c.globalAlpha=.72;R(s.gTint,lx-3,y0,rx-lx+12,6);c.globalAlpha=1;R(F,lx-4,y0-1,rx-lx+14,1);R(F,lx-4,y0+6,rx-lx+14,1);R(F,lx-4,y0,1,6);R(F,rx+9,y0,1,6);R('rgba(255,255,255,.55)',lx-1,y0+1,rx-lx+6,1)}
+   else{for(const ex of [lx,rx]){
+     if(g===3){c.globalAlpha=.78;R(s.gTint,ex-1,y0,8,4);R(s.gTint,ex,y0+4,6,2);c.globalAlpha=1;R(F,ex-1,y0-1,8,1);R(F,ex-2,y0,1,3);R(F,ex+7,y0,1,3);R('rgba(255,255,255,.5)',ex,y0,2,1)}
+     else if(g===1){R(F,ex,y0-1,6,1);R(F,ex,y0+6,6,1);R(F,ex-1,y0,1,6);R(F,ex+6,y0,1,6);c.globalAlpha=.18;R('#bfe4ff',ex,y0,6,6);c.globalAlpha=1}
+     else if(g===2){R(F,ex-1,y0,8,1);R(F,ex-1,y0+5,8,1);R(F,ex-1,y0,1,6);R(F,ex+6,y0,1,6);c.globalAlpha=.16;R('#bfe4ff',ex,y0+1,6,4);c.globalAlpha=1}
+     else{R(F,ex-1,y0,8,1);R(F,ex-1,y0,1,3);R(F,ex+6,y0,1,3)}}
+    R(F,lx+6,y0+1,rx-lx-6,1);R(F,lx-3,y0+1,2,1);R(F,rx+7,y0+1,2,1)}}
   // guance
   if(e==='tender'||e==='happy'||s.g==='f'){c.globalAlpha=e==='tender'?.4:.2;R(s.blush,27,36,4,2);R(s.blush,42,36,4,2);c.globalAlpha=1}
   // bocca
   const [mx,my]=s.mouth,hw=Math.floor(s.mw/2);const sh=st.mouth;
   const lip=s.lip,lipD=s.lipD,ink='#3a1216';
+  const stache=s.beard===3||s.beard===4||s.beard===5;
   if(sh==='open'||sh==='round'||sh==='small'||e==='surprise'||e==='fear'){
    const w=sh==='round'||e==='surprise'?4:sh==='small'?5:s.mw,hh=sh==='open'?3:sh==='round'?3:2,x0=mx-Math.floor(w/2)+ (w%2?0:0);
    R(lip,x0-1,my-1,w+2,1);R(ink,x0,my,w,hh);if(sh==='open')R('#f4efe6',x0+1,my,w-2,1);R(lip,x0-1,my+hh,w+2,1);if(s.g==='f')R(s.lipL||lip,x0+1,my+hh,2,1);
@@ -133,6 +143,10 @@
   }else{
    R(lipD,mx-hw,my,s.mw+1,1);if(s.g==='f'){R(lip,mx-hw,my+1,s.mw+1,1);R(s.lipL||lip,mx-1,my+1,2,1)}else R(s.skin[1],mx-hw+1,my+1,s.mw-1,1);
   }
+  // v6.8 · baffi (3), pizzetto con baffi (4), baffi folti a manubrio (5)
+  if(stache){const [h0,h1]=s.hair;R(h0,mx-hw-1,my-3,s.mw+3,2);R(h1,mx-hw,my-3,s.mw+1,1);
+   if(s.beard===5){R(h0,mx-hw-2,my-2,1,3);R(h0,mx+hw+2,my-2,1,3);R(h0,mx-hw-3,my,1,1);R(h0,mx+hw+3,my,1,1)}
+   if(s.beard===4){R(h0,mx-2,my+2,5,3);R(h1,mx-1,my+2,3,2);R(h0,mx-1,my+5,3,1)}}
  }
  /* ---------- ritratto (immagine statica per i menu) ---------- */
  const urlMap=new Map(),baseOf=new Map();
@@ -215,6 +229,7 @@
   const crest=v(2)%3===0?skin.map((c,i)=>hsl(hu+25,sat+10,12+i*10)).slice(0,3):[hsl(hu+180+v(3)%60,45,16),hsl(hu+180+v(3)%60,45,28),hsl(hu+180+v(3)%60,45,42)];
   const eye=hsl(hu+150+v(4)%90,90,58);
   const b=specOf({...m,species:3,name:'Al'+m.seed,gender:v(5)%2?'m':'f',skinTone:skin,hairTone:crest,iris:[eye,hsl(hu+150,80,28)],beard:0,style:v(6)%6});
+  if(v(11)%4===0)b.glasses=4;
   const s={...b,alien:true,sclera:hsl(hu+150,60,18),horns:v(7)%4===0,antennae:v(7)%4===1,pointy:v(8)%2===0,ridges:v(9)%3!==0,spots:v(10)%3===0,crestCol:crest,eyeGlow:eye,shadow:null,blush:skin[1],lip:skin[1],lipD:skin[0],lipL:skin[3],earring:false,seedT:(m.seed^race.id*131)>>>0};
   return s;
  }

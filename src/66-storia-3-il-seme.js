@@ -287,9 +287,12 @@
   const st=cur();if(!st||!isCustom())return null;
   switch(st.type){
    case 'fortress':case 'party':case 'arcade':case 'hangar':case 'launch':
-    return {label:'🏔️ Apri la Fortezza',fn:()=>{close();if(!fz())openHomeFortress();
-     if(st.type==='arcade')setTimeout(()=>window.__fzArcade&&window.__fzArcade(st.g??3),500);
-     if(st.type==='hangar'||st.type==='launch')setTimeout(()=>window.__fzHangar&&window.__fzHangar(),500)}};
+    {const camp=state.novel.campaign,g=st.g??3;
+     const label=st.type==='arcade'?(g===3?'🏓 Gioca a ping pong con '+(camp==='figlio'?'Teo':'Nara'):'🕹️ Al cabinato con '+(camp==='figlio'?'Teo':'Nara')):st.type==='hangar'?'🛗 Scendi all’hangar':st.type==='launch'?'🚀 Scendi all’hangar e decolla':st.type==='party'?'🎉 Apri la Fortezza e invita gli amici':'🏔️ Apri la Fortezza';
+     return {label,fn:()=>{close();if(!fz())openHomeFortress();
+      if(st.type==='arcade')setTimeout(()=>window.__fzArcade&&window.__fzArcade(g),600);
+      if(st.type==='party')setTimeout(()=>{try{window.__fzStage&&window.__fzStage.enter();document.getElementById('fzparty')?.click()}catch(e){}},700);
+      if(st.type==='hangar'||st.type==='launch')setTimeout(()=>window.__fzHangarGo?window.__fzHangarGo('hangar'):window.__fzHangar&&window.__fzHangar(),600)}}}
    case 'deep':return {label:st.actLabel||(state.novel.campaign==='seme'?'🔦 Scendi con Nara':'🔦 Sali a bordo'),fn:()=>{close();try{window.closeFortress&&window.closeFortress()}catch(e){}
     window.__derelicts.startCustom({id:deepId(st),name:st.name,seed:st.seed,si:state.system,ang:0},st.squad||(state.novel.campaign==='seme'?[{key:'nara',kind:'crew',name:'Nara Vey',sub:'Cartografa',seed:9301}]:[]))}};
    case 'board':{

@@ -850,7 +850,7 @@
    const drawIt=()=>{
    const f=it.f,pts=it.cp.map(scr);
    c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
-   if(f.img){const I=f.img,a=pts[2],b=pts[3],d=pts[1];c.save();c.transform((b[0]-a[0])/I.width,(b[1]-a[1])/I.width,(d[0]-a[0])/I.height,(d[1]-a[1])/I.height,a[0],a[1]);c.imageSmoothingEnabled=false;if(f.alpha!=null)c.globalAlpha=f.alpha;c.drawImage(I,0,0);c.restore();return}
+   if(f.img){const I=f.img,Q=f.pts.map(p=>project(sc.cam,p));if(Q.some(q=>!q))return;const a=[Q[2].x,Q[2].y],b=[Q[3].x,Q[3].y],d=[Q[1].x,Q[1].y];c.save();c.transform((b[0]-a[0])/I.width,(b[1]-a[1])/I.width,(d[0]-a[0])/I.height,(d[1]-a[1])/I.height,a[0],a[1]);c.imageSmoothingEnabled=false;if(f.alpha!=null)c.globalAlpha=f.alpha;c.drawImage(I,0,0);c.restore();return}
    if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);return}
    if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();return}
    if(f.kind==='screen'){drawScreen(c,sc,f,pts);return}
@@ -2726,6 +2726,8 @@
   try{stepBoom(dt)}catch(e){console.error(e)}if(!S){raf=0;return}
   try{boomBtn.style.display=S.walk&&S.caveRoom&&inCave(S)&&!S.boom?'block':'none'}catch(e){}
   stepPeople(dt);try{Snd.maybeCall(S);stepJ()}catch(e){}stepDrops(S,dt);stepCat(S,dt);Snd.update(S);
+  // v6.8 · sotto l'hangar o la piscina la Fortezza non si ridisegna (continua solo a vivere)
+  {const hg=document.getElementById('fzHangar');if(hg&&hg.classList.contains('on'))return}
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
   if(S.outside)drawOutside(cx2,S,sun);

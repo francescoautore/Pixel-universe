@@ -76,8 +76,9 @@
  function openVenue(spec,cb){
   const kind=spec[0];holdVenue();
   if(kind==='board'){cb();return}
-  if(kind==='hangar'||kind==='citadel'){if(!(V&&V.kind===kind&&window.__hangarStage.isVenue())){try{window.__hangarStage.venue(kind==='citadel'?'citadel':'home')}catch(e){}V={kind}}setTimeout(cb,250);return}
-  if(kind==='fortress'){if(fzOpen()){try{if(window.__hangarStage&&window.__hangarStage.isVenue())window.__hangarStage.closeVenue()}catch(e){}ST().enter();if(!V)V={kind,opened:false};cb();return}
+  if(kind==='hangar'||kind==='citadel'){if(!(V&&V.kind===kind&&window.__hangarStage.isVenue()&&window.__hangarStage.theme()===(kind==='citadel'?'citadel':'home'))){try{window.__hangarStage.venue(kind==='citadel'?'citadel':'home')}catch(e){}V={kind}}setTimeout(cb,250);return}
+  if(kind==='fortress'){try{if(window.__hangarStage&&window.__hangarStage.isVenue())window.__hangarStage.closeVenue()}catch(e){}
+   if(fzOpen()){ST().enter();if(!V||V.kind!=='fortress')V={kind,opened:false};cb();return}
    try{window.openHomeFortress&&window.openHomeFortress()}catch(e){}V={kind,opened:true};setTimeout(()=>{try{ST().enter()}catch(e){}cb()},700);return}
   cb();
  }
@@ -119,7 +120,7 @@
   let spec=run.spec;if(!spec&&wantsHome())spec=run.spec=['fortress',null];
   if(spec&&spec[0]==='board'&&!dxOn())run.spec=spec=null;
   const go=()=>{castAll(run);show(run)};
-  if(spec)openVenue(spec,go);else show(run);
+  if(spec)openVenue(spec,go);else{if(V){try{if(V.kind==='hangar'||V.kind==='citadel')window.__hangarStage.closeVenue();else if(V.kind==='fortress'&&V.opened){const st=curStep();if(!st||!['fortress','party','arcade','hangar','launch'].includes(st.type))window.closeFortress&&window.closeFortress()}}catch(e){}V=null}show(run)}
   const watch=setInterval(()=>{if(novelSceneRun!==run){clearInterval(watch);if(box&&box.dataset.run!=='choice'&&box.dataset.owner===run.id)hideBox()}},400);
  };
  // la scelta di fine capitolo, nello stesso riquadro
@@ -148,7 +149,8 @@
     const go=()=>{try{const p=cast(who);ST().talk(who,2.5,camp()==='seme'?'Al tavolo, comandante!':'Andiamo!')}catch(e){}
      const T=ST().spots().pong,door=ST().spots().door;try{const p=ST().find(who);if(p&&p.x>door[0])ST().walk(who,[[door[0]+.4,door[1]],[door[0]-.5,door[1]],[T.x+.2,T.z0-.45]],{yaw:0,act:'pong'})}catch(e){}
      setTimeout(()=>ST().pong(who,{to:5,quips:{win:camp()==='seme'?'Ah! Te l’avevo detto.':'Ho vinto io!',lose:camp()==='seme'?'Va bene, va bene. Rivincita un’altra volta.':'Uffa. Rivincita!'}},()=>{}),1200)};
-    const S=window.fortressScene();if(S.level!==0||S.cam.x>S.elev?.x+4){ST().camTo({x:-4.4,z:1.95,yaw:-Math.PI/2,pitch:-.1,lvl:0},go)}else go();
+    // niente volo attraverso i muri: si entra direttamente nella galleria, accanto al tavolo
+    const S=window.fortressScene();if(S.level!==0||S.cam.x>-3.6){ST().camTo({x:-4.4,z:1.95,yaw:Math.PI,pitch:-.15,lvl:0});S.level=0;S.cam.y=1.62;S.cam.x=-4.4;S.cam.z=1.95;S.cam.yaw=Math.PI}go();
     return;
    }
    // cabinato: chi ti accompagna gioca davvero, tu guardi accanto a lui
