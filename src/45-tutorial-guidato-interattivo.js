@@ -37,7 +37,7 @@ const bestDeal=()=>tradeMap().filter(x=>x.margin>0).sort((a,b)=>b.margin-a.margi
 
 const STEPS=[
  {title:'Pilota la nave',
-  text:()=>'Tieni premute le <b>frecce</b> in basso a sinistra per far volare la nave. (Trascinando il dito sulla mappa sposti solo la visuale.) Allontanati un po’ dal punto di partenza.',
+  text:()=>'Trascina il <b>joystick rotondo</b> in basso a sinistra per far volare la nave (un tocco al centro la ferma). (Trascinando il dito sulla mappa sposti solo la visuale.) Allontanati un po’ dal punto di partenza.',
   enter:t=>{t.x0=state.x;t.y0=state.y},
   done:t=>inSystem()&&Math.hypot(state.x-t.x0,state.y-t.y0)>140},
  {title:'Raggiungi un asteroide',

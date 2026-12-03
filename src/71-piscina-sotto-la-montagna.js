@@ -2,8 +2,8 @@
    L'ascensore della galleria si ferma a −6: una vasca calda di 6 × 10 m scavata nella roccia, pareti brutaliste scure
    ai lati, davanti una vetrata a tutta parete sul pianeta (stessi colori, meteo, ore del giorno e suoni del piano di sopra).
    Luci indirette calde nascoste nelle gole delle pareti; un interruttore cambia il colore delle luci e accende una musica
-   aliena ritmata. Toccando l'acqua ci si immerge (galleggi), toccando ancora vai sotto. Disegnata dentro il pannello
-   dell'ascensore di src/65 (window.__fzPool). ═══ */
+   aliena ritmata. Toccando l'acqua ci si immerge (galleggi), toccando ancora vai sotto. v6.12: la scena è in 3D dentro la Fortezza (src/49, window.__fzPool3D);
+   qui restano audio, musica, luci e lo stato del nuoto (window.__fzPool). ═══ */
 (function(){
  'use strict';
  const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
@@ -278,9 +278,9 @@
   return false;
  }
  window.__fzPool={
-  start(){P.on=true;P.swim=0;P.camY=1.6;P.t=0;P.ripples=[];P.bubbles=[];audioStart();try{const k=companion();if(k&&window.__hangarStage)window.__hangarStage.actor(k,{ambient:true})}catch(e){}try{state.poolVisits=(state.poolVisits||0)+1}catch(e){}},
+  start(){P.on=true;P.swim=0;P.camY=1.6;P.t=0;P.ripples=[];P.bubbles=[];audioStart()},
   stop(){P.on=false;P.swim=0;audioStop()},
-  draw,tap,swim:()=>P.swim,leaveWater(){setSwim(0)},
+  draw,tap,swim:()=>P.swim,leaveWater(){setSwim(0)},setSwim,companion:()=>{try{return companion()}catch(e){return null}},lines:COMP_LINES,click,
   hint(){if(P.say&&P.t<P.sayT)return '«'+P.say+'»';return P.swim===0?'Tocca l’acqua per immergerti · interruttore a destra: luci e musica':P.swim===1?'Tocca per andare sotto':'Tocca per riemergere'},
   lights:LIGHTS,_P:P
  };

@@ -50,9 +50,10 @@
    4:{intro:C_('corvin','teoc','sela'),outro:H_('teoc')},5:{intro:C_('corvin','teoc'),outro:H_('teoc')},
    10:{after:{0:B_('velato','altrove','teoc')},outro:B_('altrove','teoc')},11:{intro:H_(),after:{1:H_('teoc','altrove')},outro:H_('teoc','altrove')},
    epi:{ritorno:F_('teoc'),trono:C_('teoc'),anello:F_()}},
-  seme:{1:{intro:H_('nara')},2:{intro:F_('nara','lira'),outro:F_('lira','nara','tarek')},3:{intro:H_('lira','nara')},4:{intro:F_('lira'),outro:H_('nara')},
-   5:{intro:H_('tarek','nara'),outro:F_('nara','lira','tarek')},6:{intro:F_('lira','nara'),outro:F_('nara','lira','tarek')},7:{intro:H_('nara')},
-   8:{intro:C_('corvin','nara'),outro:C_('corvin','nara')},9:{intro:F_('nara','lira'),outro:F_('nara')},10:{intro:F_('nara'),after:{0:B_('veth')}},
+  seme:{0:{outro:F_('nara')},1:{intro:F_('nara'),after:{0:H_('nara')},outro:H_('nara')},2:{intro:H_('nara'),after:{0:B_('nara')},outro:H_('nara')},
+   3:{intro:H_('nara'),after:{0:B_('nara')},outro:F_('nara')},4:{intro:F_(),outro:H_('nara')},
+   5:{intro:H_('nara'),outro:F_('nara','lira')},6:{intro:F_('nara'),outro:F_('nara')},7:{after:{2:B_('nara')},outro:B_('nara')},
+   8:{intro:F_('nara'),outro:C_('corvin','nara')},9:{intro:F_('nara'),outro:H_('nara')},10:{intro:H_('nara'),after:{0:B_('veth','nara')},outro:B_('nara','veth')},
    epi:{any:F_('nara')}}
  };
  function specFor(lines,heading){
@@ -76,8 +77,9 @@
  function openVenue(spec,cb){
   const kind=spec[0];holdVenue();
   if(kind==='board'){cb();return}
+  if(kind==='hangar'&&hgOn()&&!window.__hangarStage.isVenue()){setTimeout(cb,50);return}
   if(kind==='hangar'||kind==='citadel'){if(!(V&&V.kind===kind&&window.__hangarStage.isVenue()&&window.__hangarStage.theme()===(kind==='citadel'?'citadel':'home'))){try{window.__hangarStage.venue(kind==='citadel'?'citadel':'home')}catch(e){}V={kind}}setTimeout(cb,250);return}
-  if(kind==='fortress'){try{if(window.__hangarStage&&window.__hangarStage.isVenue())window.__hangarStage.closeVenue()}catch(e){}
+  if(kind==='fortress'){try{if(window.__hangarStage&&(window.__hangarStage.isVenue()||hgOn()))window.__hangarStage.closeAny()}catch(e){}
    if(fzOpen()){ST().enter();if(!V||V.kind!=='fortress')V={kind,opened:false};cb();return}
    try{window.openHomeFortress&&window.openHomeFortress()}catch(e){}V={kind,opened:true};setTimeout(()=>{try{ST().enter()}catch(e){}cb()},700);return}
   cb();
@@ -85,6 +87,7 @@
  // presenti all'inizio della scena: entrano tutti insieme, a ventaglio davanti a te
  function castAll(run){
   const spec=run.spec;if(!spec||!spec[1])return;const pl=place(),who=spec[1].filter(k=>!(k==='altrove'&&spec[1].includes('velato')));
+  if(pl==='fortress')try{const S=window.fortressScene&&window.fortressScene();for(const q of (S&&S.people)||[]){const id=String(q.id);if(id.startsWith('st:')&&!who.includes(id.slice(3)))ST().remove(id.slice(3))}}catch(e){}
   for(const k of who){try{if(pl==='hangar')window.__hangarStage.actor(k,{});else if(pl==='fortress')cast(k);else if(pl==='board')window.__dxStage.actor(k)}catch(e){}}
  }
  function cast(who){const S=window.fortressScene();if(!S)return null;let p=ST().find(who);if(p)return p;
@@ -120,7 +123,7 @@
   let spec=run.spec;if(!spec&&wantsHome())spec=run.spec=['fortress',null];
   if(spec&&spec[0]==='board'&&!dxOn())run.spec=spec=null;
   const go=()=>{castAll(run);show(run)};
-  if(spec)openVenue(spec,go);else{if(V){try{if(V.kind==='hangar'||V.kind==='citadel')window.__hangarStage.closeVenue();else if(V.kind==='fortress'&&V.opened){const st=curStep();if(!st||!['fortress','party','arcade','hangar','launch'].includes(st.type))window.closeFortress&&window.closeFortress()}}catch(e){}V=null}show(run)}
+  if(spec)openVenue(spec,go);else{try{const st=curStep();if(window.__hangarStage&&(window.__hangarStage.isVenue()||(hgOn()&&!(st&&['hangar','launch'].includes(st.type)))))window.__hangarStage.closeAny()}catch(e){}if(V){try{if(V.kind==='hangar'||V.kind==='citadel')window.__hangarStage.closeVenue();else if(V.kind==='fortress'&&V.opened){const st=curStep();if(!st||!['fortress','party','arcade','hangar','launch'].includes(st.type))window.closeFortress&&window.closeFortress()}}catch(e){}V=null}show(run)}
   const watch=setInterval(()=>{if(novelSceneRun!==run){clearInterval(watch);if(box&&box.dataset.run!=='choice'&&box.dataset.owner===run.id)hideBox()}},400);
  };
  // la scelta di fine capitolo, nello stesso riquadro

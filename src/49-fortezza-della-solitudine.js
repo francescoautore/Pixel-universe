@@ -122,7 +122,7 @@
  const ROOM={x0:-3.45,x1:3.45,z0:-2.875,z1:2.875,h:2.8,h2:2.6}; // v5.9.14: interni +15% (i mobili restano dov'erano, si spostano solo le pareti e ciò che vi è appoggiato)
  // v6.8 · la casa e il tetto sono saliti di tre piani: il monolite poggia 9 m più in basso (anche mare e approdo scendono)
  const LIFT=9,GY=-6-LIFT;
- const GAL={x0:-7.25,dz0:1.55,dz1:2.35,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
+ const GAL={x0:-7.25,dz0:1.45,dz1:2.45,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
   const e=site.env,sd=e.seed;
   const wood=e.style==='wood';
@@ -256,8 +256,7 @@
   // tappeto e panca davanti al vetro
   quad(sc,[[-6.2,.012,-1.3],[-6.2,.012,1.5],[-3.6,.012,1.5],[-3.6,.012,-1.3]],dk(P.rug,.85),'rug');
   const so=P.sofa,so2=dk(so,.82),lg=wood?[70,48,30]:[60,60,60];
-  box(sc,-5.9,.32,.95,-3.9,.45,1.35,[so,so2,so2,so2,so2,so2],'solid','tnsew');
-  for(const lx of [-5.85,-3.99])box(sc,lx,0,1.0,lx+.09,.32,1.3,lg,'solid','nsew');
+  // v6.12 · niente più panca accanto al ping pong: passaggio libero
   // v5.9.16 · ascensore per l'hangar sotto la montagna (parete ovest della galleria, angolo nord)
   {const x=X0+.015,za=1.62,zb=2.42,H=2.25,st=[150,156,164],st2=[118,124,132],fr2=[60,62,68];
    box(sc,X0,0,za-.12,X0+.1,H+.2,za,fr2,'solid','tnsew');box(sc,X0,0,zb,X0+.1,H+.2,zb+.12,fr2,'solid','tnsew');box(sc,X0,H,za,X0+.1,H+.2,zb,fr2,'solid','tbew');
@@ -302,7 +301,7 @@
   // pianta
   box(sc,-4.2,0,-2.3,-3.8,.4,-1.95,[[150,90,60],[120,70,45]],'solid','tnsew');
   for(let i=0;i<6;i++){const a=i*TAU/6,lx=-4.0+Math.cos(a)*.18,lz=-2.12+Math.sin(a)*.18;quad(sc,[[-4.0,.4,-2.12],[lx,1.1+R(i+40)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
-  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.9,.95,-3.9,1.35],[-5.6,-2.25,-4.1,.49],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-4.25,-2.35,-3.75,-1.9])}
+  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.6,-2.25,-4.1,.49],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-4.25,-2.35,-3.75,-1.9])}
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
@@ -493,6 +492,7 @@
  }
  const tex=n=>TEX[n]||makeTex(n);
  function texFor(sc,f){
+  if(f.tex)return f.tex;
   if(f.kind==='floor')return 'plank';
   if(f.kind==='wall')return sc.env.style==='wood'?'clap':'concrete';
   if(f.kind==='ceil')return sc.env.style==='wood'?'clap':'ceilc';
@@ -1113,9 +1113,9 @@
   sc.level=sc.level||0;
   let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
   // v5.9.13: galleria a ovest, raggiungibile dal varco in fondo alla parete ovest
-  if(sc.level===0&&!sc.onSt){const tx=cam.x+vx*dt,tz=cam.z+vz*dt,inGal=cam.x<ROOM.x0+.25,door=tz>GAL.dz0+.18&&tz<GAL.dz1-.18;
+  if(sc.level===0&&!sc.onSt){const tx=cam.x+vx*dt,tz=cam.z+vz*dt,inGal=cam.x<ROOM.x0+.25,door=tz>GAL.dz0+.1&&tz<GAL.dz1-.1;
    if(inGal||(tx<ROOM.x0+.3&&door)){nx=clamp(tx,GAL.x0+.3,ROOM.x1-.3);nz=clamp(tz,ROOM.z0+.3,ROOM.z1-.3);
-    if(nx>ROOM.x0-.3&&nx<ROOM.x0+.3)nz=clamp(nz,GAL.dz0+.18,GAL.dz1-.18)}}
+    if(nx>ROOM.x0-.3&&nx<ROOM.x0+.3)nz=clamp(nz,GAL.dz0+.1,GAL.dz1-.1)}}
   if(sc.sit){const st=sc.sit;if(keys.w||keys.s||keys.a||keys.d){standUp();return}cam.x=st.x;cam.z=st.z;cam.y=st.lvl*ROOM.h+st.seat+.74;return}
   // v5.9: in fondo alla scala c'era una «barriera invisibile»: appena scesi si veniva rimessi sulla scala (che blocca il
   // movimento verso la stanza) e da lì si riscendeva, all'infinito. Ora si sale solo attraversando davvero il primo gradino
@@ -1128,7 +1128,7 @@
   }
   else if(sc.level===0&&nz<ST.zb&&nz>ST.za&&((cam.x<ST.xa-.02&&nx>=ST.xa-.02)||(nx>=ST.xa-.02&&nx<ST.xa+.35&&nz<ST.zb-.2&&cam.z>=ST.zb-.2))){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
   else if(sc.level===1&&nz<ST.zb+.05&&nx<ST.xb&&nx>ST.xb-.4&&cam.x>=ST.xb-.05){sc.onSt=true;nz=clamp(nz,ST.za+.25,ST.zb-.15)}
-  if(!sc.onSt)for(const [a,b,c2,d] of (sc.level?SOLID1:SOLID)){const pad=.22;if(nx>a-pad&&nx<c2+pad&&nz>b-pad&&nz<d+pad){if(!(cam.x>a-pad&&cam.x<c2+pad))nx=cam.x;else nz=cam.z}}
+  if(!sc.onSt)for(const [a,b,c2,d] of (sc.level?SOLID1:SOLID)){const pad=.14;if(nx>a-pad&&nx<c2+pad&&nz>b-pad&&nz<d+pad){if(!(cam.x>a-pad&&cam.x<c2+pad))nx=cam.x;else nz=cam.z}}
   const moving=Math.hypot(nx-cam.x,nz-cam.z)>1e-4;cam.x=nx;cam.z=nz;
   sc.bob=(sc.bob||0)+(moving?dt*7:0);const fy=sc.onSt?stairH(cam.x):sc.level*ROOM.h;cam.y=fy+1.62+(moving?Math.sin(sc.bob)*.02:0);
  }
@@ -1274,11 +1274,195 @@
   function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+40+Math.random()*50;if(now>nextCall){nextCall=now+180+Math.random()*150;if(!sc.env.gas)call()}} // al massimo una volta ogni 3 minuti
   return {start,update,duck,purr,meow,thunder,crash,stop,toggle,page,call,maybeCall,ctxRef:()=>ctx,inBusRef:()=>parts&&parts.inBus};
  })();
+ /* ───────── v6.12 · la piscina al piano −6 in 3D: dentro il basamento del monolite, si cammina, si nuota, si va sotto ─────────
+    Vasca calda 6 × 10 m, pareti di cemento a casseri, vetrata a tutta parete che gira sugli angoli (il panorama vero della
+    Fortezza: drawExterior), gole di luce colorata (state.poolLight), vapore che sale dall'acqua, interruttore luci/musica,
+    porte dell'ascensore in fondo. Audio, luci e musica restano in src/71 (window.__fzPool). */
+ const PL={HW:4.6,BACK:12.8,CEIL:4,PX:3,PZ0:2.4,PZ1:12.4,PD:1.5,WY:-.06,solid:[],sw:[4.58,1.33,1.55],door:[0,1.15,.03]};
+ function poolLC(){try{const L=window.__fzPool.lights,i=((state.poolLight|0)%L.length+L.length)%L.length;return L[i][1]}catch(e){return [255,168,88]}}
+ function buildPool(){
+  const out=[],{HW,BACK,CEIL,PX,PZ0,PZ1,PD,WY}=PL;PL.solid=[];
+  const q=(pts,col,kind,o,ex)=>{let n=normalOf(pts);if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0){pts=pts.slice().reverse();n=n.map(v=>-v)}out.push({pts,col,kind,n,...(ex||{})})};
+  const stone=[66,63,60],cop=[118,111,100],conc=[74,72,70],ceilC=[44,43,44],tile=[50,104,114],metal=[24,25,28];
+  const fl=(x0,x1,z0,z1,y,col,tx)=>q([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],col,'pfloor',[0,1,0],{tex:tx||'concrete'});
+  // ponte di pietra intorno alla vasca, bordo chiaro, canaletta del bordo a sfioro verso il vetro
+  fl(-HW,HW,0,PZ0-.35,0,stone);fl(-HW,-PX-.35,PZ0-.35,BACK,0,stone);fl(PX+.35,HW,PZ0-.35,BACK,0,stone);
+  fl(-PX-.35,PX+.35,PZ0-.35,PZ0,0,cop,'speck');fl(-PX-.35,-PX,PZ0,PZ1,0,cop,'speck');fl(PX,PX+.35,PZ0,PZ1,0,cop,'speck');
+  fl(-PX-.35,PX+.35,PZ1,BACK,-.12,[26,30,34],'speck');
+  // guscio di cemento: soffitto, fondo con l'ascensore, pareti laterali fino all'angolo vetrato
+  q([[-HW,CEIL,0],[HW,CEIL,0],[HW,CEIL,BACK],[-HW,CEIL,BACK]],ceilC,'pwall',[0,-1,0],{tex:'ceilc'});
+  q([[-HW,0,0],[HW,0,0],[HW,CEIL,0],[-HW,CEIL,0]],conc,'pwall',[0,0,1],{tex:'concrete'});
+  const GZ=BACK-4.6;
+  for(const s of [-1,1])q([[s*HW,0,0],[s*HW,0,GZ],[s*HW,CEIL,GZ],[s*HW,CEIL,0]],dk(conc,s<0?.9:1),'pwall',[-s,0,0],{tex:'concrete'});
+  // vetrata: tutta la parete di fondo e gli ultimi 4,6 m dei lati
+  q([[-HW,0,BACK],[HW,0,BACK],[HW,CEIL,BACK],[-HW,CEIL,BACK]],[150,180,200],'pglass',[0,0,-1]);
+  for(const s of [-1,1])q([[s*HW,0,GZ],[s*HW,0,BACK],[s*HW,CEIL,BACK],[s*HW,CEIL,GZ]],[150,180,200],'pglass',[-s,0,0]);
+  const mf=(x0,x1,y0,y1,z)=>q([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],metal,'pmetal',[0,0,-1]);
+  for(const x of [-HW+.04,-1.55,1.55,HW-.04])mf(x-.035,x+.035,0,CEIL,BACK-.015);mf(-HW,HW,0,.09,BACK-.015);mf(-HW,HW,CEIL-.1,CEIL,BACK-.015);
+  for(const s of [-1,1]){const x=s*(HW-.015),ms=(z0,z1,y0,y1)=>q([[x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]],metal,'pmetal',[-s,0,0]);
+   for(const z of [GZ+.03,GZ+2.3])ms(z-.035,z+.035,0,CEIL);ms(GZ,BACK,0,.09);ms(GZ,BACK,CEIL-.1,CEIL)}
+  // porte dell'ascensore nel muro di fondo
+  q([[-.86,0,.008],[.86,0,.008],[.86,2.46,.008],[-.86,2.46,.008]],[30,30,32],'pobj',[0,0,1]);
+  for(const [a,b] of [[-.72,-.01],[.01,.72]])q([[a,0,.016],[b,0,.016],[b,2.32,.016],[a,2.32,.016]],[84,88,94],'pobj',[0,0,1]);
+  q([[-.3,2.56,.012],[.3,2.56,.012],[.3,2.74,.012],[-.3,2.74,.012]],[255,190,110],'pled',[0,0,1],{fixed:1});
+  // interruttore sulla parete destra
+  q([[HW-.012,1.05,1.32],[HW-.012,1.05,1.78],[HW-.012,1.62,1.78],[HW-.012,1.62,1.32]],[24,24,27],'pswitch',[-1,0,0]);
+  // vasca: pareti, fondo, acqua
+  q([[-PX,-PD,PZ0],[-PX,-PD,PZ1],[-PX,0,PZ1],[-PX,0,PZ0]],tile,'pbasin',[1,0,0],{tex:'speck'});
+  q([[PX,-PD,PZ0],[PX,-PD,PZ1],[PX,0,PZ1],[PX,0,PZ0]],tile,'pbasin',[-1,0,0],{tex:'speck'});
+  q([[-PX,-PD,PZ0],[PX,-PD,PZ0],[PX,0,PZ0],[-PX,0,PZ0]],tile,'pbasin',[0,0,1],{tex:'speck'});
+  q([[-PX,-PD,PZ1],[PX,-PD,PZ1],[PX,WY,PZ1],[-PX,WY,PZ1]],dk(tile,.8),'pbasin',[0,0,-1],{tex:'speck'});
+  q([[-PX,-PD,PZ0],[PX,-PD,PZ0],[PX,-PD,PZ1],[-PX,-PD,PZ1]],dk(tile,.9),'pbasin',[0,1,0],{tex:'speck'});
+  q([[-PX,WY,PZ0],[PX,WY,PZ0],[PX,WY,PZ1],[-PX,WY,PZ1]],[0,0,0],'pwater',[0,1,0]);
+  // gole di luce: a filo pavimento e a soffitto lungo le pareti, faretti sott'acqua nella vasca
+  for(const s of [-1,1]){const x=s*(HW-.01);
+   q([[x,.015,.2],[x,.015,GZ-.1],[x,.07,GZ-.1],[x,.07,.2]],[0,0,0],'pled',[-s,0,0]);
+   const xc=s*(HW-.3);q([[xc-.04,CEIL-.012,.3],[xc+.04,CEIL-.012,.3],[xc+.04,CEIL-.012,BACK-.3],[xc-.04,CEIL-.012,BACK-.3]],[0,0,0],'pled',[0,-1,0]);
+   for(let z=PZ0+1.2;z<PZ1-.5;z+=2.1){const xb=s*(PX-.01);q([[xb,-.62,z-.14],[xb,-.62,z+.14],[xb,-.48,z+.14],[xb,-.48,z-.14]],[0,0,0],'pled',[-s,0,0],{uw:1})}}
+  q([[-HW+.2,.015,.01],[HW-.2,.015,.01],[HW-.2,.07,.01],[-HW+.2,.07,.01]],[0,0,0],'pled',[0,0,1]);
+  // due lettini di legno scuro col telo chiaro sul ponte di sinistra
+  const box=(x0,x1,y0,y1,z0,z1,col,kind)=>{const c1=dk(col,.8);
+   q([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],col,kind,[0,1,0]);
+   q([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],c1,kind,[0,0,1]);q([[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],c1,kind,[0,0,-1]);
+   q([[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]],dk(col,.9),kind,[1,0,0]);q([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],dk(col,.9),kind,[-1,0,0])};
+  for(const z0 of [4.2,6.9]){box(-4.32,-3.68,0,.3,z0,z0+1.85,[58,42,32],'pobj');box(-4.28,-3.72,.3,.37,z0+.05,z0+1.45,[196,186,168],'pobj');
+   const zb=z0+1.45;q([[-4.28,.37,zb],[-3.72,.37,zb],[-3.72,.78,zb+.4],[-4.28,.78,zb+.4]],[186,176,158],'pobj',[0,1,-1]);PL.solid.push([-4.4,-3.6,z0-.05,z0+1.9])}
+  // un vaso con una pianta scura nell'angolo vetrato a destra
+  box(3.85,4.35,0,.55,BACK-.75,BACK-.25,[40,40,42],'pobj');
+  {const cx=4.1,cz=BACK-.5;for(let i=0;i<7;i++){const a=i/7*TAU,l=.55+(i%3)*.15;q([[cx,.55,cz],[cx+Math.cos(a)*.18,.55+l,cz+Math.sin(a)*.18],[cx+Math.cos(a)*.42,.5+l*.7,cz+Math.sin(a)*.42]],[34,70,46],'pleaf',[Math.cos(a),.4,Math.sin(a)])}}
+  PL.solid.push([3.75,4.45,BACK-.85,BACK-.15]);
+  for(const f of out){f.cen=[0,0,0];for(const p of f.pts){f.cen[0]+=p[0]/f.pts.length;f.cen[1]+=p[1]/f.pts.length;f.cen[2]+=p[2]/f.pts.length}}
+  return out;
+ }
+ function poolLight(sc,sun,f,cen){
+  const L=poolLC(),day=sun.dayL*(1-sc.weather.storm*.5),sky=skyColors(sc,sun).hor,{HW,BACK,CEIL,PX,PZ0,PZ1}=PL,k=v=>v/255;
+  const side=Math.exp(-(HW-Math.abs(cen[0]))*.85),vert=cen[1]<1.3?1.2:cen[1]>CEIL-1.3?1:.6,cove=.5*side*vert*(.94+.06*Math.sin(sc.time*.6));
+  const win=day*(.16+.8*Math.exp(-(BACK-cen[2])*.2))*(.45+.55*clamp(.3-f.n[2],0,1.3));
+  const over=Math.abs(cen[0])<PX+1.4&&cen[2]>PZ0-1.2&&cen[2]<PZ1+.4,pool=cen[1]<0?.55:over?(cen[1]>CEIL-.1?.3:.07):0;
+  const fl=sc.weather.flash*.6*Math.exp(-(BACK-cen[2])*.18);
+  return [.13+cove*k(L[0])+pool*k(L[0])*.6+win*k(sky[0])+fl,.12+cove*k(L[1])+pool*k(L[1])*.8+win*k(sky[1])+fl,.14+cove*k(L[2])+pool*k(L[2])*.95+win*k(sky[2])+fl];
+ }
+ function drawPool3D(c,sc,sun){
+  const cam=sc.cam,P=sc.pool,list=[],under=cam.y<PL.WY,L=poolLC(),sk=skyColors(sc,sun);
+  if(!sc.poolF)sc.poolF=buildPool();
+  for(const f of sc.poolF){
+   if(f.kind!=='pglass'&&f.kind!=='pwater'&&f.kind!=='pleaf'){const v=[cam.x-f.cen[0],cam.y-f.cen[1],cam.z-f.cen[2]];if(v[0]*f.n[0]+v[1]*f.n[1]+v[2]*f.n[2]<=0)continue}
+   if(under&&!(f.kind==='pbasin'||f.kind==='pwater'||(f.kind==='pled'&&f.uw)))continue;
+   const cp=clipNear(f.pts.map(p=>toCam(cam,p)));if(cp.length<3)continue;
+   let d=0;for(const p of cp)d+=Math.hypot(p[0],p[1],p[2]);d/=cp.length;
+   const layer=f.kind==='pbasin'?0:f.kind==='pled'&&f.uw?.2:f.kind==='pwater'?(under?3:.5):(f.kind==='pfloor'||f.kind==='pwall'||f.kind==='pglass')?1:f.kind==='pled'?1.6:1.5;
+   list.push({f,cp,d,layer});
+  }
+  list.sort((a,b)=>a.layer-b.layer||b.d-a.d);
+  for(const it of list){const f=it.f,pts=it.cp.map(scr);
+   c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
+   if(f.kind==='pglass'){c.save();c.clip();c.fillStyle=rgb([150,180,200],.05+sc.weather.storm*.05);c.fillRect(0,0,RW,RH);
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const rg=c.createLinearGradient(x0,y0,x1,y1);rg.addColorStop(.25,'rgba(255,255,255,0)');rg.addColorStop(.33,'rgba(255,255,255,'+(.04+(1-sun.dayL)*.04).toFixed(3)+')');rg.addColorStop(.41,'rgba(255,255,255,0)');c.fillStyle=rg;c.fillRect(x0,y0,x1-x0,y1-y0);
+    const gl=c.createLinearGradient(0,y1-(y1-y0)*.3,0,y1);gl.addColorStop(0,rgb(L,0));gl.addColorStop(1,rgb(L,.14*(1.2-sun.dayL)));c.fillStyle=gl;c.fillRect(x0,y0,x1-x0,y1-y0);
+    if(sc.weather.storm>.15){c.fillStyle='rgba(200,215,235,.3)';const n=Math.floor(70*sc.weather.storm);for(let k=0;k<n;k++){const rx=x0+((k*97.13+sc.time*.6)%1)*(x1-x0),ry=y0+((k*.618+sc.time*.35*(1+k%3*.3))%1)*(y1-y0);c.fillRect(rx,ry,1,2)}}
+    c.restore();continue}
+   if(f.kind==='pwater'){c.save();c.clip();const deep=mix([8,42,60],L,.24);c.fillStyle=rgb(deep,under?.3:.58);c.fillRect(0,0,RW,RH);
+    if(!under){const ys=pts.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys),g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,rgb(mix(sk.hor,[255,255,255],.12),.55));g.addColorStop(.45,rgb(mix(sk.top,deep,.5),.22));g.addColorStop(1,rgb(deep,0));c.fillStyle=g;c.fillRect(0,y0,RW,y1-y0+1)}
+    c.globalCompositeOperation='lighter';
+    for(let k=0;k<40;k++){const z=PL.PZ0+.3+((k*.618)%1)*(PL.PZ1-PL.PZ0-.6),x=((k*.377+sc.time*.02*(1+k%3))%1)*2*PL.PX-PL.PX,w=.18+.4*((k*7)%5)/5;
+     const a=project(cam,[x-w,PL.WY,z]),b=project(cam,[x+w,PL.WY,z]);if(!a||!b)continue;c.strokeStyle=rgb(mix(L,[255,255,255],.5),(.1+.1*Math.sin(sc.time*2+k)).toFixed(3));c.lineWidth=1;c.beginPath();c.moveTo(a.x,a.y+Math.sin(sc.time*1.7+k)*.5);c.lineTo(b.x,b.y);c.stroke()}
+    for(const r of P.rip){const ce=project(cam,[r.x,PL.WY,r.z]);if(!ce)continue;const rr=r.r*F/ce.z;c.strokeStyle=rgb(mix(L,[255,255,255],.6),(.35*(1-r.r/2)).toFixed(3));c.beginPath();c.ellipse(ce.x,ce.y,rr,rr*Math.max(.12,Math.abs((cam.y-PL.WY)/Math.max(.5,ce.z))),0,0,TAU);c.stroke()}
+    c.restore();continue}
+   if(f.kind==='pled'){c.fillStyle=rgb(f.fixed?f.col:mix(L,[255,255,255],.45));c.fill();continue}
+   if(f.kind==='pswitch'){c.fillStyle='#18181b';c.fill();continue}
+   const Lm=poolLight(sc,sun,f,f.cen),col=[f.col[0]*Math.min(1.4,Lm[0]),f.col[1]*Math.min(1.4,Lm[1]),f.col[2]*Math.min(1.4,Lm[2])];
+   c.fillStyle=rgb(col);c.fill();
+   if(f.tex&&sc.texOn!==false)applyTex(c,sc,f,f.cen,f.n,(Lm[0]+Lm[1]+Lm[2])/3,pts);
+   if(f.kind==='pfloor'||f.kind==='pwall'){c.strokeStyle=rgb(dk(col,.8),.5);c.lineWidth=1;c.stroke()}
+  }
+  // luce che sale sul cemento dalle gole e faretti nella vasca
+  c.save();c.globalCompositeOperation='lighter';
+  if(!under)for(const s of [-1,1])for(let z=.9;z<PL.BACK-4.8;z+=1.3){const b=project(cam,[s*(PL.HW-.05),.05,z]),t=project(cam,[s*(PL.HW-.05),1.9,z]);if(!b||!t||b.z>14)continue;const w=.5*F/b.z,hgt=Math.max(1,b.y-t.y);
+   c.save();c.translate(b.x,b.y);c.scale(1,hgt/w);const g=c.createRadialGradient(0,0,0,0,0,w);g.addColorStop(0,rgb(L,.26));g.addColorStop(.45,rgb(L,.09));g.addColorStop(1,rgb(L,0));c.fillStyle=g;c.beginPath();c.arc(0,0,w,PI,TAU);c.fill();c.restore()}
+  for(const f of sc.poolF)if(f.uw){const q=project(cam,f.cen);if(q&&q.z<16)glow(c,q,(under?1.4:.9)*F/q.z,mix(L,[255,255,255],.3),under?.4:.22)}
+  {const q=project(cam,[0,2.65,.05]);if(q)glow(c,q,.8*F/q.z,[255,190,110],.2)}
+  c.restore();
+  // il compagno di storia in acqua fino alle spalle
+  const C=P.comp;C&&(C.scr=null);
+  if(C&&window.__pxPerson&&!under){try{const Lk=C.look||(C.look=window.__pxLook(C.key)),q=project(cam,[C.x,PL.WY-1.15,C.z]),qw=project(cam,[C.x,PL.WY,C.z]);
+   if(q&&qw&&q.z>.4){const hh=(Lk.child?1.4:1.72)*F/q.z,tk=performance.now()<C.talkUntil,mm=typeof novelCast!=='undefined'&&novelCast[C.key];
+    window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:tk,clip:qw.y-q.y,face:mm&&window.__faceHead?window.__faceHead(mm,tk&&Math.floor(performance.now()/130)%2?'open':null):null});
+    c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q.x,qw.y,hh*.22,hh*.04,0,0,TAU);c.stroke();C.scr={x:q.x,y:q.y,h:hh,wy:qw.y}}}catch(e){}}
+  // vapore leggero che sale dall'acqua calda
+  if(!under)for(const p of P.steam){const q=project(cam,[p.x,p.y,p.z]);if(!q||q.z<.3)continue;const r=p.r*F/q.z;if(r<.6)continue;const a=.11*Math.sin(Math.PI*p.life/p.max);if(a<=.003)continue;
+   const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,'rgba(236,236,242,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(236,236,242,0)');c.fillStyle=g;c.fillRect(q.x-r,q.y-r,r*2,r*2)}
+  // sott'acqua: tutto vira al colore della luce, lame di luce dall'alto, bolle
+  if(under){const deep=mix([4,30,46],L,.3),g=c.createLinearGradient(0,0,0,RH);g.addColorStop(0,rgb(mix(deep,[220,235,255],.35),.55));g.addColorStop(.5,rgb(deep,.5));g.addColorStop(1,rgb(dk(deep,.4),.7));c.fillStyle=g;c.fillRect(0,0,RW,RH);
+   c.save();c.globalCompositeOperation='lighter';for(let k=0;k<6;k++){const x=((k*.29+sc.time*.02)%1)*RW;c.fillStyle=rgb(mix(L,[255,255,255],.5),.05);c.beginPath();c.moveTo(x,0);c.lineTo(x+RW*.08,0);c.lineTo(x+RW*.2+k*6,RH);c.lineTo(x+RW*.05,RH);c.fill()}c.restore();
+   c.strokeStyle='rgba(220,240,255,.6)';for(const b of P.bub){c.beginPath();c.arc(b.x*RW,b.y*RH,b.r,0,TAU);c.stroke()}}
+ }
+ function stepPool(sc,dt){
+  const P=sc.pool,cam=sc.cam,{HW,BACK,PX,PZ0,PZ1,WY}=PL,FP=window.__fzPool,sw=FP?FP.swim():0;P.t+=dt;
+  let jx=joy.x,jy=joy.y;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;if(keys.d)jx+=1;if(keys.a)jx-=1;if(keys.ArrowLeft)cam.yaw-=dt*1.6;if(keys.ArrowRight)cam.yaw+=dt*1.6;
+  const sp=sw?.95:1.4,fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw),vx=(fx*-jy+rx*jx)*sp,vz=(fz*-jy+rz*jx)*sp;
+  let nx=cam.x+vx*dt,nz=cam.z+vz*dt;const inB=(x,z,m)=>Math.abs(x)<PX-m&&z>PZ0+m&&z<PZ1-m;
+  P.cool=Math.max(0,(P.cool||0)-dt);
+  if(sw){nx=clamp(nx,-PX+.35,PX-.35);nz=clamp(nz,PZ0+.35,PZ1-.4)}
+  else{
+   if(P.lastSw&&inB(cam.x,cam.z,-.3)){const dl=PX-Math.abs(cam.x),db=cam.z-PZ0;if(dl<db){nx=Math.sign(cam.x||1)*(PX+.7)}else nz=PZ0-.7;cam.x=nx;cam.z=nz;P.cool=1.2} // appena uscito dall'acqua: sul ponte
+   nx=clamp(nx,-HW+.3,HW-.3);nz=clamp(nz,.4,BACK-.35);
+   for(const b of PL.solid){const pad=.2;if(nx>b[0]-pad&&nx<b[1]+pad&&nz>b[2]-pad&&nz<b[3]+pad){if(!(cam.x>b[0]-pad&&cam.x<b[1]+pad))nx=cam.x;else nz=cam.z}}
+   if(inB(nx,nz,.02)){if(!P.cool&&FP){FP.setSwim(1);P.cool=.6;nx=clamp(nx,-PX+.4,PX-.4);nz=clamp(nz,PZ0+.4,PZ1-.4);toast('🏊 Sei in acqua: è calda · «Sotto» per immergerti');poolUi()}else{nx=cam.x;nz=cam.z}}}
+  P.lastSw=sw;if((P.uiT=(P.uiT||0)+dt)>.5){P.uiT=0;poolUi()}  const moving=Math.hypot(vx,vz)>.05;cam.x=nx;cam.z=nz;P.bob=(P.bob||0)+dt*(moving?(sw?3.2:7):(sw?1.3:0));
+  const want=sw===0?1.62+(moving?Math.sin(P.bob)*.02:0):sw===1?WY+.3+Math.sin(P.bob)*.03:WY-.8+Math.sin(P.bob)*.05;cam.y+=(want-cam.y)*Math.min(1,dt*(sw?3:9));
+  if(sw===2){P.under=(P.under||0)+dt;if(P.under>8){FP.setSwim(1);toast('Riemergi a prendere fiato');poolUi()}}else P.under=0;
+  try{FP._P.camY=cam.y<WY?-1:1}catch(e){}
+  // vapore, cerchi d'onda, bolle
+  if(P.steam.length<46&&Math.random()<dt*15)P.steam.push({x:(Math.random()*2-1)*(PX-.2),y:WY+.05,z:PZ0+.3+Math.random()*(PZ1-PZ0-.6),r:.22+Math.random()*.35,life:0,max:4+Math.random()*4,vx:(Math.random()-.5)*.12});
+  for(const p of P.steam){p.life+=dt;p.y+=dt*.2;p.r+=dt*.08;p.x+=p.vx*dt}P.steam=P.steam.filter(p=>p.life<p.max);
+  if(sw===1&&Math.random()<dt*(moving?3:1))P.rip.push({x:cam.x+(Math.random()-.5)*.2,z:cam.z+(Math.random()-.5)*.2,r:.08});
+  if(P.comp&&Math.random()<dt*.8)P.rip.push({x:P.comp.x,z:P.comp.z,r:.08});
+  for(const r of P.rip)r.r+=dt*.6;P.rip=P.rip.filter(r=>r.r<2);
+  if(sw===2&&Math.random()<dt*6)P.bub.push({x:.35+Math.random()*.3,y:1.02,r:1+Math.random()*2,v:.12+Math.random()*.15});
+  for(const b of P.bub){b.y-=b.v*dt;b.x+=Math.sin(P.t*4+b.r*9)*.001}P.bub=P.bub.filter(b=>b.y>-.05);
+  if(P.comp){const C=P.comp;C.x=1.4*Math.sin(P.t*.11+1)+.3;C.z=7+2.6*Math.sin(P.t*.07)}
+ }
+ const poolUiEl=document.createElement('div');poolUiEl.id='fzpoolui';
+ poolUiEl.innerHTML='<div class="pb"><button data-a="up">⬆ Torna su</button><button data-a="hangar">⬇ Hangar</button><button data-a="dive">🤿 Sotto</button><button data-a="out">🧍 Esci dall’acqua</button></div><div class="ph"></div>';
+ {const st=document.createElement('style');st.textContent='#fzpoolui{display:none;position:absolute;left:0;right:0;bottom:14px;z-index:5;pointer-events:none;text-align:center}#fortress.pool #fzpoolui{display:block}'+
+  '#fzpoolui .pb{display:flex;gap:6px;justify-content:flex-end;padding:0 10px;flex-wrap:wrap}#fzpoolui button{pointer-events:auto}#fzpoolui .ph{margin-top:6px;color:#e8dccd;font:11px monospace;text-shadow:0 1px 3px #000}'+
+  '#fortress.pool #fzparty,#fortress.pool #fzview,#fortress.pool #fzpet,#fortress.pool #fzhint,#fortress.pool #fzmusic,#fortress.pool #fzboom{display:none!important}';document.head.appendChild(st)}
+ function poolUi(){if(!S||!S.pool)return;const sw=window.__fzPool?window.__fzPool.swim():0,b=a=>poolUiEl.querySelector('[data-a="'+a+'"]');
+  b('up').style.display=sw?'none':'';b('hangar').style.display=sw?'none':'';b('dive').style.display=sw?'':'none';b('dive').textContent=sw===2?'⬆ Riemergi':'🤿 Sotto';b('out').style.display=sw?'':'none';
+  poolUiEl.querySelector('.ph').textContent=S.pool.say&&S.pool.t<S.pool.sayT?'«'+S.pool.say+'»':sw?'Joystick per nuotare · trascina per guardarti intorno':'Cammina fino al bordo per entrare in acqua · interruttore a destra: luci e musica'}
+ poolUiEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!S||!S.pool)return;e.stopPropagation();e.preventDefault();const a=b.dataset.a,FP=window.__fzPool;
+  if(a==='up')exitPool();else if(a==='hangar'){exitPool(true);try{window.__fzHangarGo&&window.__fzHangarGo('hangar')}catch(e){}}
+  else if(a==='dive'&&FP){FP.setSwim(FP.swim()===2?1:2)}else if(a==='out'&&FP){FP.setSwim(0)}poolUi()});
+ root.appendChild(poolUiEl);
+ function enterPool(){if(!S)return;if(S.outside)setOutside(false);if(S.sit)try{standUp()}catch(e){}
+  S.poolPrev=S.cam;S.cam={x:0,y:1.62,z:.95,yaw:0,pitch:-.1};S.poolF=S.poolF||buildPool();
+  const FP=window.__fzPool;S.pool={t:0,steam:[],rip:[],bub:[],comp:null,say:null,sayT:0};
+  try{FP&&FP.start();FP&&FP.setSwim&&FP.setSwim(0);const k=FP&&FP.companion&&FP.companion();if(k)S.pool.comp={key:k,x:1.5,z:6,talkUntil:0}}catch(e){}
+  for(let i=0;i<30;i++)stepPool(S,.1);S.cam.x=0;S.cam.z=.95;S.cam.y=1.62;
+  root.classList.add('pool');joyEl.style.display='';try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}poolUi();
+  try{state.poolVisits=(state.poolVisits||0)+1}catch(e){}toast('🏊 Piano −6 · la piscina calda nella roccia')}
+ function exitPool(quiet){if(!S||!S.pool)return;try{window.__fzPool&&window.__fzPool.stop()}catch(e){}
+  S.pool=null;root.classList.remove('pool');S.cam=S.poolPrev||S.cam;S.poolPrev=null;
+  if(S.elev){Object.assign(S.cam,{x:S.elev.x+.95,z:S.elev.z,y:1.62,yaw:PI/2,pitch:0});S.level=0;S.onSt=false}
+  if(!quiet)try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}}
+ function poolTap(px,py){const P=S.pool,FP=window.__fzPool,cam=S.cam;
+  const C=P.comp;if(C&&C.scr&&Math.abs(px-C.scr.x)<C.scr.h*.3&&py>C.scr.y-C.scr.h&&py<C.scr.wy+6){C.talkUntil=performance.now()+2600;try{const Ls=FP.lines||['Si sta da dio, qui.'];P.say=Ls[(Math.random()*Ls.length)|0];P.sayT=P.t+3.5}catch(e){}poolUi();return true}
+  const sw=project(cam,PL.sw);if(sw&&sw.z<6&&Math.abs(px-sw.x)<Math.max(14,F/sw.z*.3)&&Math.abs(py-sw.y)<Math.max(16,F/sw.z*.35)){
+   if(py<sw.y){state.poolLight=((state.poolLight|0)+1)%((FP&&FP.lights||[0]).length||1)}else{state.poolMusic=!state.poolMusic}
+   try{FP.click&&FP.click()}catch(e){}try{toast('💡 '+(FP.lights[((state.poolLight|0)%FP.lights.length)][0])+(state.poolMusic?' · ♪ musica':''))}catch(e){}return true}
+  const dq=project(cam,PL.door);if(dq&&dq.z<7&&Math.abs(px-dq.x)<Math.max(16,F/dq.z*.75)&&Math.abs(py-dq.y)<Math.max(20,F/dq.z*1.2)){exitPool();return true}
+  if(FP&&FP.swim()===0){const wp=[[-PL.PX,PL.WY,PL.PZ0],[PL.PX,PL.WY,PL.PZ0],[PL.PX,PL.WY,PL.PZ1],[-PL.PX,PL.WY,PL.PZ1]],cp=clipNear(wp.map(p=>toCam(cam,p)));
+   if(cp.length>2){const pp=cp.map(scr);let inside=false;for(let i=0,j=pp.length-1;i<pp.length;j=i++){const a=pp[i],b=pp[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])inside=!inside}
+    if(inside&&Math.hypot(cam.x-clamp(cam.x,-PL.PX,PL.PX),cam.z-clamp(cam.z,PL.PZ0,PL.PZ1))<2.2){FP.setSwim(1);cam.x=clamp(cam.x,-PL.PX+.5,PL.PX-.5);cam.z=clamp(cam.z,PL.PZ0+.5,PL.PZ1-.5);toast('🏊 Sei in acqua: è calda');poolUi();return true}}}
+  return false}
+ window.__fzPool3D={enter:enterPool,exit:exitPool,active:()=>!!(S&&S.pool),PL};
  /* ───────── input ───────── */
  const joy={x:0,y:0},keys={};let look=null,joyId=null;
  cv.addEventListener('pointerdown',e=>{
   if(!S)return;e.preventDefault();
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*RW/r.width,py=(e.clientY-r.top)*RH/r.height;
+  if(S.pool){if(poolTap(px,py))return;look={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture?.(e.pointerId)}catch(_){}return}
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
   if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
    if(hitJuke(px,py)){tapJuke();return}
@@ -1386,7 +1570,7 @@
   const stone=mix(C.rock,[150,140,128],.35),dark=dk(stone,.72);
   sc.pathPts=[];
   for(let i=0;i<steps;i++){
-   const t=i/(steps-1),y=GY-.08+(yEnd-GY+.08)*t,a=a0+t*turns*TAU,r=rAt(y)*1.17+.15;
+   const t=i/(steps-1),y=GY-.08+(yEnd-GY+.08)*t,a=a0+t*turns*TAU,r=rAt(y)*1.07+.2;
    const ca=Math.cos(a),sa=Math.sin(a),tx=-sa,tz=ca; // radiale e tangente
    const w=Math.max(.42,r*1.12*turns*TAU/(steps-1)/2+.08),inr=r-.75,out=r+.32,y0=y-.16;
    const P=(rr,tt,yy)=>[cx+(ca*rr+tx*tt)*1.12,yy,cz+sa*rr+tz*tt];
@@ -1401,7 +1585,7 @@
    sc.pathPts.push(P(out-.06,0,y+.5));
    const m=P((inr+out)/2+.05,0,y);route.push([m[0],y+EYE,m[2]]);
   }
-  const tEnd=a0+turns*TAU,ce=Math.cos(tEnd),se=Math.sin(tEnd),rEnd=rAt(yEnd)*1.17+.15;
+  const tEnd=a0+turns*TAU,ce=Math.cos(tEnd),se=Math.sin(tEnd),rEnd=rAt(yEnd)*1.07+.2;
   const Q=(rr,tt,yy)=>[cx+(ce*rr-se*tt)*1.12,yy,cz+se*rr+ce*tt];
   if(sea){
    // approdo: una lastra di pietra a pelo d'acqua e un palo d'ormeggio
@@ -1414,7 +1598,7 @@
   }else{
    // v6.5 · la grotta è una stanza brutalista: un cubo di cemento scavato nella roccia, aperto verso il vuoto,
    // con una poltrona che guarda le intemperie e luci a scomparsa che lavano le pareti verso l'alto
-   const y=yEnd-.05,rr=rAt(y)*1.17+.02,HW2=2.1,D=4.6,HH=3.1,u0=rr-D,u1=rr+.05,OW=1.25,OH=2.45;
+   const y=yEnd-.05,rr=rAt(y)*1.07+.07,HW2=2.1,D=4.6,HH=3.1,u0=rr-D,u1=rr+.05,OW=1.25,OH=2.45;
    const conc=mix([92,90,88],stone,.25),concD=dk(conc,.78),concL=dk(conc,1.08);
    const R1=(pts,col,out,ex)=>faceTo(L,pts,col,'path',out,{room:1,...(ex||{})});
    const inw=[-ce,0,-se];
@@ -1453,18 +1637,28 @@
    for(const sd of [-1,1])boxQ(ua+.02,ua+.8,sd>0?.4:-.58,sd>0?.58:-.4,y+.42,y+.66,dk(lea,.95)); // braccioli
    boxQ(ua+.3,ua+.7,.85,1.2,y,y+.5,[40,40,42]);
    boxQ(u1-1.2,u1-.9,HW2-.08,HW2-.02,y+1.0,y+1.4,[30,30,32]);R1([Q(u1-1.13,HW2-.085,y+1.12),Q(u1-.97,HW2-.085,y+1.12),Q(u1-.97,HW2-.085,y+1.26),Q(u1-1.13,HW2-.085,y+1.26)],[255,40,30],[se,0,-ce],{led:1}); // pulsante d'autodistruzione       // tavolino di cemento
-   sc.caveFire=null;sc.caveRoom={u0,u1,rr,y,HW2,OW,OH,cx,cz,ce,se};sc.caveN=[ce,0,se];
+   // v6.12 · la stanza è dentro la montagna: uno sperone di roccia la avvolge (sopra, ai lati, sotto) e si fonde col pendio
+   {const rk=dk(C.rock,.82),T=HW2+.7,ub=u0-.6,R2_=(pts,col,out)=>faceTo(L,pts,col,'path',out,{room:2});
+    for(const [a,b,c2,d] of [[-T,-HW2,-1.2,HH+.6],[HW2,T,-1.2,HH+.6],[-HW2,HW2,-1.2,0],[-HW2,HW2,HH,HH+.6]])R2_([Q(u1+.03,a,y+c2),Q(u1+.03,b,y+c2),Q(u1+.03,b,y+d),Q(u1+.03,a,y+d)],dk(rk,.95),[ce,0,se]);
+    for(const sd of [-1,1])R2_([Q(u1+.03,sd*T,y-1.2),Q(u1+.03,sd*T,y+HH+.6),Q(ub,sd*(T+1.4),y+HH+3.8),Q(ub,sd*(T+1.4),y-5.5)],dk(rk,sd<0?.78:.9),[-se*sd,0,ce*sd]);
+    R2_([Q(u1+.03,-T,y+HH+.6),Q(u1+.03,T,y+HH+.6),Q(ub,T+1.4,y+HH+3.8),Q(ub,-T-1.4,y+HH+3.8)],dk(rk,1.05),[ce*.6,1,se*.6]);
+    R2_([Q(u1+.03,-T,y-1.2),Q(ub,-T-1.4,y-5.5),Q(ub,T+1.4,y-5.5),Q(u1+.03,T,y-1.2)],dk(rk,.62),[ce*.6,-1,se*.6])}
+   sc.caveFire=null;sc.caveRoom={u0,u1,rr,y,HW2,OW,OH,cx,cz,ce,se,ua};sc.caveN=[ce,0,se];
    {const m=Q(rr+1.2,0,y);route.push([m[0],y+EYE,m[2]]);const m2=Q(rr-.6,0,y);route.push([m2[0],y+EYE,m2[2]]);const m3=Q(ua+.5,0,y);route.push([m3[0],y+1.18,m3[2]])}
    sc.walkEnd={kind:'cave',look:[ce,se]};
   }
   // lunghezze cumulative del percorso a piedi (porta → scala → pianoro → sentiero → fondo)
   let acc=0;sc.walkRoute=route.map((p,i)=>{if(i)acc+=Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1],p[2]-route[i-1][2]);return {p,s:acc}});
+  sc.cliffAxis=[cx,cz];sc.caveSin=sc.caveRoom?sc.walkRoute[sc.walkRoute.length-2].s:null;
  }
  function inCave(sc){const C=sc.caveRoom;if(!C)return false;const dx=(sc.cam.x-C.cx)/1.12,dz=sc.cam.z-C.cz,u=dx*C.ce+dz*C.se,t=-dx*C.se+dz*C.ce;return u<C.u1+.02&&u>C.u0-.2&&Math.abs(t)<C.HW2+.2&&sc.cam.y<C.y+3.4}
  function drawSteps(c,sc,sun,steps,fogC){
   const C=sc.caveRoom,inside=C&&inCave(sc);let clip=null;
   if(C&&!inside){const Q=(u,t,y)=>[C.cx+(C.ce*u-C.se*t)*1.12,y,C.cz+C.se*u+C.ce*t];const pts=[Q(C.u1,-C.OW,C.y),Q(C.u1,C.OW,C.y),Q(C.u1,C.OW,C.y+C.OH),Q(C.u1,-C.OW,C.y+C.OH)].map(p=>toCam(sc.cam,p));const cp=clipNear(pts);if(cp.length>2)clip=cp.map(scr)}
+  // v6.12 · i gradini e lo sperone sul lato opposto della montagna non si vedono attraverso la roccia
+  const A=sc.cliffAxis;let cr=null;if(A){const dx=(sc.cam.x-A[0])/1.12,dz=sc.cam.z-A[1],d=Math.hypot(dx,dz);if(d>12&&!inside)cr=[dx/d,dz/d]}
   for(const it of steps){if(it.f.kind!=='path')continue;
+   if(cr&&it.f.room!==1){const P=it.f.pts;let mx=0,mz=0;for(const q of P){mx+=q[0];mz+=q[2]}mx/=P.length;mz/=P.length;const ux=(mx-A[0])/1.12,uz=mz-A[1],l=Math.hypot(ux,uz);if(l>9&&(ux*cr[0]+uz*cr[1])/l<-.3)continue}
    if(it.f.room===1&&!inside){if(!clip)continue;c.save();c.beginPath();clip.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip();drawFace(c,sc,sun,it,fogC);c.restore();continue}
    if(it.f.room===2&&inside)continue;
    drawFace(c,sc,sun,it,fogC)}
@@ -1914,6 +2108,9 @@
  function stepWalk(sc,dt){
   const w=sc.walk;if(!sc.walkRoute){sc.walk=null;return}
   let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
+  if(w.free){caveFree(sc,dt,w,jx,jy);return}
+  if(sc.caveRoom&&sc.caveSin!=null&&w.s>=sc.caveSin){const C=sc.caveRoom,c=sc.ocam,dx=(c.x-C.cx)/1.12,dz=c.z-C.cz;
+   w.free={u:dx*C.ce+dz*C.se,t:-dx*C.se+dz*C.ce,seat:false};w.yaw=c.yaw;w.ly=0;toast('🧱 Sei nella stanza nella roccia: muoviti liberamente, siediti in poltrona');caveFree(sc,dt,w,0,0);return}
   const tot=sc.walkRoute[sc.walkRoute.length-1].s;
   if(Math.abs(jy)>.15){w.s+=-jy*Math.abs(jy)*dt*3.2;if(Math.abs(jy)>.3)w.ly*=Math.pow(.25,dt)}
   if(Math.abs(jx)>.15)w.ly+=jx*dt*1.4;
@@ -1921,6 +2118,21 @@
   if(w.s>=tot){w.s=tot;if(!w.arrived){w.arrived=true;toast(sc.walkEnd&&sc.walkEnd.kind==='sea'?'🌊 Sei sull’approdo, a pelo d’acqua':'🛋️ La stanza nella roccia: la poltrona guarda la tempesta');w.ly=0}}
   else if(w.s<tot-1)w.arrived=false;
   walkCam(sc);
+ }
+ // v6.12 · dentro la stanza nella roccia si cammina liberamente (joystick: avanti/indietro e gira; trascina per guardarti intorno)
+ function caveFree(sc,dt,w,jx,jy){
+  const C=sc.caveRoom,c=sc.ocam,F=w.free,Q=(u,t)=>[C.cx+(C.ce*u-C.se*t)*1.12,C.cz+C.se*u+C.ce*t];
+  if(F.seat){w.ly+=jx*dt*1.2;if(jy<-.3||jy>.3){F.sh=(F.sh||0)+dt;if(F.sh>.35){F.seat=false;F.sh=0;F.u=C.ua+1.2;F.t=0;F.cool=1}}else F.sh=0}
+  else{w.ly+=jx*dt*1.6;F.cool=Math.max(0,(F.cool||0)-dt);
+   if(Math.abs(jy)>.12){const yaw=w.yaw+w.ly,sp=-jy*Math.abs(jy)*dt*1.9,dx=Math.sin(yaw)*sp/1.12,dz=Math.cos(yaw)*sp;
+    let nu=F.u+dx*C.ce+dz*C.se,nt=F.t-dx*C.se+dz*C.ce;
+    if(nu>C.u1-.22&&Math.abs(nt)<C.OW-.15){w.free=null;w.s=sc.caveSin-.3;w.yaw=null;w.ly=0;walkCam(sc,1);return}
+    nu=clamp(nu,C.u0+.3,C.u1-.28);nt=clamp(nt,-C.HW2+.3,C.HW2-.3);
+    const inTable=nu>C.ua+.15&&nu<C.ua+.85&&nt>.7&&nt<1.35;
+    if(!F.cool&&nu>C.ua-.1&&nu<C.ua+.9&&Math.abs(nt)<.62){F.seat=true;F.u=C.ua+.42;F.t=0;w.yaw=Math.atan2(sc.walkEnd.look[0],sc.walkEnd.look[1]);w.ly=0;toast('🛋️ Ti siedi: la poltrona guarda la tempesta · spingi il joystick per alzarti')}
+    else if(!inTable&&!(nu>C.ua-.1&&nu<C.ua+.9&&Math.abs(nt)<.62)){F.u=nu;F.t=nt}}}
+  const p=Q(F.u,F.t),mv=Math.abs(jy)>.12&&!F.seat;F.ph=(F.ph||0)+(mv?dt*5.2:0);
+  c.x=p[0];c.z=p[1];c.y+=((C.y+(F.seat?1.18:1.6)+(mv?Math.sin(F.ph)*.025:0))-c.y)*Math.min(1,dt*8);c.yaw=w.yaw+w.ly;c.pitch=w.lp;
  }
  function stepOrbit(sc,dt){
   const o=sc.orb;o.idle+=dt;o.t+=dt;
@@ -2782,7 +2994,7 @@
   const raw=last?(now-last)/1000:0,dt=Math.min(.05,raw);last=now;
   perfTick(raw);
   S.time+=dt;{const su=sunState(S);S.day+=dt*S.dayRate*(S.fast?24:1)*(su.el>0?1.5:.5)}
-  stepWeather(S,dt);stepDoor(S,dt);stepGust(S,dt);if(S.outside){if(S.walk)stepWalk(S,dt);else stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
+  stepWeather(S,dt);stepDoor(S,dt);stepGust(S,dt);if(S.pool)stepPool(S,dt);else if(S.outside){if(S.walk)stepWalk(S,dt);else stepOrbit(S,dt);stepSmoke(S,dt)}else stepMove(S,dt);
   if(S.env.seaStack){if(!S.ext)buildOutside(S);stepSpray(S,dt)}
   try{stepBoom(dt)}catch(e){console.error(e)}if(!S){raf=0;return}
   try{boomBtn.style.display=S.walk&&S.caveRoom&&inCave(S)&&!S.boom?'block':'none'}catch(e){}
@@ -2791,7 +3003,8 @@
   {const hg=document.getElementById('fzHangar');if(hg&&hg.classList.contains('on'))return}
   const sun=sunState(S);
   cx2.setTransform(cv.width/RW,0,0,cv.height/RH,0,0);cx2.imageSmoothingEnabled=false;
-  if(S.outside)drawOutside(cx2,S,sun);
+  if(S.pool){drawExterior(cx2,S,sun);drawPool3D(cx2,S,sun)}
+  else if(S.outside)drawOutside(cx2,S,sun);
   else{drawExterior(cx2,S,sun);try{drawGiant(cx2,S,sun)}catch(e){}drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
   try{drawBoomFx(cx2,S)}catch(e){}
   cinema(cx2);
@@ -2915,7 +3128,7 @@
   muteGame(true); // nella fortezza tace la colonna sonora: suona solo il jukebox
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
- function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;try{window.__fzArcadeClose&&window.__fzArcadeClose()}catch(e){}muteGame(false);root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
+ function closeFortress(){if(!S)return;try{if(S.pool){window.__fzPool&&window.__fzPool.stop();root.classList.remove('pool')}}catch(e){}try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;try{window.__fzArcadeClose&&window.__fzArcadeClose()}catch(e){}muteGame(false);root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
  /* ───────── v6.5 · regia: i personaggi delle storie in carne e ossa nella Fortezza ─────────
     Gli attori sono persone 3D come quelle della festa (con l'aspetto dei loro volti), camminano lungo un percorso,
     parlano (bocca che si muove e nuvoletta), si girano verso di te; la telecamera si sposta da sola quando serve.
@@ -3006,8 +3219,8 @@
     Conto alla rovescia con le sirene, poi la telecamera esce: la Fortezza esplode, pareti, vetri e arredi saltano in aria
     (le facce vere della scena volano via ruotando e ricadono), palle di fuoco, fumo e scintille. 5 secondi dopo la fine
     si torna alla mappa stellare: «Ho fatto un brutto sogno». Niente è cambiato davvero: la scena si ricostruisce identica. */
- const boomBtn=document.createElement('button');boomBtn.id='fzboom';boomBtn.textContent='☢ Autodistruzione';root.appendChild(boomBtn);
- {const st=document.createElement('style');st.textContent='#fzboom{position:absolute;right:16px;bottom:118px;display:none;z-index:4;padding:10px 14px!important;background:#5a0a0a!important;border:2px solid #ff4a3a!important;color:#ffd0c8!important;font:bold 13px monospace!important;box-shadow:0 0 14px #ff2a1a88}#fzboom.arm{animation:fzb .5s infinite alternate}@keyframes fzb{to{background:#b01010!important}}';document.head.appendChild(st)}
+ const boomBtn=document.createElement('button');boomBtn.id='fzboom';boomBtn.textContent='☢ Autodistruzione';boomBtn.style.display='none';root.appendChild(boomBtn);
+ {const st=document.createElement('style');st.textContent='#fzboom{position:absolute!important;right:16px!important;bottom:118px!important;left:auto!important;top:auto!important;z-index:6!important;padding:10px 14px!important;background:#5a0a0a!important;border:2px solid #ff4a3a!important;color:#ffd0c8!important;font:bold 13px monospace!important;box-shadow:0 0 14px #ff2a1a88}#fzboom.arm{animation:fzb .5s infinite alternate}@keyframes fzb{to{background:#b01010!important}}';document.head.appendChild(st)}
  boomBtn.addEventListener('click',e=>{e.stopPropagation();if(!S||S.boom)return;
   if(!boomBtn.classList.contains('arm')){boomBtn.classList.add('arm');boomBtn.textContent='☢ Sicuro? Tocca ancora';clearTimeout(boomBtn.t);boomBtn.t=setTimeout(()=>{boomBtn.classList.remove('arm');boomBtn.textContent='☢ Autodistruzione'},3500);return}
   boomBtn.classList.remove('arm');boomBtn.style.display='none';S.boom={t:0,det:false,beep:-1,parts:[],sec:[],ended:false};hintEl.textContent='';});
@@ -3070,7 +3283,7 @@
  window.__fzBoom=()=>{if(S&&!S.boom){S.boom={t:0,det:false,beep:-1,parts:[],sec:[],ended:false}}};
  window.__fzWalkAt=k=>{if(!S)return;enterWalk();if(S.walk&&S.walkRoute){S.walk.s=S.walkRoute[S.walkRoute.length-1].s*k;walkCam(S,1)}};
  window.__fzStage={
-  scene:()=>S,inside:()=>!!S&&!S.outside,enter(){if(S&&S.outside)setOutside(false)},
+  scene:()=>S,inside:()=>!!S&&!S.outside,enter(){if(S&&S.pool)exitPool();if(S&&S.outside)setOutside(false)},
   actor:(key,opt)=>stagePerson(key,opt),
   find:key=>S&&(S.people||[]).find(q=>q.id==='st:'+key),
   talk(key,sec,text){const p=stagePerson(key);if(!p)return;p.talkUntil=S.time+999;p.stageTalk=S.time+(sec||3);if(text!=null){p.say=text;p.sayUntil=S.time+(sec||3)}},

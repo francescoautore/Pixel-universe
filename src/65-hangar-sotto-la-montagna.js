@@ -76,7 +76,7 @@
   if(H.ph==='choose'){drawElevator(0,false);return}
   if(H.ph==='pool'){window.__fzPool.draw(c,W,LH,dt);if(((H.t*2)|0)!==H.lastUi){H.lastUi=(H.t*2)|0;ui()}return}
   if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.to>H.from);
-   if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
+   if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='pool'&&window.__fzPool3D){snd('door');close();window.__fzPool3D.enter();return}else if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
   else{
    drawHangar(dt);
    if(H.ph==='arrive'){if(!H.counted){H.counted=1;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}}if(H.t>1){H.ph='hangar';H.t=0;ui();msg('Tocca la nave per decollare')}}
@@ -199,7 +199,7 @@
   venue(theme){if(!el)build();el.classList.add('on');fit();el.querySelector('.hc').classList.remove('on');
    H={ph:'hangar',t:1,venue:true,theme:theme||'home',from:-12,to:-12,crew:[...Array(theme==='citadel'?10:7)].map((_,i)=>({x:R()*LW,y:250+R()*50,v:(R()<.5?-1:1)*(8+R()*10),c:theme==='citadel'?['#e8eef6','#9fc4ff'][i%2]:['#ffd35a','#ff8a3a','#5ad7ff','#9cff7a'][i%4]})),dust:[],sparks:[],shipY:0,shipS:1,hatch:0};
    HS.actors=[];ui();msg('');try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}last=0;if(!raf)raf=requestAnimationFrame(frame);snd('door')},
-  isVenue:()=>!!(H&&H.venue),theme:()=>H&&H.theme,closeVenue(){if(H&&H.venue)close()}
+  isVenue:()=>!!(H&&H.venue),theme:()=>H&&H.theme,closeVenue(){if(H&&H.venue)close()},closeAny(){if(H)close()}
  };
  window.__fzHangar=open;window.__fzHangarGo=d=>{open();el.querySelector('.hc').classList.remove('on');ride(d)};window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
  // alla prima partita si comincia dalla Fortezza
