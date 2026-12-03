@@ -1960,7 +1960,7 @@
  /* ── aspetto ── */
  function lookFor(g){
   try{if(g.kind==='story'&&g.key&&typeof novelCast!=='undefined'&&window.__faceSpec){const m=novelCast[g.key];if(m&&(m.species??3)===3){const sp=window.__faceSpec(m);if(sp){const T=(c,fb)=>toRGB(c,fb||[120,90,70]),f=sp.g==='f'||!!sp.nara,un=sp.uniform||['#354452','#647685','#cedee7'];
-   return {skin:sp.nara?[226,176,144]:T(sp.skin[2]),hair:sp.nara?[40,22,24]:T(sp.hair[1]),long:f,top:sp.nara?[70,44,96]:T(un[0]),top2:T(un[1]||un[0]),legs:[38,40,50],shoes:[50,36,28],H:f?1.66:(m.child?1.42:1.76),f,lips:f?T(sp.lip,[200,90,110]):null,eyes:T(sp.iris,[60,40,30]),beard:sp.beard===2?T(sp.hair[0]):null,stubble:sp.beard===1,stache:sp.beard>=3?T(sp.hair[0]):null,goatee:sp.beard===4,glasses:sp.glasses||0,gFrame:sp.glasses?T(sp.gFrame,[20,20,24]):null,gTint:sp.glasses?T(sp.gTint,[40,50,60]):null}}}}}catch(e){}
+   return {skin:sp.nara?[226,176,144]:T(sp.skin[2]),hair:sp.nara?[40,22,24]:T(sp.hair[1]),long:f,top:sp.nara?[70,44,96]:T(un[0]),top2:T(un[1]||un[0]),legs:[38,40,50],shoes:[50,36,28],H:f?1.66:(m.child?1.42:1.76),f,lips:f?T(sp.lip,[200,90,110]):null,eyes:T(sp.iris,[60,40,30]),beard:sp.beard===2?T(sp.hair[0]):null,stubble:sp.beard===1,stache:sp.beard>=3?T(sp.hair[0]):null,goatee:sp.beard===4,earring:!!sp.earring,hstyle:sp.nara?0:(sp.style??0),glasses:sp.glasses||0,gFrame:sp.glasses?T(sp.gFrame,[20,20,24]):null,gTint:sp.glasses?T(sp.gTint,[40,50,60]):null}}}}}catch(e){}
   if(g.kind==='lira')return {skin:[236,200,176],hair:[104,44,28],long:true,top:[30,72,86],top2:[226,220,206],legs:[38,40,50],shoes:[58,38,28],H:1.69,f:true,lips:[176,74,80],eyes:[70,120,90]};
   const sd=(g.seed>>>0)||7;let a=null;try{a=crewAppearance({species:g.species??3,seed:sd,role:g.role||'Pilota',name:g.name,skill:50,xp:0,battles:0})}catch(e){}
   const f=hash(sd+11)%2===0,skin=a?toRGB(Array.isArray(a.skin)?a.skin[2]:a.skin,[214,170,140]):[214,170,140];
@@ -1997,7 +1997,8 @@
   const HH=.23*H/1.7,hc0=va(hb,[0,HH*.5,0]),SEG=10,male=!K.f;
   const HF=(pts,col,b)=>{let n=normalOf(pts);const ce=pts.reduce((a,p)=>va(a,p),[0,0,0]).map(x=>x/pts.length);if(vd(n,vs(ce,hc0))<0){pts=pts.slice().reverse();n=vm(n,-1)}L.push({pts,col,kind:'person',n,lvl:lv,alpha:P.alpha,bias:b||0,pid:P.id})};
   // anelli: [altezza 0..1, mezza larghezza, mezza profondità, spostamento in avanti, squadratura]
-  const RINGS=[[0,male?.040:.030,.035,.050,male?3:1.6],[.13,male?.064:.052,.062,.030,male?3.2:1.8],[.30,male?.072:.066,.085,.012,male?2.6:2],[.50,.075,.096,.004,2.2],[.68,.074,.096,0,2.1],[.84,.065,.086,-.006,2],[.96,.042,.058,-.01,2]];
+  const RINGS=male?[[0,.040,.035,.050,3],[.13,.064,.062,.030,3.2],[.30,.072,.085,.012,2.6],[.50,.075,.096,.004,2.2],[.68,.074,.096,0,2.1],[.84,.065,.086,-.006,2],[.96,.042,.058,-.01,2]]
+   :[[0,.022,.026,.050,1.5],[.12,.042,.055,.032,1.7],[.28,.064,.082,.014,1.9],[.46,.072,.094,.005,2.1],[.66,.072,.096,0,2.1],[.84,.064,.088,-.006,2],[.96,.042,.060,-.01,2]];
   const ringPt=(r,i,sc)=>{const [yy,rx,rz,fo,pw]=r,a=i/SEG*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),sg=(v)=>Math.sign(v)*Math.pow(Math.abs(v),2/pw);
    const k=sc||1;return va(va(va(hb,[0,yy*HH,0]),vm(hf,(sg(ca)*rz+fo)*k+(1-k)*fo)),vm(hr,sg(sa)*rx*k))};
   const RP=RINGS.map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i)));
@@ -2034,11 +2035,18 @@
     P.faceTex=1}}
   const blink=((t+P.ph*3)%4.3)<.13,laugh=ex==='laugh',squint=laugh?.5:1;
   const eyeH=blink?.003:(ex==='surprise'?.02:.015)*squint;
+  if(K.f){const lash=[22,12,16],lipC=K.lips||[196,96,110];
+   for(const sd of [-1,1]){
+    if(!blink){FQ([at(sd*.018,.018+eyeH/2+.003),at(sd*.051,.019+eyeH/2+.004),at(sd*.056,.026+eyeH/2),at(sd*.048,.021+eyeH/2+.006),at(sd*.018,.021+eyeH/2+.006)],lash,.034)} // ciglia e codina
+    FQ([at(sd*.018,.043),at(sd*.034,.05),at(sd*.052,.044),at(sd*.052,.047),at(sd*.034,.054),at(sd*.018,.047)],dk(K.hair,.75),.031);       // sopracciglio sottile ad arco
+    rect(sd*.052,-.016,.024,.014,mix(K.skin,[236,130,140],.28),.021)}                                                                       // guance
+   if(!(talking||laugh||ex==='surprise'))rect(0,-.052,.024,.007,mix(lipC,[255,220,220],.18),.032);                                         // labbro inferiore pieno
+  }
   for(const sd of [-1,1]){
-   rect(sd*.034,.018,.026,eyeH+.004,[236,232,226],.02);                                   // bianco dell'occhio
+   rect(sd*.034,.018,K.f?.03:.026,(K.f?eyeH*1.15:eyeH)+.004,[236,232,226],.02);                                   // bianco dell'occhio
    if(!blink)rect(sd*.034+(P.lookYaw||0)*-.004,.018,.013,Math.min(.013,eyeH+.002),K.eyes,.03);  // iride
    const bi=ex==='focus'?-.008:ex==='surprise'||talking?.008:laugh?.006:ex==='sad'?.006:0,bo=ex==='focus'?.006:ex==='sad'?-.006:bi*.5;
-   FQ([at(sd*.016,.04+bi),at(sd*.05,.04+bo),at(sd*.05,.048+bo),at(sd*.016,.048+bi)].map(p=>p),dk(K.hair,.8),.03);  // sopracciglio
+   if(!K.f)FQ([at(sd*.016,.04+bi),at(sd*.05,.04+bo),at(sd*.05,.048+bo),at(sd*.016,.048+bi)].map(p=>p),dk(K.hair,.8),.03);  // sopracciglio
   }
   const mc=K.lips||dk(K.skin,.62),my=-.045;
   if(K.stubble)FQ([at(-.06,-.02),at(.06,-.02),at(.045,-.085),at(-.045,-.085)],mix(K.skin,K.hair,.3),.022);
@@ -2076,16 +2084,25 @@
   }
   // capelli: calotta, e per i capelli lunghi una cascata sulla schiena
   // v5.9b: i capelli non coprono più gli occhi — la calotta parte sopra le sopracciglia e la parte bassa sta solo sulla nuca
-  if(!K.hairless){const SC=1.1,hair=K.hair,hair2=dk(K.hair,.85),HP=RINGS.map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i,SC)));
+  if(!K.hairless){const SC=K.f?1.15:1.1,hair=K.hair,hair2=dk(K.hair,.85),HP=RINGS.map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i,SC)));
    // davanti i capelli partono dalla fronte (anello 5), ai lati e dietro scendono fino all'orecchio (anello 3) o alla nuca (anello 2)
-   for(let ri=1;ri<HP.length-1;ri++)for(let i=0;i<SEG;i++){const j=(i+1)%SEG,fr=front(i+.5),from=fr>.55?5:fr>-.1?3:(K.long?1:2);if(ri<from)continue;
+   for(let ri=1;ri<HP.length-1;ri++)for(let i=0;i<SEG;i++){const j=(i+1)%SEG,fr=front(i+.5),from=fr>.55?5:fr>-.1?(K.f?2:3):(K.long||K.f?1:2);if(ri<from)continue;
     HF([HP[ri][i],HP[ri][j],HP[ri+1][j],HP[ri+1][i]],fr<-.2?hair2:hair,.004)}
    const top=va(hb,[0,HH*1.06,0]),R6=HP[HP.length-1];for(let i=0;i<SEG;i++){const j=(i+1)%SEG;HF([R6[i],R6[j],top],hair,.004)}
    if(!K.f&&!K.long){for(let i=0;i<SEG;i++){const fr=front(i+.5);if(fr>.55){const j=(i+1)%SEG;HF([HP[4][i],HP[4][j],HP[5][j],HP[5][i]],hair,.004)}}} // frangia corta
+   if(K.f){const side=(P.ph%2)<1?1:-1,hl=mix(K.hair,[255,240,220],.12);
+    // ciuffo di lato: copre metà della fronte con una ciocca inclinata
+    {const R5=RINGS[5],RB=[.77,.073,.094,-.002,2.1],RS=[.73,.073,.095,0,2.1],a=ringPt(R5,SEG-1,1.17),b=ringPt(R5,1,1.17),c=ringPt(RS,side>0?1:SEG-1,1.16),d=ringPt(RB,0,1.15),e=ringPt(RB,side>0?SEG-1:1,1.15);HF(side>0?[a,b,c,d,e]:[b,a,c,d,e],hl,.03)}
+    // ciocche che incorniciano il viso, fino al mento o alle spalle
+    const st=K.hstyle,len=st===2?.13:st===4?0:.3;
+    if(len>0)for(const sd of [-1,1]){const t0=va(ringPt(RINGS[4],sd>0?2:SEG-2,1.18),vm(hr,sd*.006)),t1=va(va(t0,[0,-len,0]),vm(hr,sd*.02));prism(L,t0,t1,hf,.042,.03,.03,.022,sd===side?hl:hair,P)}
+    if(st===4){const bn=va(va(hb,[0,HH*.95,0]),vm(hf,-.075));prism(L,bn,va(bn,[0,.07,0]),hr,.07,.05,.07,.05,hair,P)}                 // chignon
+    if(K.earring)for(const sd of [-1,1]){const e=va(va(hb,[0,HH*.33,0]),vm(hr,sd*.084));prism(L,e,va(e,[0,-.03,0]),hf,.012,.008,.012,.008,[232,196,90],P)}
+   }
   }
   if(K.beard){const BP=RINGS.slice(0,4).map(r=>[...Array(SEG)].map((_,i)=>ringPt(r,i,1.06)));
    for(let ri=0;ri<3;ri++)for(let i=0;i<SEG;i++){const fr=front(i+.5);if(fr<-.15)continue;const j=(i+1)%SEG;if(ri===2&&fr>.6)continue;HF([BP[ri][i],BP[ri][j],BP[ri+1][j],BP[ri+1][i]],K.beard,.012)}}
-  if(K.long){const back=vm(hf,-.07);prism(L,va(ht,back),va(va(shoulder,back),[0,-.12,0]),hr,.17,.2,.06,.05,K.hair,P)}
+  if(K.long&&K.hstyle!==4&&K.hstyle!==2){const back=vm(hf,-.075);prism(L,va(ht,back),va(va(shoulder,back),[0,-.14,0]),hr,K.f?.19:.17,K.f?.23:.2,.07,.05,K.hair,P)}
   // gambe
   for(const s of [-1,1]){
    const h0=W(sway+s*.09*H/1.7,hipY-.02,0);let knee,ankle;
