@@ -12,8 +12,10 @@ for who,text in L:
     src=f'/tmp/tts/out/{key}.wav'
     if not os.path.exists(src):missing+=1;continue
     dst=f'/tmp/tts/enc/{key}.ogg';os.makedirs('/tmp/tts/enc',exist_ok=True)
-    chain=','.join(x for x in [TRIM,FX.get(who,''),'loudnorm=I=-17:TP=-2:LRA=9'] if x)
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',src,'-af',chain,'-ac','1','-ar','24000','-c:a','libopus','-b:a','22k','-application','voip',dst],check=True)
+    if not (os.path.exists(dst) and os.path.getsize(dst)>500):
+     subprocess.run(['ffmpeg','-nostdin','-y','-loglevel','error','-i',src,'-af',TRIM,'/tmp/tts/trim.wav'],check=True,timeout=60);src='/tmp/tts/trim.wav'
+     chain=','.join(x for x in [FX.get(who,''),'loudnorm=I=-17:TP=-2:LRA=9'] if x)
+     subprocess.run(['ffmpeg','-nostdin','-y','-loglevel','error','-i',src,'-af',chain,'-ac','1','-ar','24000','-c:a','libopus','-b:a','22k','-application','voip',dst],check=True,timeout=60)
     b=open(dst,'rb').read();total+=len(b)
     data[who+'|'+text]=base64.b64encode(b).decode()
 js='/* v6.1 · Voci della Storia 3 «Il Seme sotto la Montagna», generate con Chatterbox Multilingual (Resemble AI, MIT):\n   timbro clonato per personaggio, intensità emotiva per battuta, effetti per razza (Vethrani, Fabbrica, Ylem, registro radio). */\n(function(){try{if(typeof novelVoiceData!=="undefined")Object.assign(novelVoiceData,'+json.dumps(data,ensure_ascii=False)+')}catch(e){}})();\n'

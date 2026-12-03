@@ -1,4 +1,4 @@
-import json,sys,os,re,subprocess,hashlib
+import json,sys,os,re,subprocess,hashlib,librosa
 sys.path.insert(0,'/tmp/tts')
 from cb import synth
 L=json.load(open('/tmp/tts/lines.json'))
@@ -18,7 +18,13 @@ for i,(who,text) in enumerate(L):
     out=f'/tmp/tts/out/{key}.wav'
     if os.path.exists(out):continue
     ref,ex=VOICE[who];ex=min(1.0,ex+emo(text))
-    try:
-        dt,dur=synth(text,f'/tmp/tts/ref_{ref}.wav',out,ex)
-        print(i,who,round(dt,1),round(dur,1),round(len(text)/max(dur,.1),1),flush=True)
-    except Exception as e:print('ERR',i,e,flush=True)
+    for attempt in range(4):
+        try:
+            dt,dur=synth(text,f'/tmp/tts/ref_{ref}.wav',out,ex)
+            y,sr=librosa.load(out,sr=24000);iv=librosa.effects.split(y,top_db=35);sp=sum(b-a for a,b in iv)/sr
+            ok=sp>=len(text)/26 and sp<=len(text)/7 and sp/dur>.55
+            print(i,who,attempt,round(dt,1),round(dur,1),round(sp,1),'OK' if ok else 'BAD',flush=True)
+            if ok:break
+        except Exception as e:print('ERR',i,e,flush=True)
+    else:
+        os.rename(out,out+'.bad') if os.path.exists(out) else None
