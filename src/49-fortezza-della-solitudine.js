@@ -1960,7 +1960,7 @@
  /* ── aspetto ── */
  function lookFor(g){
   try{if(g.kind==='story'&&g.key&&typeof novelCast!=='undefined'&&window.__faceSpec){const m=novelCast[g.key];if(m&&(m.species??3)===3){const sp=window.__faceSpec(m);if(sp){const T=(c,fb)=>toRGB(c,fb||[120,90,70]),f=sp.g==='f'||!!sp.nara,un=sp.uniform||['#354452','#647685','#cedee7'];
-   return {skin:sp.nara?[226,176,144]:T(sp.skin[2]),hair:sp.nara?[40,22,24]:T(sp.hair[1]),long:f,top:sp.nara?[70,44,96]:T(un[0]),top2:T(un[1]||un[0]),legs:[38,40,50],shoes:[50,36,28],H:f?1.66:(m.child?1.42:1.76),f,lips:f?T(sp.lip,[200,90,110]):null,eyes:T(sp.iris,[60,40,30]),beard:sp.beard?T(sp.hair[0]):null}}}}}catch(e){}
+   return {skin:sp.nara?[226,176,144]:T(sp.skin[2]),hair:sp.nara?[40,22,24]:T(sp.hair[1]),long:f,top:sp.nara?[70,44,96]:T(un[0]),top2:T(un[1]||un[0]),legs:[38,40,50],shoes:[50,36,28],H:f?1.66:(m.child?1.42:1.76),f,lips:f?T(sp.lip,[200,90,110]):null,eyes:T(sp.iris,[60,40,30]),beard:sp.beard===2?T(sp.hair[0]):null,stubble:sp.beard===1,stache:sp.beard>=3?T(sp.hair[0]):null,goatee:sp.beard===4,glasses:sp.glasses||0,gFrame:sp.glasses?T(sp.gFrame,[20,20,24]):null,gTint:sp.glasses?T(sp.gTint,[40,50,60]):null}}}}}catch(e){}
   if(g.kind==='lira')return {skin:[236,200,176],hair:[104,44,28],long:true,top:[30,72,86],top2:[226,220,206],legs:[38,40,50],shoes:[58,38,28],H:1.69,f:true,lips:[176,74,80],eyes:[70,120,90]};
   const sd=(g.seed>>>0)||7;let a=null;try{a=crewAppearance({species:g.species??3,seed:sd,role:g.role||'Pilota',name:g.name,skill:50,xp:0,battles:0})}catch(e){}
   const f=hash(sd+11)%2===0,skin=a?toRGB(Array.isArray(a.skin)?a.skin[2]:a.skin,[214,170,140]):[214,170,140];
@@ -2000,7 +2000,7 @@
   const rect=(x,y,w,h,col,b)=>FQ([at(x-w/2,y-h/2),at(x+w/2,y-h/2),at(x+w/2,y+h/2),at(x-w/2,y+h/2)],col,b);
   const ex=(P.exprT||0)>t?P.expr:P.baseExpr||'smile',talking=P.say&&S&&S.time<P.sayUntil||!!P.talkUntil;
   // v6.8 · i personaggi delle storie hanno il volto dei loro ritratti, dipinto sulla testa (bocca che parla, ciglia che sbattono)
-  {const sk=String(P.id||'').startsWith('st:')&&window.__faceHead&&typeof novelCast!=='undefined'?novelCast[String(P.id).slice(3)]:null;
+  {const sk=window.__face3D&&String(P.id||'').startsWith('st:')&&window.__faceHead&&typeof novelCast!=='undefined'?novelCast[String(P.id).slice(3)]:null;
    const img=sk?window.__faceHead(sk,talking&&Math.floor(t*8)%2?'open':null,((t+P.ph*3)%4.3)<.13):null;
    if(img){const w=.29*H/1.7,h=w*58/56,hc=va(vm(va(hb,ht),.5),[0,.012,0]),dd=.09*H/1.7+.006,sw=.078*H/1.7;
     // quadrilatero con l'immagine: N = verso cui guarda, U = asse sinistra→destra visto da chi lo guarda
@@ -2022,6 +2022,13 @@
    FQ([at(sd*.016,.04+bi),at(sd*.05,.04+bo),at(sd*.05,.048+bo),at(sd*.016,.048+bi)].map(p=>p),dk(K.hair,.8),.03);  // sopracciglio
   }
   const mc=K.lips||dk(K.skin,.62),my=-.045;
+  if(K.stubble)FQ([at(-.06,-.02),at(.06,-.02),at(.045,-.085),at(-.045,-.085)],mix(K.skin,K.hair,.3),.022);
+  if(K.stache){rect(0,my+.014,.04,.008,K.stache,.04);if(K.goatee)rect(0,my-.02,.026,.022,K.stache,.04)}
+  if(K.glasses){const G=K.gFrame,y=.018;
+   for(const sd of [-1,1]){const x=sd*.034;
+    if(K.glasses===3||K.glasses===4)rect(x,y,.034,.022,K.gTint,.036);
+    rect(x,y+.013,.036,.004,G,.038);if(K.glasses!==5)rect(x,y-.013,.036,.004,G,.038);rect(x-.018,y,.004,.026,G,.038);rect(x+.018,y,.004,.026,G,.038)}
+   rect(0,y+.008,.018,.004,G,.038)}
   if(talking||laugh||ex==='surprise'){const open=laugh?.018:ex==='surprise'?.016:.004+Math.abs(Math.sin(t*11))*.012;
    rect(0,my-open*.3,laugh?.044:.03,open+.006,[70,24,28],.03);if(laugh)rect(0,my+.002,.036,.005,[240,236,230],.035)}
   else if(ex==='chew'){const ch=Math.abs(Math.sin(t*6))*.004;rect(0,my,.028,.006+ch,mc,.03)}
