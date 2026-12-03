@@ -327,14 +327,17 @@
  };
  // ---- ritratto di Nara: disegnato a mano, bellissima ----
  let naraCv=null;
- function naraPortrait(){
-  if(naraCv)return naraCv;
+ function naraPortrait(layer){
+  if(!layer&&naraCv)return naraCv;
   const W=72,H=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
   const R=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
   const P=(col,pts)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+  if(layer!=='head'){
   // sfondo: oblò con nebulosa
   R('#0e1b2c',0,0,W,H);const g=c.createRadialGradient(54,16,2,54,16,40);g.addColorStop(0,'#3a2c5c');g.addColorStop(1,'#0e1b2c');c.fillStyle=g;c.fillRect(0,0,W,H);
   for(let i=0;i<22;i++)R(i%5?'#6f86a8':'#e8f0ff',(i*37)%W,(i*23)%44,1,1);
+  }
+  if(layer==='bg')return cv;
   // capelli dietro (lunghi, mossi, nero corvino con riflessi)
   P('#120c10',[[12,30],[16,14],[28,7],[44,7],[56,14],[60,30],[62,58],[58,74],[50,80],[22,80],[12,72],[9,56]]);
   P('#1f1520',[[14,32],[18,16],[30,10],[42,10],[54,16],[57,32],[58,56],[54,70],[48,76],[24,76],[16,68],[13,54]]);
@@ -367,8 +370,9 @@
   // neo, orecchino d'oro, ciocca davanti alla spalla
   R('#6a3a30',44,40,1,1);R('#ffd36a',23,38,2,2);R('#ffe9a0',23,40,1,2);
   P('#160f14',[[48,40],[52,48],[54,62],[50,70],[48,58],[46,46]]);P('#3b2a40',[[49,44],[51,52],[50,60],[48,52]]);
-  naraCv=cv;return cv;
+  if(layer)return cv;naraCv=cv;return cv;
  }
+ window.__naraLayers=()=>({bg:naraPortrait('bg'),head:naraPortrait('head')});
  const _cp=crewPortrait;
  crewPortrait=function(member){if(member&&member.portrait==='nara')return naraPortrait();return _cp.apply(this,arguments)};
  window.__naraPortrait=naraPortrait;
