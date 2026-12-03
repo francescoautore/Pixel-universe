@@ -429,7 +429,7 @@
   for(const s of spr)s.d=(s.x-G.px)**2+(s.y-G.py)**2;spr.sort((a,b)=>b.d-a.d);
   for(const s of spr){
    const rx=s.x-G.px,ry=s.y-G.py,tx=inv*(sa*rx-ca*ry),ty=inv*(-ply*rx+plx*ry);if(ty<=.1)continue;
-   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.n?.95:s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.n?s.n.img:s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
+   const sxp=Math.round(RW/2*(1+tx/ty)),o=s.o,cc=s.c,big=o&&o.big?1.45:1,size=Math.round(RH/ty*(s.n?.95:s.chest?.55:cc?(cc.melee?.75:.82):.8*big)),img=s.n?(s.n.talk>G.t&&Math.floor(G.t*7)%2&&s.n.img2?s.n.img2:s.n.img):s.chest?G.chestImg[G.opened?1:0]:cc?cc.img:G.sprites[o.kind][o.dead?2:(Math.floor(G.t*6+o.ph)%2)],IW=img.width,IH=img.height;
    const top=Math.round(half+RH/ty*.5-size*(cc&&cc.down?.35:1)),L=Math.max(s.n?.55:0,light(Math.sqrt(s.d),sxp/RW))*(cc&&cc.down?.5:1)*(s.n&&s.n.talk>G.t?1.15:1),hurt=o?o.hurt:cc?cc.hurt||0:0,squash=cc&&cc.down?.35:1;
    const fade=o&&o.dead?Math.max(0,1-o.dead/6):1;if(fade<=0)continue;
    const ghost=cc&&Math.abs(sxp-RW/2)<size*.75&&Math.sqrt(s.d)<4.5?.28:1; // i compagni non coprono il centro della visuale
@@ -502,14 +502,14 @@
   render();
  }
  // v6.7 · regia: i personaggi delle storie compaiono a bordo, in piedi davanti a te (sprite in pixel coi colori dei volti)
- function npcImg(key,talk){const cv=document.createElement('canvas');cv.width=32;cv.height=32;const c=cv.getContext('2d');try{const L=window.__pxLook(key);window.__pxPerson(c,16,31,L.child?24:30,L,{talk:false,bubble:false})}catch(e){c.fillStyle='#888';c.fillRect(12,8,8,22)}return c.getImageData(0,0,32,32)}
+ function npcImg(key,talk){const cv=document.createElement('canvas');cv.width=64;cv.height=64;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;try{const L=window.__pxLook(key),h=L.child?50:62,m=typeof novelCast!=='undefined'&&novelCast[key],fh=m&&window.__faceHead?window.__faceHead(m,talk?'open':null):null;window.__pxPerson(c,32,63,h,L,{talk:false,bubble:false,face:fh})}catch(e){c.fillStyle='#888';c.fillRect(24,16,16,46)}return c.getImageData(0,0,64,64)}
  function freeAhead(dist){const ca=Math.cos(G.pa),sa=Math.sin(G.pa);for(let d=dist;d>.6;d-=.2){const x=G.px+ca*d,y=G.py+sa*d;if(!solid(x,y)&&!solid(x+.25,y)&&!solid(x-.25,y)&&!solid(x,y+.25)&&!solid(x,y-.25))return [x,y]}return [G.px+ca*.8,G.py+sa*.8]}
  const dxStage={
   active:()=>!!G,host:()=>root,
   actor(key,o){if(!G)return null;G.npcs=G.npcs||[];let n=G.npcs.find(q=>q.key===key);if(n)return n;const sq=G.squad.find(c=>c.key===key);if(sq)return sq;
    const k=G.npcs.length,[x,y]=o&&o.at?[o.at.x,o.at.y]:freeAhead(3-k*.2);const side=(k%2?1:-1)*Math.ceil(k/2)*.45,ca=Math.cos(G.pa),sa=Math.sin(G.pa);
-   n={key,x:x-sa*side,y:y+ca*side,img:npcImg(key),talk:0};G.npcs.push(n);return n},
-  swap(from,to){if(!G||!G.npcs)return;const n=G.npcs.find(q=>q.key===from);if(n){n.key=to;n.img=npcImg(to)}},
+   n={key,x:x-sa*side,y:y+ca*side,img:npcImg(key),img2:npcImg(key,true),talk:0};G.npcs.push(n);return n},
+  swap(from,to){if(!G||!G.npcs)return;const n=G.npcs.find(q=>q.key===from);if(n){n.key=to;n.img=npcImg(to);n.img2=npcImg(to,true)}},
   talk(key,sec){if(!G)return;const n=(G.npcs||[]).find(q=>q.key===key);if(n)n.talk=G.t+(sec||3)},
   face(key){if(!G)return;const n=(G.npcs||[]).find(q=>q.key===key)||G.squad.find(c=>c.key===key);if(n){G.pa=Math.atan2(n.y-G.py,n.x-G.px)}},
   remove(key){if(G&&G.npcs)G.npcs=G.npcs.filter(q=>q.key!==key)}

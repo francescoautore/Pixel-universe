@@ -120,7 +120,8 @@
  /* ───────── stato della scena ───────── */
  let S=null,raf=0;
  const ROOM={x0:-3.45,x1:3.45,z0:-2.875,z1:2.875,h:2.8,h2:2.6}; // v5.9.14: interni +15% (i mobili restano dov'erano, si spostano solo le pareti e ciò che vi è appoggiato)
- const GY=-6;
+ // v6.8 · la casa e il tetto sono saliti di tre piani: il monolite poggia 9 m più in basso (anche mare e approdo scendono)
+ const LIFT=9,GY=-6-LIFT;
  const GAL={x0:-7.25,dz0:1.55,dz1:2.35,dh:2.4}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
   const e=site.env,sd=e.seed;
@@ -849,6 +850,7 @@
    const drawIt=()=>{
    const f=it.f,pts=it.cp.map(scr);
    c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
+   if(f.img){const I=f.img,a=pts[2],b=pts[3],d=pts[1];c.save();c.transform((b[0]-a[0])/I.width,(b[1]-a[1])/I.width,(d[0]-a[0])/I.height,(d[1]-a[1])/I.height,a[0],a[1]);c.imageSmoothingEnabled=false;if(f.alpha!=null)c.globalAlpha=f.alpha;c.drawImage(I,0,0);c.restore();return}
    if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);return}
    if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();return}
    if(f.kind==='screen'){drawScreen(c,sc,f,pts);return}
@@ -1300,7 +1302,7 @@
  });
  const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
  cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
- cv.addEventListener('wheel',e=>{if(S&&S.outside&&S.walk){e.preventDefault();return}if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,34);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
+ cv.addEventListener('wheel',e=>{if(S&&S.outside&&S.walk){e.preventDefault();return}if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,48);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joyEl.setPointerCapture?.(e.pointerId)}catch(_){}moveJoy(e)});
  joyEl.addEventListener('pointermove',e=>{if(joyId===e.pointerId)moveJoy(e)});
  const endJoy=e=>{if(joyId!==e.pointerId)return;joyId=null;joy.x=joy.y=0;knob.style.transform=''};
@@ -1348,29 +1350,38 @@
   const top=(a,b,y)=>faceTo(L,[[a,y,zO],[b,y,zO],[b,y,zI],[a,y,zI]],plank,'stair',[0,1,0]);
   // pianerottolo davanti alla porta
   top(xa-.2,xb+.25,0);faceTo(L,[[xa-.2,-.14,zO],[xb+.25,-.14,zO],[xb+.25,0,zO],[xa-.2,0,zO]],dark,'stair',[0,0,-1]);
-  const N=Math.round(-GY/.2),rise=.2,run=sc.env.seaStack?.2:.24,route=[[ (xa+xb)/2,EYE,dz-.5],[(xa+xb)/2,EYE,zf-.5],[xa-.05,EYE,zf-.5]];
-  for(let i=0;i<N;i++){const x1=xa-.2-i*run,x0=x1-run,y=-(i+1)*rise;
-   top(x0,x1,y);
-   faceTo(L,[[x1,y,zO],[x1,y,zI],[x1,y+rise,zI],[x1,y+rise,zO]],dk(plank,.82),'stair',[1,0,0]);   // alzata
-   faceTo(L,[[x0,y-.06,zO],[x1,y-.06,zO],[x1,y,zO],[x0,y,zO]],dark,'stair',[0,0,-1]);
-   if(i%3===0){const px=x1-.05;faceTo(L,[[px-.03,y,zO+.04],[px+.03,y,zO+.04],[px+.03,y+.95,zO+.04],[px-.03,y+.95,zO+.04]],post,'stair',[0,0,-1])}
-   if(i%3===1){ // LED a scomparsa nell'alzata, ai due lati del gradino
-    for(const zz of [zO+.1,zI-.16]){faceTo(L,[[x1+.004,y+.05,zz],[x1+.004,y+.05,zz+.06],[x1+.004,y+.1,zz+.06],[x1+.004,y+.1,zz]],[255,200,130],'stair',[1,0,0],{led:1});sc.leds.push([x1+.06,y+.07,zz+.03])}}
-   route.push([(x0+x1)/2,y+EYE,zf-.5]);
+  // v6.8 · la scala scende a rampe alterne lungo la parete sud (il monolite ora è alto il triplo)
+  const N=Math.round(-GY/.2),rise=.2,run=sc.env.seaStack?.2:.24,FL=3,P=Math.ceil(N/FL),BW=1.05,route=[[ (xa+xb)/2,EYE,dz-.5],[(xa+xb)/2,EYE,zf-.5],[xa-.05,EYE,zf-.5]];
+  const xW=xa-.2,xE=xW-P*run;let last=null;
+  for(let i=0;i<N;i++){const f=Math.floor(i/P),j=i%P,dir=f%2?1:-1,xs=f%2?xE:xW,x1=xs+dir*j*run,x0=x1+dir*run,y=-(i+1)*rise,zo=zO-f*BW,zi=zI-f*BW;
+   const lo=Math.min(x0,x1),hi=Math.max(x0,x1);
+   faceTo(L,[[lo,y,zo],[hi,y,zo],[hi,y,zi],[lo,y,zi]],plank,'stair',[0,1,0]);
+   faceTo(L,[[x1,y,zo],[x1,y,zi],[x1,y+rise,zi],[x1,y+rise,zo]],dk(plank,.82),'stair',[-dir,0,0]);   // alzata
+   faceTo(L,[[lo,y-.06,zo],[hi,y-.06,zo],[hi,y,zo],[lo,y,zo]],dark,'stair',[0,0,-1]);
+   if(i%3===0){const px=x1+dir*.05;faceTo(L,[[px-.03,y,zo+.04],[px+.03,y,zo+.04],[px+.03,y+.95,zo+.04],[px-.03,y+.95,zo+.04]],post,'stair',[0,0,-1])}
+   if(i%3===1){for(const zz of [zo+.1,zi-.16]){faceTo(L,[[x1-dir*.004,y+.05,zz],[x1-dir*.004,y+.05,zz+.06],[x1-dir*.004,y+.1,zz+.06],[x1-dir*.004,y+.1,zz]],[255,200,130],'stair',[-dir,0,0],{led:1});sc.leds.push([x1-dir*.06,y+.07,zz+.03])}}
+   if(i%5===4){const x=(x0+x1)/2;faceTo(L,[[x-.06,GY,zo+.3],[x+.06,GY,zo+.3],[x+.06,y,zo+.3],[x-.06,y,zo+.3]],post,'stair',[0,0,-1])}
+   route.push([(x0+x1)/2,y+EYE,(zo+zi)/2]);
+   // pianerottolo di svolta in fondo alla rampa: unisce questa rampa alla successiva, più fuori
+   if(j===P-1&&i<N-1){const xa2=dir<0?x0-.9:x0,xb2=dir<0?x0:x0+.9,zo2=zo-BW;
+    faceTo(L,[[xa2,y,zo2],[xb2,y,zo2],[xb2,y,zi],[xa2,y,zi]],plank,'stair',[0,1,0]);faceTo(L,[[xa2,y-.14,zo2],[xb2,y-.14,zo2],[xb2,y,zo2],[xa2,y,zo2]],dark,'stair',[0,0,-1]);
+    faceTo(L,[[(xa2+xb2)/2-.06,GY,zo2+.1],[(xa2+xb2)/2+.06,GY,zo2+.1],[(xa2+xb2)/2+.06,y,zo2+.1],[(xa2+xb2)/2-.06,y,zo2+.1]],post,'stair',[0,0,-1]);
+    route.push([(xa2+xb2)/2,y+EYE,(zo+zi)/2]);route.push([(xa2+xb2)/2,y+EYE,(zo2+zo)/2+.05])}
+   last={x0,x1,dir,zo,zi,y};
   }
-  // corrimano e cosciale
-  const xe=xa-.2-N*run;
-  faceTo(L,[[xa-.2,.9,zO+.04],[xe,-N*rise+.9,zO+.04],[xe,-N*rise+.96,zO+.04],[xa-.2,.96,zO+.04]],post,'stair',[0,0,-1]);
-  faceTo(L,[[xa-.2,-.2,zO],[xe,-N*rise-.2,zO],[xe,-N*rise,zO],[xa-.2,0,zO]],dk(dark,.9),'stair',[0,0,-1]);
-  for(let k=4;k<N;k+=5){const x=xa-.2-k*run-run/2;faceTo(L,[[x-.06,GY,zO+.3],[x+.06,-3,zO+.3],[x+.06,-(k+1)*rise,zO+.3],[x-.06,-(k+1)*rise,zO+.3]],post,'stair',[0,0,-1])}
-  const foot=[xe-(sc.env.seaStack?.15:.35),GY,zf-.5];route.push([foot[0],GY+EYE,foot[2]]);
+  // corrimano esterno di ogni rampa
+  for(let f=0;f<FL;f++){const dir=f%2?1:-1,xs=f%2?xE:xW,n=Math.min(P,N-f*P);if(n<=0)break;const xe2=xs+dir*n*run,ys=-f*P*rise,ye=-(f*P+n)*rise,zo=zO-f*BW;
+   faceTo(L,[[xs,ys+.9,zo+.04],[xe2,ye+.9,zo+.04],[xe2,ye+.96,zo+.04],[xs,ys+.96,zo+.04]],post,'stair',[0,0,-1]);
+   faceTo(L,[[xs,ys-.2,zo],[xe2,ye-.2,zo],[xe2,ye,zo],[xs,ys,zo]],dk(dark,.9),'stair',[0,0,-1])}
+  const xe=last.x0;
+  const foot=[xe+last.dir*(sc.env.seaStack?.15:.35),GY,(last.zo+last.zi)/2];route.push([foot[0],GY+EYE,foot[2]]);
   sc.walkStart=route;return foot;
  }
  function buildCliffPath(sc,L,rings,cx,cz,C,foot){
   const e=sc.env,sd=e.seed,sea=!!e.seaStack;
   const rAt=y=>{for(let k=0;k<rings.length-1;k++){const [ya,ra]=rings[k],[yb,rb]=rings[k+1];if(y<=ya&&y>=yb)return ra+(rb-ra)*(ya-y)/(ya-yb)}return rings[rings.length-1][1]};
   // il sentiero parte dal bordo del pianoro, proprio dove arriva la scala della porta
-  const yEnd=sea?-11.55:GY-5.2,turns=sea?1.05:.72,a0=foot?Math.atan2(foot[2]-cz,(foot[0]-cx)/1.12)+.25:R(sd+901)*TAU,steps=sea?52:30;
+  const yEnd=sea?-11.55-LIFT:GY-5.2,turns=sea?1.05:.72,a0=foot?Math.atan2(foot[2]-cz,(foot[0]-cx)/1.12)+.25:R(sd+901)*TAU,steps=sea?52:30;
   const route=(sc.walkStart||[]).slice(),EYE=1.6;
   const stone=mix(C.rock,[150,140,128],.35),dark=dk(stone,.72);
   sc.pathPts=[];
@@ -1394,7 +1405,7 @@
   const Q=(rr,tt,yy)=>[cx+(ce*rr-se*tt)*1.12,yy,cz+se*rr+ce*tt];
   if(sea){
    // approdo: una lastra di pietra a pelo d'acqua e un palo d'ormeggio
-   const y=-11.62,top=[Q(rEnd-.6,-1.1,y),Q(rEnd+1.6,-1.1,y),Q(rEnd+1.6,1.1,y),Q(rEnd-.6,1.1,y)];
+   const y=-11.62-LIFT,top=[Q(rEnd-.6,-1.1,y),Q(rEnd+1.6,-1.1,y),Q(rEnd+1.6,1.1,y),Q(rEnd-.6,1.1,y)];
    faceTo(L,top,dk(stone,.85),'path',[0,1,0]);
    faceTo(L,[Q(rEnd+1.6,-1.1,y-.5),Q(rEnd+1.6,1.1,y-.5),Q(rEnd+1.6,1.1,y),Q(rEnd+1.6,-1.1,y)],dk(stone,.6),'path',[ce,0,se]);
    const b=Q(rEnd+1.35,.8,y);faceTo(L,[[b[0]-.07,y,b[2]],[b[0]+.07,y,b[2]],[b[0]+.07,y+.9,b[2]],[b[0]-.07,y+.9,b[2]]],[64,46,32],'path',[ce,0,se]);
@@ -1470,8 +1481,8 @@
   const boxL=(a,b,c2,d,f,g,col,kind,sides)=>box(B,a,b,c2,d,f,g,col,kind,sides);
   const cx=.3,cz=.2,N=16;
   // sperone di roccia: anelli irregolari che si allargano verso il basso
-  const rings=e.seaStack?[[GY,12.2],[GY-.4,12.5],[-8,12.8],[-10,13.3],[-12.6,14.0]]:[[GY,13.2],[GY-.45,13.7],[GY-3.5,14.6],[GY-11,16.4],[GY-33,19.6]];
-  if(e.seaStack){sc.seaY=-12;sc.stackBase=null}
+  const rings=e.seaStack?[[GY,12.2],[GY-.4,12.5],[-8-LIFT,12.8],[-10-LIFT,13.3],[-12.6-LIFT,14.0]]:[[GY,13.2],[GY-.45,13.7],[GY-3.5,14.6],[GY-11,16.4],[GY-33,19.6]];
+  if(e.seaStack){sc.seaY=-12-LIFT;sc.stackBase=null}
   const ring=rings.map(([y,r],k)=>Array.from({length:N},(_,j)=>{const a=j/N*TAU,rr=r*(1+(R(sd+k*31+j*7)-.5)*(k?.3:.16));return [cx+Math.cos(a)*rr*1.12,y+(k?(R(sd+k*13+j)-.5)*.9:(R(sd+j*5)-.5)*.2),cz+Math.sin(a)*rr]}));
   sc.plateau=ring[0];
   const ctr=[cx,GY+.06,cz];
@@ -1553,6 +1564,7 @@
   const KS=[kc(.93),Kd,kc(.9),kc(.82),kc(.88),kc(.84)];
   // ala ovest: basamento pieno, pilastro all'angolo, e la galleria interna che si affaccia a nord (vetrata a z1, come la casa)
   boxL(MW,GY-.1,S,W,-.02,ZN,KS,'shell','tnw');
+  boxL(W,GY-.1,S,XN,-.72,ZN,KS,'shell','ne');                    // v6.8 · sotto la casa: il basamento è un cubo chiuso
   boxL(MW,-.02,S,GAL.x0,h+.1,ZN,KS,'shell','nw');
   faceTo(L,[[GAL.x0,-.02,z1+.06],[GAL.x0,-.02,ZN],[GAL.x0,ROOM.h,ZN],[GAL.x0,ROOM.h,z1+.06]],kc(.8),'shell',[1,0,0]);
   boxL(GAL.x0,ROOM.h,S,W,h+.1,ZN,KS,'shell','nb');                // piano di sopra dell'ala: pieno, sopra la galleria
@@ -1806,7 +1818,7 @@
   // la base dello sperone svanisce nella nebbia (o negli spruzzi del mare)
   // a piedi sul sentiero la nebbia resta lontana, sotto di te: non deve coprire i gradini
   const wk=!!sc.walk,fdx=Math.sin(cam.yaw),fdz=Math.cos(cam.yaw);
-  const qb=wk?project(cam,[cam.x+fdx*40,-15,cam.z+fdz*40]):project(cam,[HT[0],(sc.caveFire||sc.caveRoom)?GY-6.5:GY-3,HT[2]]),yb=qb?qb.y:RH*(wk?1.2:.75);
+  const qb=wk?project(cam,[cam.x+fdx*40,-15-LIFT,cam.z+fdz*40]):project(cam,[HT[0],(sc.caveFire||sc.caveRoom)?GY-6.5:GY-3,HT[2]]),yb=qb?qb.y:RH*(wk?1.2:.75);
   if(yb<RH&&!sc.env.seaStack){const mistC=mix(fogC,[236,240,246],.25*day),sea=sc.env.coast&&!sc.env.gas,mg=c.createLinearGradient(0,yb-RH*.04,0,RH),mk=wk?.45:1;
    mg.addColorStop(0,rgb(mistC,0));mg.addColorStop(.45,rgb(mistC,((sea?.3:.7)*mk).toFixed(2)));mg.addColorStop(1,rgb(mistC,((sea?.5:.94)*mk).toFixed(2)));c.fillStyle=mg;c.fillRect(0,yb-RH*.04,RW,RH);
    c.fillStyle=rgb(mistC,.14);if(!wk)for(let i=0;i<7;i++){const x=((sc.time*(4+i*1.3)*(.4+w.wind)+i*173)%(RW*1.8))-RW*.4,y=yb+(i%4)*RH*.05+Math.sin(sc.time*.3+i)*4;c.beginPath();c.ellipse(x,y,RW*.32,RH*.025,0,0,TAU);c.fill()}}
@@ -1913,7 +1925,7 @@
  function stepOrbit(sc,dt){
   const o=sc.orb;o.idle+=dt;o.t+=dt;
   let jx=joy.x,jy=joy.y;if(keys.a||keys.ArrowLeft)jx-=1;if(keys.d||keys.ArrowRight)jx+=1;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;
-  if(jx||jy){o.idle=0;o.yaw+=jx*dt*1.1;o.dist=clamp(o.dist*(1+jy*dt*.9),8,42)}
+  if(jx||jy){o.idle=0;o.yaw+=jx*dt*1.1;o.dist=clamp(o.dist*(1+jy*dt*.9),8,52)}
   if(o.idle>5){const k=Math.min(1,(o.idle-5)/4);o.yaw+=dt*.04*k;o.el+=((sc.env.seaStack?.18:.13)+.05*Math.sin(o.t*.05)-o.el)*dt*.04*k;o.dist+=((sc.env.seaStack?21:19)+2*Math.sin(o.t*.037)-o.dist)*dt*.03*k}
   o.el=clamp(o.el,-.04,.95);orbitCam(sc);
  }
@@ -1987,6 +1999,11 @@
   const at=(x,y)=>[fc[0]+hr[0]*x,fc[1]+y,fc[2]+hr[2]*x];
   const rect=(x,y,w,h,col,b)=>FQ([at(x-w/2,y-h/2),at(x+w/2,y-h/2),at(x+w/2,y+h/2),at(x-w/2,y+h/2)],col,b);
   const ex=(P.exprT||0)>t?P.expr:P.baseExpr||'smile',talking=P.say&&S&&S.time<P.sayUntil||!!P.talkUntil;
+  // v6.8 · i personaggi delle storie hanno il volto dei loro ritratti, dipinto sulla testa (bocca che parla, ciglia che sbattono)
+  {const sk=String(P.id||'').startsWith('st:')&&window.__faceHead&&typeof novelCast!=='undefined'?novelCast[String(P.id).slice(3)]:null;
+   const img=sk?window.__faceHead(sk,talking&&Math.floor(t*8)%2?'open':null,((t+P.ph*3)%4.3)<.13):null;
+   if(img){const w=.29*H/1.7,h=w*58/56,c0=va(fc,[0,.012,0]),A=(x,y)=>[c0[0]+hr[0]*x,c0[1]+y,c0[2]+hr[2]*x];
+    L.push({pts:[A(-w/2,-h/2),A(w/2,-h/2),A(w/2,h/2),A(-w/2,h/2)],col:K.skin,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.05,pid:P.id,img});P.faceTex=1}}
   const blink=((t+P.ph*3)%4.3)<.13,laugh=ex==='laugh',squint=laugh?.5:1;
   const eyeH=blink?.003:(ex==='surprise'?.02:.015)*squint;
   for(const sd of [-1,1]){
@@ -2828,7 +2845,7 @@
  function openFortress(si,pi){
   const site=siteFor(si,pi);if(!site)return;
   S=makeScene(site);S.si=si;S.pi=pi;resize();
-  S.orb={yaw:-2.45,el:site.env.seaStack?.2:.15,dist:site.env.seaStack?16:14,idle:99,t:0};S.ocam={x:0,y:0,z:0,yaw:0,pitch:0};
+  S.orb={yaw:-2.45,el:site.env.seaStack?.26:.22,dist:site.env.seaStack?23:21,idle:99,t:0};S.ocam={x:0,y:0,z:0,yaw:0,pitch:0};
   root.querySelector('#fztitle').innerHTML='🏔️ Fortezza della solitudine<small></small>';
   root.classList.add('on');setOutside(true);
   Snd.start();last=0;if(!raf)raf=requestAnimationFrame(frame);
@@ -2954,7 +2971,7 @@
  function stepBoom(dt){
   const sc=S,B=sc&&sc.boom;if(!B)return;B.t+=dt;
   if(!B.det){const sec=Math.floor(B.t);if(sec!==B.beep&&B.t<DET){B.beep=sec;boomSound('beep')}
-   if(B.t>=DET-.4&&!B.out){B.out=true;if(sc.walk){sc.walk=null;root.classList.remove('walking')}sc.outside=true;sc.cam=sc.ocam;root.classList.add('out');sc.orb.dist=26;sc.orb.el=.2;sc.orb.idle=0;orbitCam(sc)}
+   if(B.t>=DET-.4&&!B.out){B.out=true;if(sc.walk){sc.walk=null;root.classList.remove('walking')}sc.outside=true;sc.cam=sc.ocam;root.classList.add('out');sc.orb.dist=32;sc.orb.el=.2;sc.orb.idle=0;orbitCam(sc)}
    if(B.t>=DET){B.det=true;B.t0=B.t;detonate(sc);[1.1,1.9,2.8].forEach(k=>B.sec.push({at:B.t+k,done:false}))}}
   if(B.det){const tau=B.t-B.t0;
    for(const f of sc.faces){const b=f.boom;if(!b)continue;const t=Math.max(0,tau-b.delay),pts=[];

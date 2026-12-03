@@ -207,5 +207,14 @@
  // v6.5 · il protagonista è sempre lo stesso: uomo, capelli e occhi castani (in tutte le storie)
  try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
  window.__faceSpec=m=>{try{return specOf(m)}catch(e){return null}};
+ // v6.8 · la testa del ritratto (senza sfondo) per vestire le figure 3D, in pixel e a bordo: stessa faccia dei menu
+ const headCache=new Map();
+ window.__faceHead=(m,mouth,blink)=>{
+  try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
+   const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+(mouth||'')+(blink?'b':'');let cv=headCache.get(k);if(cv)return cv;
+   const b=baseCanvas(s,m),tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');t.drawImage(b.head,0,0);
+   drawFeatures(t,s,{expr:'neutral',mouth:mouth||null,blink:!!blink,gaze:0,ox:0,oy:0},0,0);
+   cv=document.createElement('canvas');cv.width=HC.w;cv.height=HC.h;cv.getContext('2d').drawImage(tmp,HC.x,HC.y,HC.w,HC.h,0,0,HC.w,HC.h);headCache.set(k,cv);return cv}catch(e){return null}};
+ const HC={x:8,y:2,w:56,h:58};
  window.__faceTest=(ctx,s,expr,mouth)=>{baseCanvas(s);render(ctx,s,{expr,mouth,blink:false,gaze:0,ox:0,oy:0})};
 })();

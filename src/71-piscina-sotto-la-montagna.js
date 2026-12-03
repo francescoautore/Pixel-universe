@@ -259,7 +259,7 @@
   const HS=window.__hangarStage;if(!HS||!window.__pxPerson)return;let i=0;
   for(const a of HS.list('pool')){const L=a.look||(a.look=window.__pxLook(a.key)),p=a.pool||(a.pool={X:[1.3,-1.4,.3][i%3],Z:[4.6,5.4,6.4][i%3],swim:true});i++;
    const Y=p.swim?-1.2:0,q=pr(p.X+Math.sin(P.t*.4+i)*.1,Y,p.Z),hh=(L.child?1.4:1.72)*f/p.Z,wl=pr(p.X,-.06,p.Z)[1]-q[1];
-   window.__pxPerson(c,q[0],q[1],hh,L,{talk:performance.now()<a.talkUntil,clip:p.swim?wl:null});a.scr={x:q[0],y:q[1]+(p.swim?wl:0),h:hh};
+   const tk=performance.now()<a.talkUntil,mm=typeof novelCast!=='undefined'&&novelCast[a.key];window.__pxPerson(c,q[0],q[1],hh,L,{talk:tk,clip:p.swim?wl:null,face:mm&&window.__faceHead?window.__faceHead(mm,tk&&Math.floor(performance.now()/130)%2?'open':null):null});a.scr={x:q[0],y:q[1]+(p.swim?wl:0),h:hh};
    if(p.swim){c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q[0],q[1]+wl,hh*.22,hh*.04,0,0,TAU);c.stroke()}}
  }
  function vignette(c){const g=c.createRadialGradient(W/2,H*.5,H*.25,W/2,H*.5,H*.8);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=g;c.fillRect(0,0,W,H)}

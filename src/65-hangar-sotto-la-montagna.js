@@ -164,11 +164,15 @@
   if(L.f)R(L.top,-2.8,-7.2,2.8,-5.4);
   R(L.skin,-.7,-12.2,.7,-11.2);R(L.skin,-2,-16,2,-12);
   R(L.hair,-2.3,-16.7,2.3,-15.1);R(L.hair,-2.4,-16,-1.7,L.f?-10.8:-13.6);R(L.hair,1.7,-16,2.4,L.f?-10.8:-13.6);
+  if(o.face){c.imageSmoothingEnabled=false;c.drawImage(o.face,Math.round(-3.9*u),Math.round(-18.3*u)+bob,Math.round(7.8*u),Math.round(8.1*u));c.restore();if(o.talk&&o.bubble!==false){}return drawBubble(c,x,y,h,u,o,t)}
   if(L.beard)R(L.beard,-1.6,-12.9,1.6,-12);
   const blink=(t*1.3+x*.01)%4<.12;R(blink?L.skin:'#1a1012',-1.3,-14.4,-.6,-13.8);R(blink?L.skin:'#1a1012',.6,-14.4,1.3,-13.8);
   const open=o.talk?Math.abs(Math.sin(t*12))*.7:0;R(L.lip,-.7,-12.9,.7,-12.5+open);if(open>.25)R('#3a1414',-.4,-12.6,.4,-12.5+open);
   if(L.f)R(L.lip,-.7,-12.9,.7,-12.6);
   c.restore();
+  drawBubble(c,x,y,h,u,o,t);
+ }
+ function drawBubble(c,x,y,h,u,o,t){
   if(o.talk&&o.bubble!==false){const by=o.lie?y-4*u:y-h-10,bx=o.lie?x-h*.4:x;c.fillStyle='rgba(255,248,236,.9)';c.beginPath();c.ellipse(bx,by,9,6,0,0,Math.PI*2);c.fill();c.fillStyle='#2a1d14';const k=((t*3)|0)%3;for(let i=0;i<3;i++)c.fillRect(bx-5+i*4,by-(i===k?1:0),2,2)}
  }
  // hangar della Cittadella: metallo chiaro, stendardi della Repubblica, guardie in fila, la stella dal tetto
@@ -184,7 +188,7 @@
  function drawActors(){
   const W=LW,list=HS.actors.filter(a=>a.where==='hangar');let i=0;
   for(const a of list){const L=a.look||(a.look=lookOf(a.key)),h=(L.child?36:46),xf=a.xf??[.74,.28,.86,.16][i++%4];
-   pxPerson(c,W*xf,a.lie?296:302,h,L,{lie:a.lie,talk:performance.now()<a.talkUntil})}
+   const tk=performance.now()<a.talkUntil,m=typeof novelCast!=='undefined'&&novelCast[a.key];pxPerson(c,W*xf,a.lie?296:302,h,L,{lie:a.lie,talk:tk,face:m&&window.__faceHead?window.__faceHead(m,tk&&Math.floor(performance.now()/130)%2?'open':null,!tk&&(performance.now()/1000+xf*7)%4<.12):null})}
  }
  window.__hangarStage={
   active:()=>!!H&&['arrive','hangar','pool'].includes(H.ph),where:()=>H&&(H.ph==='pool'?'pool':'hangar'),
