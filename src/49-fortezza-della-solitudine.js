@@ -850,7 +850,7 @@
    const drawIt=()=>{
    const f=it.f,pts=it.cp.map(scr);
    c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();
-   if(f.img){const I=f.img,Q=f.pts.map(p=>project(sc.cam,p));if(Q.some(q=>!q))return;const a=[Q[2].x,Q[2].y],b=[Q[3].x,Q[3].y],d=[Q[1].x,Q[1].y];c.save();c.transform((b[0]-a[0])/I.width,(b[1]-a[1])/I.width,(d[0]-a[0])/I.height,(d[1]-a[1])/I.height,a[0],a[1]);c.imageSmoothingEnabled=false;if(f.alpha!=null)c.globalAlpha=f.alpha;c.drawImage(I,0,0);c.restore();return}
+   if(f.img){const I=f.img,cx=(f.pts[0][0]+f.pts[2][0])/2,cz=(f.pts[0][2]+f.pts[2][2])/2;if((sc.cam.x-cx)*f.n[0]+(sc.cam.z-cz)*f.n[2]<=0)return;const Q=f.pts.map(p=>project(sc.cam,p));if(Q.some(q=>!q))return;const a=[Q[2].x,Q[2].y],b=[Q[3].x,Q[3].y],d=[Q[1].x,Q[1].y];c.save();c.transform((b[0]-a[0])/I.width,(b[1]-a[1])/I.width,(d[0]-a[0])/I.height,(d[1]-a[1])/I.height,a[0],a[1]);c.imageSmoothingEnabled=false;if(f.alpha!=null)c.globalAlpha=f.alpha;c.drawImage(I,0,0);c.restore();return}
    if(f.kind==='glass'){drawGlass(c,sc,sun,f,pts);return}
    if(f.kind==='lamp'){c.fillStyle=rgb([255,226,170]);c.fill();return}
    if(f.kind==='screen'){drawScreen(c,sc,f,pts);return}
@@ -2002,8 +2002,17 @@
   // v6.8 · i personaggi delle storie hanno il volto dei loro ritratti, dipinto sulla testa (bocca che parla, ciglia che sbattono)
   {const sk=String(P.id||'').startsWith('st:')&&window.__faceHead&&typeof novelCast!=='undefined'?novelCast[String(P.id).slice(3)]:null;
    const img=sk?window.__faceHead(sk,talking&&Math.floor(t*8)%2?'open':null,((t+P.ph*3)%4.3)<.13):null;
-   if(img){const w=.29*H/1.7,h=w*58/56,c0=va(fc,[0,.012,0]),A=(x,y)=>[c0[0]+hr[0]*x,c0[1]+y,c0[2]+hr[2]*x];
-    L.push({pts:[A(-w/2,-h/2),A(w/2,-h/2),A(w/2,h/2),A(-w/2,h/2)],col:K.skin,kind:'person',n:hf,lvl:lv,alpha:P.alpha,bias:.05,pid:P.id,img});P.faceTex=1}}
+   if(img){const w=.29*H/1.7,h=w*58/56,hc=va(vm(va(hb,ht),.5),[0,.012,0]),dd=.09*H/1.7+.006,sw=.078*H/1.7;
+    // quadrilatero con l'immagine: N = verso cui guarda, U = asse sinistra→destra visto da chi lo guarda
+    const Q=(C,N,ww,im,b)=>{const U=[-N[2],0,N[0]],P2=(u,v)=>[C[0]+U[0]*u,C[1]+v,C[2]+U[2]*u];
+     L.push({pts:[P2(ww/2,-h/2),P2(-ww/2,-h/2),P2(-ww/2,h/2),P2(ww/2,h/2)],col:K.skin,kind:'person',n:N,lvl:lv,alpha:P.alpha,bias:b,pid:P.id,img:im})};
+    const hfH=[hf[0],0,hf[2]],hrH=[hr[0],0,hr[2]],key=sk;
+    Q(va(hc,vm(hfH,dd)),hfH,w,img,.05);
+    const R2=window.__faceSide(key,'right'),Lf=window.__faceSide(key,'left'),B=window.__faceSide(key,'back');
+    if(R2)Q(va(hc,vm(hrH,-sw)),vm(hrH,-1),w,Lf,.045);   // lato sinistro della persona (la faccia guarda verso hf)
+    if(Lf)Q(va(hc,vm(hrH,sw)),hrH,w,R2,.045);
+    if(B)Q(va(hc,vm(hfH,-dd*.92)),vm(hfH,-1),w,B,.045);
+    P.faceTex=1}}
   const blink=((t+P.ph*3)%4.3)<.13,laugh=ex==='laugh',squint=laugh?.5:1;
   const eyeH=blink?.003:(ex==='surprise'?.02:.015)*squint;
   for(const sd of [-1,1]){
@@ -2203,6 +2212,10 @@
    if(S.time>(p.exprT||0)+2&&Math.random()<dt*(p.act==='talk'?.25:p.act==='play'?.12:.06)){p.expr=p.act==='play'?(Math.random()<.5?'surprise':'laugh'):p.act==='window'&&S.weather.flash>.3?'surprise':'laugh';p.exprT=S.time+1.2+Math.random()}
    if(S.weather.flash>.5&&p.act==='window'){p.expr='surprise';p.exprT=S.time+.8}}
   for(const p of ps)stepWalkP(p,dt);
+  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],b=ps[j];if(a.lvl!==b.lvl)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=.62)continue;
+   const ma=a.pose==='stand'&&!a.path?.length&&!(SG.pong&&SG.pong.p===a),mb=b.pose==='stand'&&!b.path?.length&&!(SG.pong&&SG.pong.p===b);if(!ma&&!mb)continue;
+   const ux=d>.001?dx/d:Math.cos(i+j),uz=d>.001?dz/d:Math.sin(i+j),push=Math.min(.62-d,dt*1.6),ka=ma&&mb?.5:ma?1:0,kb=ma&&mb?.5:mb?1:0;
+   a.x-=ux*push*ka;a.z-=uz*push*ka;b.x+=ux*push*kb;b.z+=uz*push*kb}
   try{stepStage(dt)}catch(e){}
   S.people=ps.filter(p=>!p.gone);
   // nuvolette
@@ -2875,6 +2888,7 @@
   const c=S.cam,lvl=opt.lvl??(S.level||0),d=opt.dist||1.35,ang=c.yaw+(opt.side||0);
   let x=opt.x??c.x+Math.sin(ang)*d,z=opt.z??c.z+Math.cos(ang)*d;
   const inGal=c.x<ROOM.x0+.2&&lvl===0;x=clamp(x,(inGal?GAL.x0:ROOM.x0)+.35,(inGal?ROOM.x0-.3:ROOM.x1-.35));z=clamp(z,ROOM.z0+.35,ROOM.z1-.35);
+  for(let k=0;k<10;k++){const near=(S.people||[]).some(q=>q.lvl===lvl&&Math.hypot(q.x-x,q.z-z)<.7);if(!near)break;const a2=ang+(k%2?1:-1)*(.45+k*.22);x=clamp(c.x+Math.sin(a2)*(d+k*.08),(inGal?GAL.x0:ROOM.x0)+.35,(inGal?ROOM.x0-.3:ROOM.x1-.35));z=clamp(c.z+Math.cos(a2)*(d+k*.08),ROOM.z0+.35,ROOM.z1-.35)}
   p=mkPerson(g,{x,y:flY(lvl),z,yaw:Math.atan2(c.x-x,c.z-z),lvl,pose:'stand',act:'talk'},0);
   S.people=(S.people||[]).concat(p);return p;
  }

@@ -255,5 +255,54 @@
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(on[i])continue;if((x>0&&on[i-1])||(x<w-1&&on[i+1])||(y>0&&on[i-w])||(y<h-1&&on[i+w])){d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=235}}
   cc.putImageData(im,0,0)}
  const HC={x:8,y:2,w:56,h:58};
+ // v6.9 · profilo e nuca della stessa persona (stesse tinte, capelli, barba, occhiali), allineati alla faccia (occhi a y 28)
+ const sideCache=new Map();
+ function drawSide(s,back){
+  const cv=document.createElement('canvas');cv.width=56;cv.height=58;const c=cv.getContext('2d');
+  const R=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},E=(col,x,y,rx,ry)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
+  const sk=s.skin,[h0,h1,h2]=s.nara?['#140a0d','#28161a','#3e2430']:s.hair,f=s.g==='f'||s.nara,long=f&&(s.nara||[0,1,2,3].includes(s.style)),bald=!f&&s.style===5,brow0=s.brow||h0,un=s.uniform||['#354452','#647685','#cedee7'];
+  // collo e colletto
+  R(sk[1],back?20:19,44,back?16:13,10);R(un[0],back?14:12,52,back?28:30,6);
+  if(back){
+   E(sk[2],28,27,15,19);R(sk[2],12,26,4,8);R(sk[2],40,26,4,8);R(sk[1],13,28,2,4);R(sk[1],41,28,2,4); // orecchie
+   if(!bald){E(h0,28,24,16,18);R(h0,13,24,30,14);if(!f)R(h0,16,38,24,4);E(h1,24,13,6,4);R(h2,30,10,4,2)}
+   else{E(h0,28,30,15,12);R(sk[3],22,10,10,3)}
+   if(long){R(h0,11,26,34,30);R(h1,15,30,4,24);R(h1,36,30,3,22)}
+   if(s.glasses)R(s.gFrame,12,28,32,1);
+   if(s.alien&&s.antennae){R(sk[1],22,2,1,8);R(sk[1],34,2,1,8);R(s.eyeGlow,21,0,3,3);R(s.eyeGlow,33,0,3,3)}
+   if(s.alien&&s.horns){R(s.crestCol[0],15,6,3,6);R(s.crestCol[0],38,6,3,6)}
+   return cv}
+  // profilo (la faccia guarda a destra)
+  E(sk[2],27,27,17,20);
+  R(sk[2],30,38,13,11);R(sk[1],30,48,12,1);                               // mascella e mento
+  if(!f)R(sk[2],38,44,5,5);
+  R(sk[2],42,22,3,16);R(sk[3],43,24,1,8);                                   // fronte e viso
+  R(sk[2],45,30,2,5);R(sk[1],46,34,1,1);                                    // naso
+  R(sk[1],22,28,5,8);R(sk[0],23,30,3,4);                                    // orecchio
+  if(s.alien&&s.pointy){for(let i=0;i<6;i++)R(sk[2],22-i,27-i,2,4)}
+  // occhio, sopracciglio, bocca
+  R(s.sclera||'#f2eee8',39,28,3,2);R(s.iris,40,28,2,2);R('#140a0d',41,28,1,1);R(brow0,37,25,6,1);
+  R(s.lipD||sk[0],41,41,4,1);if(f)R(s.lip,42,42,3,1);
+  // capelli
+  if(!bald){E(h0,25,17,18,11);R(h0,9,17,16,15);R(h0,25,8,16,5);if(f){R(h0,40,10,5,10)}E(h1,21,11,6,3);R(h2,30,8,5,1)}
+  else{E(h0,21,30,9,7);R(sk[3],30,9,8,2)}
+  if(long){R(h0,7,20,18,36);R(h1,10,26,3,26);R(h0,40,10,4,22)}
+  if(s.style===4&&!f){R(h0,8,18,10,16)}
+  // barba e baffi
+  if(s.beard===1){c.globalAlpha=.28;R(h0,30,36,15,13);c.globalAlpha=1}
+  if(s.beard===2){R(h1,29,35,16,15);R(h0,31,44,12,5)}
+  if(s.beard>=3&&s.beard<=5){R(h0,41,39,5,1);if(s.beard===4)R(h0,40,43,5,4);if(s.beard===5)R(h0,45,40,1,3)}
+  // occhiali: lente laterale e asta fino all'orecchio
+  if(s.glasses){const F=s.gFrame;if(s.glasses===4){c.globalAlpha=.75;R(s.gTint,38,26,8,5);c.globalAlpha=1;R(F,38,25,8,1)}else{R(F,38,27,6,1);R(F,43,27,1,4);if(s.glasses===3){c.globalAlpha=.75;R(s.gTint,39,28,4,3);c.globalAlpha=1}}R(F,24,27,15,1)}
+  if(s.alien&&s.antennae){for(let i=0;i<8;i++)R(sk[1],30+Math.floor(i/3),8-i,1,1);R(s.eyeGlow,31,-1,3,3)}
+  if(s.alien&&s.horns){for(let i=0;i<6;i++)R(s.crestCol[0],27-Math.floor(i/2),11-i,3,2)}
+  if(s.scar)for(let i=0;i<6;i++)R('#8a4a4a',38+i,24+i,1,1);
+  return cv;
+ }
+ window.__faceSide=(m,kind)=>{try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
+   const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+kind;let cv=sideCache.get(k);if(cv)return cv;
+   const base=drawSide(s,kind==='back');
+   if(kind==='left'){cv=document.createElement('canvas');cv.width=56;cv.height=58;const c=cv.getContext('2d');c.translate(56,0);c.scale(-1,1);c.drawImage(base,0,0)}else cv=base;
+   cleanEdges(cv.getContext('2d'),56,58,s);sideCache.set(k,cv);return cv}catch(e){return null}};
  window.__faceTest=(ctx,s,expr,mouth)=>{baseCanvas(s);render(ctx,s,{expr,mouth,blink:false,gaze:0,ox:0,oy:0})};
 })();
