@@ -1893,13 +1893,13 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
  const UP={base:52,amp:22,len:58,oy:-6,ph:0,fk:1,a:1},MID={base:16,amp:16,len:54,oy:2,ph:1.1,fk:.92,a:.9},LOW={base:-20,amp:13,len:44,oy:10,ph:2.2,fk:.8,a:.82};
  const wings=()=>{for(const o of [LOW,MID,UP]){wing(-1,o);wing(1,o)}}; // tre paia: sei ali
  // alone morbido delle ali (copia sfocata sotto), poi le ali vere
- if('filter' in c&&!opts.noFilter){c.save();c.filter='blur('+Math.max(1,4*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
+ if('filter' in c&&!opts.noFilter){c.save();c.filter='blur('+Math.max(.7,2.8*s).toFixed(1)+'px)';c.globalAlpha*=.6;wings();c.restore()}
  wings();
  // al centro un occhio azzurro, sfumato (niente più testa di colomba)
  c.save();c.globalCompositeOperation='lighter';
  const eg=c.createRadialGradient(0,0,0,0,0,34*s);eg.addColorStop(0,'rgba(120,200,255,'+(.55*dim).toFixed(2)+')');eg.addColorStop(.5,'rgba(90,170,255,'+(.18*dim).toFixed(2)+')');eg.addColorStop(1,'rgba(80,160,255,0)');
  c.fillStyle=eg;c.beginPath();c.arc(0,0,34*s,0,TAU);c.fill();c.restore();
- c.save();if('filter' in c&&!opts.noFilter)c.filter='blur('+Math.max(.6,1.1*s).toFixed(1)+'px)';
+ c.save();if('filter' in c&&!opts.noFilter)c.filter='blur('+Math.max(.42,.77*s).toFixed(1)+'px)';
  c.beginPath();c.moveTo(-17*s,0);c.quadraticCurveTo(0,-13*s,17*s,0);c.quadraticCurveTo(0,13*s,-17*s,0);c.closePath();
  c.fillStyle='rgba(246,250,255,.95)';c.fill();c.clip();
  const look=Math.sin(t*.23)*2.5*s,ir=c.createRadialGradient(look,0,0,look,0,8*s);ir.addColorStop(0,'#bfeaff');ir.addColorStop(.45,'#4fb2ff');ir.addColorStop(1,'#1653b8');
@@ -1917,7 +1917,7 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
 // v6.1 · versione «Velo»: la figura è sfumata nella sua luce, appena riconoscibile; l'occhio resta un punto azzurro
 const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');const walkerBlur={cv:document.createElement('canvas'),at:0};
 function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
- const bl=h*.0185;
+ const bl=h*.0185*.7; // v6.6 · sfocatura ridotta del 30%
  if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,{...opts,noFilter:true});
  if(opts.cone!==false)drawWalkerRaw(c,x,y,h,t,alpha,{...opts,figure:false});
  // velo sfocato: tanto è sfumato, quindi lo disegno a bassa risoluzione (max 256 px), senza i filtri interni, e lo aggiorno 6 volte al secondo
@@ -1946,7 +1946,19 @@ draw=function(){
    const sx0=(pt.x-cam.x)*state.zoom+W/2,sy0=(pt.y-cam.y)*state.zoom+H/2,hgt=Math.min(H*.42,Math.max(42,190*state.zoom));
    for(let k=1;k<10;k++){const tp=t-k*.006;if(tp<0)break;const q=posAt(tp),fx=(q.x-cam.x)*state.zoom+W/2,fy=(q.y-cam.y)*state.zoom+H/2;ctx.fillStyle='rgba(255,235,170,'+(.3-k*.03).toFixed(2)+')';ctx.beginPath();ctx.ellipse(fx,fy-hgt*.18,hgt*.025,hgt*.009,0,0,Math.PI*2);ctx.fill()}
    {const pq=posAt(Math.max(0,t-.01)),sun=sunRadiusFor(current())*(80/52),dStar=Math.hypot(pt.x,pt.y),boost=isBlackHole(current())?0:Math.max(0,Math.min(1,1-(dStar-sun)/(sun*7)));
-    const hs=hgt*.3,dimW=window.walkerDim?window.walkerDim():0;drawWalkerFigure(ctx,sx0,sy0,hs,tt,.95,{dir:Math.atan2(pt.y-pq.y,pt.x-pq.x)||0,boost,dim:dimW});window.__walkerScreen={x:sx0,y:sy0-hs*.6,r:Math.max(24,hs*.8),at:performance.now(),mode:'system'}}
+    const hs=hgt*.3,dimW=window.walkerDim?window.walkerDim():0;
+    // v6.6 · luce pari a mezza stella: alone ampio e coni d'ombra dei pianeti vicini, opposti al Camminatore
+    {const R=Math.min(2600,sun*5);window.__walkerWorld={x:pt.x,y:pt.y,sys:state.system,at:performance.now(),R};
+     const z=state.zoom,toS=(wx,wy)=>[(wx-cam.x)*z+W/2,(wy-cam.y)*z+H/2],lk=1-Math.max(0,Math.min(.6,dimW));
+     try{for(const p of activePlanets(current())){const q=planetPos(p),r=p.size*systemPlanetScale,dd=Math.hypot(q.x-pt.x,q.y-pt.y);if(dd>=R||dd<r*1.2)continue;
+      const k=Math.pow(1-dd/R,.8)*lk,ux=(q.x-pt.x)/dd,uy=(q.y-pt.y)/dd,nx=-uy,ny=ux,L=Math.min(900,r*7),gw=r*(1+L/dd);
+      const a=toS(q.x+nx*r,q.y+ny*r),b=toS(q.x-nx*r,q.y-ny*r),c2=toS(q.x+ux*L-nx*gw,q.y+uy*L-ny*gw),d2=toS(q.x+ux*L+nx*gw,q.y+uy*L+ny*gw),s0=toS(q.x,q.y),s1=toS(q.x+ux*L,q.y+uy*L);
+      const g=ctx.createLinearGradient(s0[0],s0[1],s1[0],s1[1]);g.addColorStop(0,'rgba(3,5,14,'+(.55*k).toFixed(3)+')');g.addColorStop(.5,'rgba(3,5,14,'+(.25*k).toFixed(3)+')');g.addColorStop(1,'rgba(3,5,14,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c2[0],c2[1]);ctx.lineTo(d2[0],d2[1]);ctx.closePath();ctx.fill()}}catch(e){}
+     const gr=Math.max(hs*2,sun*3*z),cy=sy0-hs*.6;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(sx0,cy,0,sx0,cy,gr);
+     g.addColorStop(0,'rgba(255,248,232,'+(.5*lk).toFixed(3)+')');g.addColorStop(.12,'rgba(255,240,214,'+(.3*lk).toFixed(3)+')');g.addColorStop(.45,'rgba(240,230,255,'+(.08*lk).toFixed(3)+')');g.addColorStop(1,'rgba(240,230,255,0)');
+     ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx0,cy,gr,0,Math.PI*2);ctx.fill();ctx.restore()}
+    drawWalkerFigure(ctx,sx0,sy0,hs,tt,.95,{dir:Math.atan2(pt.y-pq.y,pt.x-pq.x)||0,boost,dim:dimW});window.__walkerScreen={x:sx0,y:sy0-hs*.6,r:Math.max(24,hs*.8),at:performance.now(),mode:'system'}}
   }
   if(state.mode==='galaxy'){
    const z=state.galaxyZoom,ox=W/2-state.galaxyX*z,oy=H/2-state.galaxyY*z,P=(x,y)=>({x:ox+x*z,y:oy+y*z});

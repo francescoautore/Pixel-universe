@@ -140,19 +140,23 @@
  drawShipShadow=function(x,y,angle,width,height,view,i,paintScale,src){
   try{
    const d=Math.hypot(x,y);if(d<1)return;
-   const I=exposure(x,y);if(I<.05)return;
+   const I=exposure(x,y);
+   // v6.6 · il Camminatore è una seconda luce: chi gli passa vicino proietta un cono d'ombra opposto a lui
+   const WK=window.__walkerWorld,wR=WK?WK.R:0,wd=WK&&WK.sys===state.system&&performance.now()-WK.at<600?Math.hypot(x-WK.x,y-WK.y):1e9,wI=wd<wR?Math.pow(1-wd/wR,.8):0;
+   if(I<.05&&wI<.03)return;
    let e,wx,wy,cx,cy;
    if(i!=null&&state.ships[i]&&paintScale){const sil=shipSilhouette(i);if(!sil)return _dsh.apply(this,arguments);e=smallSil(sil.cv,170);wx=wy=paintScale/sil.k/e.k;cx=cy=sil.half*e.k}
    else{let sp=null;if(src&&src.npc)sp=npcSprite(...src.npc);else if(src&&src.faction!==undefined)sp=npcSprite(src.faction,npcCol(src),src.carrier?'Portaerei':src.role,src.id);
     if(!sp)return _dsh.apply(this,arguments);e=smallSil(sp,90);wx=width/e.cv.width;wy=height/e.cv.height;cx=e.cv.width/2;cy=e.cv.height/2}
-   const cone=systemShadowCone(x,y,Math.max(width,height)*.43,false);if(!cone)return;
-   const Lw=Math.min(Math.hypot(cone.ex-x,cone.ey-y),Math.max(width,height)*3.2)*(.75+.25*I);
-   const cx0=Math.min(x,cone.ex)-width,cx1=Math.max(x,cone.ex)+width,cy0=Math.min(y,cone.ey)-height,cy1=Math.max(y,cone.ey)+height;
-   if(cx1<view.left||cx0>view.right||cy1<view.top||cy0>view.bottom)return;
-   const ca=Math.cos(angle),sa=Math.sin(angle),dx=x/d,dy=y/d,lx=dx*ca+dy*sa,ly=-dx*sa+dy*ca;
-   const r=extrude(e,lx*Lw/wx,ly*Lw/wy);
-   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(wx,wy);ctx.globalAlpha=.78*I;ctx.imageSmoothingEnabled=true;
-   ctx.drawImage(r.cv,-(r.ox+cx),-(r.oy+cy));ctx.restore();
+   const ca=Math.cos(angle),sa=Math.sin(angle);
+   const cast=(ux,uy,Lw,alpha)=>{const lx=ux*ca+uy*sa,ly=-ux*sa+uy*ca,r=extrude(e,lx*Lw/wx,ly*Lw/wy);
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(wx,wy);ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;ctx.drawImage(r.cv,-(r.ox+cx),-(r.oy+cy));ctx.restore()};
+   if(I>=.05){
+    const cone=systemShadowCone(x,y,Math.max(width,height)*.43,false);
+    if(cone){const Lw=Math.min(Math.hypot(cone.ex-x,cone.ey-y),Math.max(width,height)*3.2)*(.75+.25*I);
+     const cx0=Math.min(x,cone.ex)-width,cx1=Math.max(x,cone.ex)+width,cy0=Math.min(y,cone.ey)-height,cy1=Math.max(y,cone.ey)+height;
+     if(!(cx1<view.left||cx0>view.right||cy1<view.top||cy0>view.bottom))cast(x/d,y/d,Lw,.78*I)}}
+   if(wI>.03&&wd>1){const Lw=Math.max(width,height)*(1.2+2.6*wI);cast((x-WK.x)/wd,(y-WK.y)/wd,Lw,.62*wI)}
   }catch(err){try{_dsh.apply(this,arguments)}catch(_){}}
  };
 })();

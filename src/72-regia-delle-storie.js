@@ -16,7 +16,7 @@
  const legacy=()=>camp()==='foresta';
  // chi parla da lontano (radio, ologramma, IA): non compare nella stanza
  const COMM=new Set(['ylem','fabbrica','ivo','velato','corvin','veth','altrove','padre','elia']);
- const present=who=>who!=='diario'&&!COMM.has(who)&&typeof novelCast!=='undefined'&&!!novelCast[who];
+ const present=(who,line)=>!(line&&line.via)&&who!=='diario'&&!COMM.has(who)&&typeof novelCast!=='undefined'&&!!novelCast[who];
  const css=document.createElement('style');css.textContent=`
 .rg-box{position:fixed;left:8px;right:8px;bottom:12px;z-index:58;display:flex;gap:10px;align-items:flex-start;max-width:720px;margin:0 auto;padding:10px 12px;border:2px solid #4a7890;border-radius:12px;background:rgba(8,16,24,.9);color:#e8f2f8;font:14px/1.45 monospace;box-shadow:0 6px 24px #000a}
 .rg-box.fz{position:absolute;border-color:#8a6a48;background:rgba(16,11,8,.88);color:#ffeedd;bottom:150px;z-index:6}
@@ -24,10 +24,13 @@
 .rg-box .rg-where{font-size:11px;opacity:.7;margin-bottom:4px}.rg-box .rg-nar{font-style:italic;opacity:.92}
 .rg-box .rg-btn{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rg-box button{padding:7px 12px;border:1px solid #6a8aa0;border-radius:8px;background:#163042;color:#fff;font:13px monospace;cursor:pointer}
 .rg-box.fz button{border-color:#8a6a48;background:#2a1d14}.rg-box .rg-opt{display:block;width:100%;text-align:left;margin-top:5px}
+#fzHangar .rg-box{bottom:auto;top:52px}
 #fortress.reading .rg-box,#fortress.photo .rg-box{display:none}`;document.head.appendChild(css);
  let box=null;
+ const hgOn=()=>{try{return !!(window.__hangarStage&&window.__hangarStage.active()&&document.querySelector('#fzHangar.on'))}catch(e){return false}};
  function getBox(fz){
-  const host=fz?document.getElementById('fortress'):document.body;
+  const hg=hgOn();if(hg)fz=true;
+  const host=hg?document.getElementById('fzHangar'):fz?document.getElementById('fortress'):document.body;
   if(!box||box.parentNode!==host||box.classList.contains('fz')!==!!fz){if(box)box.remove();box=document.createElement('div');box.className='rg-box'+(fz?' fz':'');host.appendChild(box)}
   box.style.display='flex';return box;
  }
@@ -47,8 +50,9 @@
  function show(run){
   if(novelSceneRun!==run){hideBox();return}
   const line=run.lines[run.i],m=novelMember(line.who),last=run.i>=run.lines.length-1,fz=fzOpen();
-  if(fz&&fzIn()&&present(line.who)){try{cast(line.who);ST().lookAt(line.who);ST().talk(line.who,dur(line.text))}catch(e){}}
-  const b=getBox(fz),nar=line.who==='diario',comm=COMM.has(line.who);
+  if(hgOn()){if(present(line.who,line)){try{const HS=window.__hangarStage;HS.actor(line.who,line.pose==='lie'?{lie:true,xf:.5}:{});HS.talk(line.who,dur(line.text))}catch(e){}}}
+  else if(fz&&fzIn()&&present(line.who,line)){try{cast(line.who);ST().lookAt(line.who);ST().talk(line.who,dur(line.text))}catch(e){}}
+  const b=getBox(fz),nar=line.who==='diario',comm=COMM.has(line.who)||!!line.via;
   let av='';try{av=nar&&fz?'':talkingAvatar(crewPortrait(m),m,true,'',fz?54:64)}catch(e){}
   b.innerHTML='<div class="rg-av">'+av+'</div><div class="rg-tx">'+(run.i===0&&run.heading?'<div class="rg-where">'+esc(run.heading)+'</div>':'')+(run.i===0?'<div class="rg-where">'+esc(where())+'</div>':'')+
    '<b>'+(comm&&fz?'📡 ':'')+esc(nar?(fz?'Tu':m.name):m.name)+'</b><div class="'+(nar?'rg-nar':'')+'">'+esc(line.text)+'</div><div class="rg-btn"></div></div>';

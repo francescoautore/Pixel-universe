@@ -116,11 +116,11 @@
   diary:{compassione:'Diecimila vite. Un comando perso. Lo rifarei, e lo rifarebbe anche lui.',coraggio:'La Repubblica ha sbagliato. L’ho detto ad alta voce, davanti a lui. Ora lo pensa anche lui, e più forte.',visione:'Il prezzo lo paghiamo noi. Ha ragione. Non so più cosa insegnargli.'}},
  {title:'Sela',mood:'lutto',
   intro:[S('diario','Torniamo a casa per riposare. Il cielo sopra la Fortezza è nero di fumo.'),
-   S('sela','Sono qui… sono nell’hangar. Sono entrati dalla scogliera. Teo… dov’è Teo?'),
+   {...S('sela','Sono qui… sono nell’hangar. Sono entrati dalla scogliera. Teo… dov’è Teo?'),via:'radio'},
    S('velato','Questa è la casa di chi ha sparato sulla flotta della Repubblica e sui nostri. Nessuno è innocente, comandante. Nemmeno tu.')],
   steps:[{type:'battle',target:'home',label:'Difendi la Fortezza dalle navi del Fronte',enemy:FRONTE(3,80)},
    {type:'hangar',label:'Corri nell’hangar da Sela: ascensore della galleria',
-    after:[S('sela','Non piangere. Non adesso. Teo… stagli vicino. È fatto come te, ma senza il freno.'),
+    after:[{...S('sela','Non piangere. Non adesso. Teo… stagli vicino. È fatto come te, ma senza il freno.'),pose:'lie'},
      S('diario','La tengo stretta finché smette di parlare. Teo arriva un minuto dopo. Un minuto.')]}],
   outro:[S('teoc','Un minuto. Se tu non avessi voluto riposare… se mi avessi lasciato inseguirli…')],
   choice:{prompt:'Cosa dici a Teo?',options:[
@@ -137,7 +137,7 @@
   steps:[{type:'fortress',label:'Torna alla Fortezza: Teo non risponde più'},
    {type:'hangar',label:'Scendi all’hangar con l’ascensore della galleria',
     after:[S('diario','La piazzola è vuota. C’è solo la sua vecchia racchetta da ping pong, e la pistola che gli avevo regalato.'),
-     S('teoc','Non cercarmi, papà. Vado a fare quello che tu non hai mai avuto il coraggio di fare. Ti voglio bene. Per questo me ne vado.')]}],
+     {...S('teoc','Non cercarmi, papà. Vado a fare quello che tu non hai mai avuto il coraggio di fare. Ti voglio bene. Per questo me ne vado.'),via:'msg'}]}],
   outro:[S('ylem','Va dove vanno quelli che hanno perso tutto. In molte versioni non torna. In alcune torna diverso.')],
   choice:{prompt:'Cosa fai?',options:[
    {label:'Lo cercherai ovunque',trait:'compassione',bond:1,reply:[S('ylem','Ovunque è un posto grande. Ma tu sei testardo quanto lui.')]},

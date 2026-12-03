@@ -248,14 +248,25 @@
   const S=skyInfo();
   c.setTransform(1,0,0,1,0,0);
   if(P.camY<-.05){drawUnder(c,S);vignette(c);return}
-  drawRoom(c,S);drawView(c,S);drawCoves(c);drawPool(c,S);drawSteam(c,S);drawSwitch(c);
+  drawRoom(c,S);drawView(c,S);drawCoves(c);drawPool(c,S);try{drawPeople(c)}catch(e){}drawSteam(c,S);drawSwitch(c);
   if(P.flash>0){c.fillStyle='rgba(230,235,255,'+(P.flash*.25).toFixed(3)+')';c.fillRect(0,0,W,H);P.flash=Math.max(0,P.flash-dt*2)}
   vignette(c);
+ }
+ // v6.6 · chi è con te: in acqua fino alle spalle o sul bordo
+ const COMP_LINES=['Si sta da dio, qui.','Ancora cinque minuti…','Guarda fuori: sembra che il pianeta respiri.','Non schizzare!','Cambia colore alle luci, dai.','Potrei restare qui fino a domani.'];
+ function companion(){try{const n=state.novel;if(!n||n.done&&false)return null;const k=n.campaign==='seme'?'nara':n.campaign==='figlio'?(n.ch<4?'teo':n.ch<7?'sela':null):n.campaign==='foresta'?null:(state.liraStays?'lira':null);return k&&typeof novelCast!=='undefined'&&novelCast[k]?k:null}catch(e){return null}}
+ function drawPeople(c){
+  const HS=window.__hangarStage;if(!HS||!window.__pxPerson)return;let i=0;
+  for(const a of HS.list('pool')){const L=a.look||(a.look=window.__pxLook(a.key)),p=a.pool||(a.pool={X:[1.3,-1.4,.3][i%3],Z:[4.6,5.4,6.4][i%3],swim:true});i++;
+   const Y=p.swim?-1.2:0,q=pr(p.X+Math.sin(P.t*.4+i)*.1,Y,p.Z),hh=(L.child?1.4:1.72)*f/p.Z,wl=pr(p.X,-.06,p.Z)[1]-q[1];
+   window.__pxPerson(c,q[0],q[1],hh,L,{talk:performance.now()<a.talkUntil,clip:p.swim?wl:null});a.scr={x:q[0],y:q[1]+(p.swim?wl:0),h:hh};
+   if(p.swim){c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q[0],q[1]+wl,hh*.22,hh*.04,0,0,TAU);c.stroke()}}
  }
  function vignette(c){const g=c.createRadialGradient(W/2,H*.5,H*.25,W/2,H*.5,H*.8);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=g;c.fillRect(0,0,W,H)}
  function setSwim(v){const was=P.swim;P.swim=v;P.under=0;if(v!==was)splash(v===2||was===0);if(v===1)for(let k=0;k<4;k++)P.ripples.push({x:0,z:3,r:.1+k*.3});try{window.__fzPoolUi&&window.__fzPoolUi()}catch(e){}}
  function tap(x,y){
   audioStart();
+  try{for(const a of window.__hangarStage.list('pool')){const s=a.scr;if(s&&Math.abs(x-s.x)<s.h*.35&&y<s.y+4&&y>s.y-s.h*.6){a.talkUntil=performance.now()+2600;P.say=COMP_LINES[(Math.random()*COMP_LINES.length)|0];P.sayT=P.t+3;return true}}}catch(e){}
   if(P.camY>=1){const r=switchRect();if(x>r.x-12&&x<r.x+r.w+12&&y>r.y-12&&y<r.y+r.h+12){const s=st();
     if(y<r.y+r.h/2){s.poolLight=(lightIdx()+1)%LIGHTS.length}else{s.poolMusic=!s.poolMusic;if(s.poolMusic){A&&(A.next=0)}}
     P.hintSw=2.5;click();return true}}
@@ -267,10 +278,10 @@
   return false;
  }
  window.__fzPool={
-  start(){P.on=true;P.swim=0;P.camY=1.6;P.t=0;P.ripples=[];P.bubbles=[];audioStart();try{state.poolVisits=(state.poolVisits||0)+1}catch(e){}},
+  start(){P.on=true;P.swim=0;P.camY=1.6;P.t=0;P.ripples=[];P.bubbles=[];audioStart();try{const k=companion();if(k&&window.__hangarStage)window.__hangarStage.actor(k,{ambient:true})}catch(e){}try{state.poolVisits=(state.poolVisits||0)+1}catch(e){}},
   stop(){P.on=false;P.swim=0;audioStop()},
   draw,tap,swim:()=>P.swim,leaveWater(){setSwim(0)},
-  hint(){return P.swim===0?'Tocca l’acqua per immergerti · interruttore a destra: luci e musica':P.swim===1?'Tocca per andare sotto':'Tocca per riemergere'},
+  hint(){if(P.say&&P.t<P.sayT)return '«'+P.say+'»';return P.swim===0?'Tocca l’acqua per immergerti · interruttore a destra: luci e musica':P.swim===1?'Tocca per andare sotto':'Tocca per riemergere'},
   lights:LIGHTS,_P:P
  };
 })();

@@ -50,7 +50,7 @@
   if(H.ph==='pool'){const sw=window.__fzPool&&window.__fzPool.swim();hx.style.display='';hx.textContent=sw?'🧍 Esci dall’acqua':'⬆ Torna su';hy.style.display=sw?'none':'';hy.textContent='⬇ Hangar';msg(window.__fzPool?window.__fzPool.hint():'')}
   else if(H.ph==='hangar'){hx.style.display='';hx.textContent='⬆ Torna su';hy.style.display='';hy.textContent='⬆ Piscina'}
   else{hx.style.display='none';hy.style.display='none'}}
- function close(){if(!el)return;try{window.__fzPool&&window.__fzPool.stop()}catch(e){}try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}el.querySelector('.hc').classList.remove('on');el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
+ function close(){if(!el)return;HS.actors=[];try{window.__fzPool&&window.__fzPool.stop()}catch(e){}try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}el.querySelector('.hc').classList.remove('on');el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
  function shipRect(){const sp=shipSprite();const w=LW*.42,h=sp?w*sp.height/sp.width:w*1.15;return {x:LW/2-w/2,y:200-h/2+H.shipY,w,h,sp}}
  function tap(x,y){
   if(H.ph==='pool'){if(window.__fzPool&&window.__fzPool.tap(x,y))ui();return}
@@ -138,9 +138,49 @@
   c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(W/2,255,r.w*.42*Math.max(.3,s),10*Math.max(.3,s),0,0,TAU);c.fill();
   if(r.sp){c.save();c.imageSmoothingEnabled=false;c.drawImage(r.sp,cx-r.w*s/2,cy-r.h*s/2,r.w*s,r.h*s);c.restore()}
   else{c.fillStyle='#ccd';c.fillRect(cx-r.w*s/4,cy-r.h*s/2,r.w*s/2,r.h*s)}
+  try{drawActors()}catch(e){}
   if(H.ph==='hangar'&&((H.t*2)|0)%2){c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1;c.strokeRect(r.x-4,r.y-4,r.w+8,r.h+8)}
   c.setTransform(1,0,0,1,0,0);
  }
+ /* ── v6.6 · persone nell'hangar e in piscina: figure in pixel coi colori dei loro volti (src/68) ── */
+ const HS={actors:[]};
+ function lookOf(key){
+  const m=typeof novelCast!=='undefined'&&novelCast[key];let L={skin:'#d8a283',hair:'#3a2418',top:'#354452',legs:'#262832',f:false,lip:'#b86a60'};
+  try{if(m&&(m.species??3)===3&&window.__faceSpec){const sp=window.__faceSpec(m);if(sp){const f=sp.g==='f'||!!sp.nara;L={skin:sp.nara?'#e2b090':sp.skin[2],hair:sp.nara?'#28161a':sp.hair[1],top:sp.nara?'#462c60':(sp.uniform||['#354452'])[0],legs:'#262832',f,lip:sp.nara?'#de6b84':sp.lip||'#b86a60',beard:sp.beard?sp.hair[0]:null}}}
+   else if(m){const a=crewAppearance({species:m.species,seed:m.seed,role:m.role||'Pilota',name:m.name,skill:50,xp:0,battles:0});L={skin:Array.isArray(a.skin)?a.skin[2]:a.skin,hair:Array.isArray(a.skin)?a.skin[0]:'#444',top:(a.uniform||['#354452'])[0],legs:'#262832',f:false,lip:'#6a3a3a',alien:true}}}catch(e){}
+  L.child=!!(m&&m.child);return L;
+ }
+ // figura frontale: y = piedi, h = altezza in pixel; o.lie distesa a terra, o.talk bocca che parla, o.clip taglia sotto una linea (in acqua)
+ function pxPerson(c,x,y,h,L,o){
+  o=o||{};const u=h/16,t=performance.now()/1000,bob=o.lie?0:Math.round(Math.sin(t*2+x)*u*.15);
+  c.save();c.translate(Math.round(x),Math.round(y));if(o.lie){c.rotate(-Math.PI/2)}
+  if(o.clip!=null){c.beginPath();c.rect(-h,-h*2,h*2,o.clip+h*2);c.clip()}
+  const R=(col,x0,y0,x1,y1)=>{c.fillStyle=col;c.fillRect(Math.round(x0*u),Math.round(y0*u)+bob,Math.max(1,Math.round((x1-x0)*u)),Math.max(1,Math.round((y1-y0)*u)))};
+  if(!o.lie){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,0,4*u,1.1*u,0,0,Math.PI*2);c.fill()}
+  R(L.legs,-2,-6,-.4,0);R(L.legs,.4,-6,2,0);R('#18140f',-2.2,-1,-.3,0);R('#18140f',.3,-1,2.2,0);
+  R(L.top,-2.6,-11.2,2.6,-5.6);R(L.top,-3.6,-11,-2.6,-6.4);R(L.top,2.6,-11,3.6,-6.4);R(L.skin,-3.6,-6.6,-2.6,-5.8);R(L.skin,2.6,-6.6,3.6,-5.8);
+  if(L.f)R(L.top,-2.8,-7.2,2.8,-5.4);
+  R(L.skin,-.7,-12.2,.7,-11.2);R(L.skin,-2,-16,2,-12);
+  R(L.hair,-2.3,-16.7,2.3,-15.1);R(L.hair,-2.4,-16,-1.7,L.f?-10.8:-13.6);R(L.hair,1.7,-16,2.4,L.f?-10.8:-13.6);
+  if(L.beard)R(L.beard,-1.6,-12.9,1.6,-12);
+  const blink=(t*1.3+x*.01)%4<.12;R(blink?L.skin:'#1a1012',-1.3,-14.4,-.6,-13.8);R(blink?L.skin:'#1a1012',.6,-14.4,1.3,-13.8);
+  const open=o.talk?Math.abs(Math.sin(t*12))*.7:0;R(L.lip,-.7,-12.9,.7,-12.5+open);if(open>.25)R('#3a1414',-.4,-12.6,.4,-12.5+open);
+  if(L.f)R(L.lip,-.7,-12.9,.7,-12.6);
+  c.restore();
+  if(o.talk&&o.bubble!==false){const by=o.lie?y-4*u:y-h-10,bx=o.lie?x-h*.4:x;c.fillStyle='rgba(255,248,236,.9)';c.beginPath();c.ellipse(bx,by,9,6,0,0,Math.PI*2);c.fill();c.fillStyle='#2a1d14';const k=((t*3)|0)%3;for(let i=0;i<3;i++)c.fillRect(bx-5+i*4,by-(i===k?1:0),2,2)}
+ }
+ window.__pxPerson=pxPerson;window.__pxLook=lookOf;
+ function drawActors(){
+  const W=LW,list=HS.actors.filter(a=>a.where==='hangar');let i=0;
+  for(const a of list){const L=a.look||(a.look=lookOf(a.key)),h=(L.child?36:46),xf=a.xf??[.74,.28,.86,.16][i++%4];
+   pxPerson(c,W*xf,a.lie?296:302,h,L,{lie:a.lie,talk:performance.now()<a.talkUntil})}
+ }
+ window.__hangarStage={
+  active:()=>!!H&&['arrive','hangar','pool'].includes(H.ph),where:()=>H&&(H.ph==='pool'?'pool':'hangar'),
+  actor(key,o){o=o||{};const where=H&&H.ph==='pool'?'pool':'hangar';let a=HS.actors.find(q=>q.key===key&&q.where===where);if(!a){a={key,where,talkUntil:0};HS.actors.push(a)}Object.assign(a,o);return a},
+  talk(key,sec){const a=HS.actors.find(q=>q.key===key);if(a)a.talkUntil=performance.now()+(sec||3)*1000},
+  remove(key){HS.actors=HS.actors.filter(q=>q.key!==key)},clear(){HS.actors=[]},list:where=>HS.actors.filter(a=>!where||a.where===where)
+ };
  window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
  // alla prima partita si comincia dalla Fortezza
  setInterval(()=>{try{
