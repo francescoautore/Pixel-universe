@@ -9,7 +9,7 @@
  if(typeof novelCast==='undefined'||typeof startChapter!=='function'||!window.__seme)return;
  const S=(who,text)=>({who,text});
  Object.assign(novelCast,{
-  teo:{name:'Teo',species:3,seed:9511,role:'Pilota',gender:'m',age:0,beard:0,style:3},
+  teo:{name:'Teo',species:3,seed:9511,role:'Pilota',gender:'m',age:0,beard:0,style:3,child:1},
   teoc:{name:'Capitano Teo',species:3,seed:9511,role:'Capitano',gender:'m',age:0,beard:1,style:0},
   altrove:{name:'Teo dell’Altrove',species:3,seed:9511,role:'Capitano',gender:'m',age:2,beard:2,style:0,scar:1},
   sela:{name:'Sela',species:3,seed:9512,role:'Scienziato di bordo',gender:'f',age:1,style:1},

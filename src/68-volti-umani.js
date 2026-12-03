@@ -23,11 +23,11 @@
     brow:'#2a1a1c',browY:26,mouth:[36,42],mw:7,lip:'#de6b84',lipD:'#a83a54',lipL:'#f59ab0',blush:'#ff6f86',base:null,seedT:m.seed};
    specs.set(key,s);return s;
   }
-  const g=m.gender||genderOf(m),skin=skinTones[v(4)%skinTones.length],hair=hairTones[v(5)%hairTones.length];
+  const g=m.gender||genderOf(m),skin=m.skinTone||skinTones[v(4)%skinTones.length],hair=m.hairTone||hairTones[v(5)%hairTones.length];
   const irisSet=[['#3fbf7a','#1d6a42'],['#5a3a22','#2c1a0e'],['#4a8fd8','#1f4a86'],['#7a5a2a','#3e2a10'],['#6aa0a0','#2e5a5a'],['#8a6a4a','#4a3220'],['#3a2418','#1a0e08']];
   const age=m.age??(v(9)%10<6?0:v(9)%10<9?1:2);
   const grey=age===2&&v(10)%2?['#5a5a62','#9a9aa4','#d8d8e0']:hair;
-  s={g,skin,hair:grey,iris:irisSet[v(8)%irisSet.length][0],irisD:irisSet[v(8)%irisSet.length][1],age,
+  s={g,skin,hair:grey,iris:m.iris?m.iris[0]:irisSet[v(8)%irisSet.length][0],irisD:m.iris?m.iris[1]:irisSet[v(8)%irisSet.length][1],age,
    style:m.style??v(6)%6,scar:!!m.scar,jaw:g==='f'?0:1+v(11)%2,beard:m.beard??(g==='m'&&v(12)%10<4?1+v(13)%2:0),freckles:v(14)%7===0,mole:v(15)%4===0?[[24+v(16)%4,40],[45,39],[33,47]][v(16)%3]:null,
    earring:g==='f'&&v(17)%2===0,brow:g==='m'?grey[0]:grey[1],browThick:1,lash:'#140a0d',shadow:g==='f'?['#b07a9a','#9a7ab0','#c09070','#a07a7a'][v(18)%4]:null,
    lip:g==='f'?['#d4566e','#c4506a','#b8435a','#cc6a6a','#a85060'][v(19)%5]:skin[1],lipD:g==='f'?'#9a3248':skin[0],lipL:g==='f'?'#f08aa0':skin[3],
@@ -204,5 +204,8 @@
  document.head.appendChild(css);
  requestAnimationFrame(tick);
  window.__faces={specOf,exprOf,live};
+ // v6.5 · il protagonista è sempre lo stesso: uomo, capelli e occhi castani (in tutte le storie)
+ try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
+ window.__faceSpec=m=>{try{return specOf(m)}catch(e){return null}};
  window.__faceTest=(ctx,s,expr,mouth)=>{baseCanvas(s);render(ctx,s,{expr,mouth,blink:false,gaze:0,ox:0,oy:0})};
 })();
