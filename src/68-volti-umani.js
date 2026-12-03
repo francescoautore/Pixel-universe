@@ -9,8 +9,8 @@
  'use strict';
  if(typeof crewPortrait!=='function')return;
  const W=72,H=80;
- const FEM=new Set(['Sena','Yuna','Lira','Mara','Iria','Tessa','Naia','Vega','Nara','Elia','Madre']);
- const MASC=new Set(['Ari','Tarek','Ivo','Nadir','Jalen','Orin','Kian','Vel','Rui','Emil','Ammiraglio','Leo']);
+ const FEM=new Set(['Sena','Yuna','Lira','Mara','Iria','Tessa','Naia','Vega','Nara','Elia','Madre','Sela']);
+ const MASC=new Set(['Ari','Tarek','Ivo','Nadir','Jalen','Orin','Kian','Vel','Rui','Emil','Ammiraglio','Leo','Teo','Jun']);
  const hsh=n=>{n=(n>>>0)^0x9e3779b9;n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return (n^n>>>16)>>>0};
  function genderOf(m){const first=String(m.name||'').split(/[\s·,]+/)[0];if(FEM.has(first))return 'f';if(MASC.has(first))return 'm';if(m.gender)return m.gender;return hsh((m.seed>>>0)+77)%2?'f':'m'}
  /* ---------- specifica del volto ---------- */
@@ -23,12 +23,12 @@
     brow:'#2a1a1c',browY:26,mouth:[36,42],mw:7,lip:'#de6b84',lipD:'#a83a54',lipL:'#f59ab0',blush:'#ff6f86',base:null,seedT:m.seed};
    specs.set(key,s);return s;
   }
-  const g=genderOf(m),skin=skinTones[v(4)%skinTones.length],hair=hairTones[v(5)%hairTones.length];
+  const g=m.gender||genderOf(m),skin=skinTones[v(4)%skinTones.length],hair=hairTones[v(5)%hairTones.length];
   const irisSet=[['#3fbf7a','#1d6a42'],['#5a3a22','#2c1a0e'],['#4a8fd8','#1f4a86'],['#7a5a2a','#3e2a10'],['#6aa0a0','#2e5a5a'],['#8a6a4a','#4a3220'],['#3a2418','#1a0e08']];
-  const age=v(9)%10<6?0:v(9)%10<9?1:2;
+  const age=m.age??(v(9)%10<6?0:v(9)%10<9?1:2);
   const grey=age===2&&v(10)%2?['#5a5a62','#9a9aa4','#d8d8e0']:hair;
   s={g,skin,hair:grey,iris:irisSet[v(8)%irisSet.length][0],irisD:irisSet[v(8)%irisSet.length][1],age,
-   style:v(6)%6,jaw:g==='f'?0:1+v(11)%2,beard:g==='m'&&v(12)%10<4?1+v(13)%2:0,freckles:v(14)%7===0,mole:v(15)%4===0?[[24+v(16)%4,40],[45,39],[33,47]][v(16)%3]:null,
+   style:m.style??v(6)%6,scar:!!m.scar,jaw:g==='f'?0:1+v(11)%2,beard:m.beard??(g==='m'&&v(12)%10<4?1+v(13)%2:0),freckles:v(14)%7===0,mole:v(15)%4===0?[[24+v(16)%4,40],[45,39],[33,47]][v(16)%3]:null,
    earring:g==='f'&&v(17)%2===0,brow:g==='m'?grey[0]:grey[1],browThick:1,lash:'#140a0d',shadow:g==='f'?['#b07a9a','#9a7ab0','#c09070','#a07a7a'][v(18)%4]:null,
    lip:g==='f'?['#d4566e','#c4506a','#b8435a','#cc6a6a','#a85060'][v(19)%5]:skin[1],lipD:g==='f'?'#9a3248':skin[0],lipL:g==='f'?'#f08aa0':skin[3],
    blush:g==='f'?'#ff6f86':'#e08070',uniform:crewUniforms[m.role]||['#354452','#647685','#cedee7'],
@@ -116,6 +116,7 @@
    R(s.lash,ex,top-1,6,1);if(s.g==='f'){R(s.lash,ex-1,top,1,1);R(s.lash,ex+6,top-1,1,1)}
    if(e==='happy')R(sk[2],ex,ey+2,6,1);else R(sk[1],ex,ey+3,6,1);
   }
+  if(s.scar){for(let i=0;i<11;i++)R(i%2?'#8a4a4a':'#a85a58',38+i,23+i,1,1)}
   // guance
   if(e==='tender'||e==='happy'||s.g==='f'){c.globalAlpha=e==='tender'?.4:.2;R(s.blush,27,36,4,2);R(s.blush,42,36,4,2);c.globalAlpha=1}
   // bocca

@@ -5,7 +5,7 @@
    Nella Storia 1 (La Piega di Solaria) resta com'era. ═══ */
 (function(){
  if(typeof ylemMenu!=='function')return;
- const story1=()=>{try{return novelActive()&&state.novel.campaign!=='foresta'&&state.novel.campaign!=='seme'}catch(e){return false}};
+ const story1=()=>{try{return novelActive()&&state.novel.campaign!=='foresta'&&state.novel.campaign!=='seme'&&state.novel.campaign!=='figlio'}catch(e){return false}};
  const esc=s=>typeof escapeBattleText==='function'?escapeBattleText(String(s)):String(s);
  const ad=n=>(/^[AEIOUaeiou]/.test(n)?'ad ':'a ')+n;
  const pick=(a,k)=>a[((k%a.length)+a.length)%a.length];

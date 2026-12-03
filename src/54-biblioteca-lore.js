@@ -41,6 +41,10 @@
    ['I Seminatori','Una vecchia mappa trovata in una nave abbandonata parla dei Vethrani: avrebbero seminato la vita in mezza galassia milioni di anni fa. Sulla mappa, accanto a '+sys.name+', c’è un solo segno. Significa «maturo».'],
    ['Il gigante alla finestra','Chi ha passato la notte in una fortezza della solitudine racconta di un gigante di centotrenta metri che si china alle vetrate, guarda, sbatte gli occhi e se ne va. Nessuno l’ha mai visto entrare. Nessuno l’ha mai visto fare del male.'],
    ['La Sfera','Intorno a una stella lontana qualcuno ha costruito un guscio. Dalle fessure filtra ancora luce, e i sensori di chi passa ricevono la stessa risposta, sempre uguale, in una lingua che nessuno parla più.'],
+   ['Il Fronte delle Specie Libere','Umani, keth e vesh che si odiano tra loro più di quanto odino la Repubblica, eppure combattono insieme. Il loro motto è scritto sui muri di '+sys.name+': liberi da ogni cielo. Nessuno sa chi l’abbia scritto per primo.'],
+   ['Il Velato','Il capo del Fronte non si mostra mai. Chi lo ha sentito parlare dice che la sua voce sembra venire da molto lontano, e che conosce i nomi dei figli di tutti i capitani della Repubblica.'],
+   ['Le pieghe','Esistono versioni della galassia piegate accanto alla nostra, come pagine di un libro chiuso. Ylem le chiama pieghe. In alcune il cielo è viola, e le stelle stanno nei posti sbagliati.'],
+   ['La guerra delle cinque galassie','Andromeda, il Triangolo, Vela, Orione e il Nexus: cinque galassie hanno aperto varchi nello stesso momento. Gli storici non sono d’accordo su chi li tenesse aperti. Le madri di '+sys.name+' sì.'],
    ['Il settimo pianeta','Le carte antiche di '+sys.name+' mostrano un pianeta in più. Le orbite vuote sono ancora lì, e i rottami che vi girano attorno non vengono da nessuna battaglia registrata.']];
   const [title,open]=pick(r,hooks);
   const theories=[

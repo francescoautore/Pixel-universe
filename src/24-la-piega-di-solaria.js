@@ -5,7 +5,7 @@
 const OLD_TO_NEW={9:10,10:11,11:15,12:17},V2_TO_V3={16:17};
 function migrate(){
  const n=state.novel;
- if(!n||n.campaign==='foresta'||n.campaign==='seme'||n.piegaV===3)return;
+ if(!n||n.campaign==='foresta'||n.campaign==='seme'||n.campaign==='figlio'||n.piegaV===3)return;
  const map=n.piegaV===2?V2_TO_V3:OLD_TO_NEW;
  if(!n.done&&map[n.ch]!=null)n.ch=map[n.ch];
  for(const d of n.diary||[])if(map[d.ch]!=null&&d.v!==3){d.ch=map[d.ch];d.v=3}
@@ -48,7 +48,7 @@ for(const name of ['novelPanel','novelMissions']){
  const orig=window[name];if(typeof orig!=='function')continue;
  window[name]=function(...a){
   const r=orig.apply(this,a);
-  try{if(state.novel&&state.novel.campaign!=='foresta'&&state.novel.campaign!=='seme'){const chips=panel.querySelectorAll('.chips');const last=chips[chips.length-1];
+  try{if(state.novel&&state.novel.campaign!=='foresta'&&state.novel.campaign!=='seme'&&state.novel.campaign!=='figlio'){const chips=panel.querySelectorAll('.chips');const last=chips[chips.length-1];
    if(last&&!last.querySelector('[data-guide]')){const b=document.createElement('button');b.type='button';b.dataset.guide='1';b.textContent='💡 Capire la storia';b.onclick=window.novelStoryGuide;last.prepend(b)}}}catch(e){}
   return r;
  };

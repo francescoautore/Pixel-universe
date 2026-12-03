@@ -1036,10 +1036,11 @@ const MODES={
  sandbox:{label:'Sandbox',icon:'🪐',color:'#63e0b4',bg:'rgba(99,224,180,.10)'},
  piega:{label:'Storia 1 · La Piega di Solaria',icon:'📖',color:'#ffd777',bg:'rgba(255,215,119,.10)'},
  foresta:{label:'Storia 2 · La Foresta Nera',icon:'🌑',color:'#b48cff',bg:'rgba(180,140,255,.12)'},
- seme:{label:'Storia 3 · Il Seme sotto la Montagna',icon:'🌱',color:'#7dffb0',bg:'rgba(125,255,176,.10)'}
+ seme:{label:'Storia 3 · Il Seme sotto la Montagna',icon:'🌱',color:'#7dffb0',bg:'rgba(125,255,176,.10)'},
+ figlio:{label:'Storia 4 · Il Figlio delle Pieghe',icon:'👦',color:'#ffb36b',bg:'rgba(255,179,107,.10)'}
 };
 const SLOTS=4;
-const modeOfState=s=>s?.saveMode||(s?.novel?.campaign==='foresta'?'foresta':s?.novel?.campaign==='seme'?'seme':s?.novel?'piega':'sandbox');
+const modeOfState=s=>s?.saveMode||(s?.novel?.campaign==='foresta'?'foresta':s?.novel?.campaign==='seme'?'seme':s?.novel?.campaign==='figlio'?'figlio':s?.novel?'piega':'sandbox');
 const autoKey=mode=>'pu_auto_'+mode;
 const modeSlotKey=(mode,i)=>'pu_'+mode+'_slot'+i;
 window.currentSaveMode=()=>modeOfState(state);
@@ -1077,8 +1078,8 @@ save=function(slot=0,notify=true){
 function describe(data){
  const s=data.state,mode=modeOfState(s);
  let story='';
- if(s.novel){const ch=(mode==='foresta'?forestChapters:mode==='seme'?(window.novelChaptersSeme||[]):novelChaptersPiega)[s.novel.ch];
-  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'||mode==='seme'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
+ if(s.novel){const ch=(mode==='foresta'?forestChapters:mode==='seme'?(window.novelChaptersSeme||[]):mode==='figlio'?(window.novelChaptersFiglio||[]):novelChaptersPiega)[s.novel.ch];
+  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'||mode==='seme'||mode==='figlio'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
  return 'Giorno '+s.day+' · '+Math.floor(s.credits)+' cr · '+s.ships.length+' navi · '+s.owned.length+' pianeti'+story;
 }
 function saveCard(mode,key,label,slot,canSave){
@@ -1097,7 +1098,7 @@ function loadKey(key){
 window.loadSaveKey=loadKey;
 function savesHtml(canSaveMode){
  let html='';
- for(const mode of ['sandbox','piega','foresta','seme']){
+ for(const mode of ['sandbox','piega','foresta','seme','figlio']){
   const M=MODES[mode];
   html+='<h3 style="color:'+M.color+'">'+M.icon+' '+esc2(M.label)+(mode===canSaveMode?' · partita in corso':'')+'</h3>';
   html+=saveCard(mode,autoKey(mode),'Salvataggio automatico',0,false);
@@ -1124,15 +1125,27 @@ function story1Done(){
  return false;
 }
 function titleScreen(){
- const last=localStorage.getItem('pu_last'),hasAny=['sandbox','piega','foresta','seme'].some(m=>localStorage.getItem(autoKey(m)));
- openMenu('title',titleScreen,'<div class="title-screen"><h1>✦ PIXEL UNIVERSE</h1><p class="muted">Galassie, sbarchi, guerre e tre storie</p>'+
-  '<div class="mode-pick">'+btn('▶ Nuova partita<br><small>Scegli Sandbox o una delle tre storie</small>',newGameMenu)+
+ const last=localStorage.getItem('pu_last'),hasAny=['sandbox','piega','foresta','seme','figlio'].some(m=>localStorage.getItem(autoKey(m)));
+ openMenu('title',titleScreen,'<div class="title-screen"><h1>✦ PIXEL UNIVERSE</h1><p class="muted">Galassie, sbarchi, guerre e quattro storie</p>'+
+  '<div class="mode-pick">'+btn('▶ Nuova partita<br><small>Scegli Sandbox o una delle quattro storie</small>',newGameMenu)+
   btn('📂 Carica partita<br><small>'+(hasAny?'Salvataggi divisi per modalità':'Nessun salvataggio trovato')+'</small>',()=>showSaves())+'</div>'+
   (last&&localStorage.getItem(autoKey(last))?'<div class="chips">'+btn('↻ Continua: '+esc2(MODES[last].label),()=>loadKey(autoKey(last)))+'</div>':'')+'</div>');
 }
 window.titleScreen=titleScreen;
+// v6.4 · eredità: una nuova storia parte con possedimenti e rendite della partita da cui arrivi
+// (il Sandbox, oppure una storia conclusa). Il Sandbox nuovo parte sempre da zero.
+function inheritSource(){
+ try{const last=localStorage.getItem('pu_last');if(!last||!MODES[last])return null;
+  const data=readMode(autoKey(last));if(!data||data==='bad'||!data.state)return null;
+  const st=data.state;if(last!=='sandbox'&&!(st.novel&&st.novel.done))return null;
+  return {mode:last,data,owned:(st.owned||[]).length,ships:(st.ships||[]).length,credits:Math.round(st.credits||0)};
+ }catch(e){return null}
+}
+window.__inheritSource=inheritSource;
+let inheritOn=true;
 function newGameMenu(){
  const unlocked=story1Done();
+ const src=inheritSource();
  const card=(mode,desc,fnStart,locked)=>{const M=MODES[mode];
   return locked?'<button type="button" disabled style="border-color:'+M.color+'55">'+M.icon+' '+esc2(M.label)+'<br><small>🔒 Si sblocca dopo aver finito la Storia 1</small></button>':
    btn('<span style="color:'+M.color+'">'+M.icon+' '+esc2(M.label)+'</span><br><small>'+desc+'</small>',fnStart)};
@@ -1141,25 +1154,34 @@ function newGameMenu(){
   card('piega','13 capitoli, scelte, crescita del personaggio e tre finali',()=>beginNew('piega'))+
   card('foresta','34 capitoli · '+forestTotal()+' missioni · la Goccia, il Consiglio dei Venti e la Black Forest',()=>beginNew('foresta'))+
   card('seme','11 capitoli · la festa, Nara, una promessa, il seme vethrano, la guerra e l’assedio della Fortezza',()=>beginNew('seme'))+
-  '</div><div class="chips">'+btn('◂ Indietro',titleScreen)+'</div>');
+  card('figlio','12 capitoli · addestri tuo figlio Teo, il Fronte delle Specie Libere, cinque galassie, altre dimensioni e un finale a sorpresa',()=>beginNew('figlio'))+
+  '</div>'+(src?'<label class="inherit-pick" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px"><input type="checkbox" id="inheritChk"'+(inheritOn?' checked':'')+' onchange="window.__setInherit(this.checked)"><span>Le storie partono con i tuoi possedimenti e le rendite di <b>'+esc2(MODES[src.mode].label)+'</b>'+(src.mode==='sandbox'?'':' (conclusa)')+': '+src.owned+(src.owned===1?' pianeta, ':' pianeti, ')+src.ships+(src.ships===1?' nave, ':' navi, ')+src.credits.toLocaleString('it-IT')+' crediti. Il Sandbox nuovo parte da zero.</span></label>':'')+'<div class="chips">'+btn('◂ Indietro',titleScreen)+'</div>');
 }
 window.newGameMenu=newGameMenu;
 window.beginNew=beginNew;
+window.__setInherit=v=>{inheritOn=!!v};
 function beginNew(mode){
+ const inherit=mode!=='sandbox'&&inheritOn?inheritSource():null;
  const prev=localStorage.getItem(autoKey(mode));
  if(prev){let free=0;for(let i=1;i<=SLOTS;i++)if(!localStorage.getItem(modeSlotKey(mode,i))){free=i;break}
   if(free)localStorage.setItem(modeSlotKey(mode,free),prev);
   else if(!confirm('Gli slot di «'+MODES[mode].label+'» sono pieni: il salvataggio automatico di questa modalità verrà sostituito. Continuare?'))return;
   if(free)toast('Partita precedente spostata nello slot '+free);
  }
- applySave({navigationScale:systemScale,state:JSON.parse(JSON.stringify(initialGameState)),civs:JSON.parse(initialCivilizations)});
+ if(inherit){
+  try{applySave(inherit.data);
+   state.novel=null;state.gameMode='novel';state.fortressIntro=true;state.inheritedFrom=inherit.mode;
+  }catch(e){console.error(e);applySave({navigationScale:systemScale,state:JSON.parse(JSON.stringify(initialGameState)),civs:JSON.parse(initialCivilizations)})}
+ }else applySave({navigationScale:systemScale,state:JSON.parse(JSON.stringify(initialGameState)),civs:JSON.parse(initialCivilizations)});
  tick=0;last=performance.now();trafficClock=0;
  state.saveMode=mode;renameDark();
+ if(inherit)setTimeout(()=>toast('Possedimenti e rendite ereditati da «'+MODES[inherit.mode].label+'»'),1500);
  log('Inizio viaggio nel sistema Solaria');
  close();
  if(mode==='sandbox'){state.gameMode='sandbox';save(0,false);welcomeSandbox()}
  else if(mode==='piega'){save(0,false);startNovel()}
  else if(mode==='seme'&&window.startSeme)window.startSeme();
+ else if(mode==='figlio'&&window.startFiglio)window.startFiglio();
  else startForesta();
  updateUI();
 }

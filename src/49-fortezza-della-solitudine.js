@@ -106,6 +106,7 @@
 #fzpet{position:absolute;right:18px;bottom:40px;display:none;font-size:14px!important;padding:12px 14px!important}
 #fortress.photo #fztop,#fortress.photo #fzjoy,#fortress.photo #fzpet,#fortress.photo #fzhint{display:none!important}
 #fortress.out #fzpet{display:none!important}
+#fortress.reading #fzpet{z-index:7;bottom:auto;top:62px}
 #fzhint{position:absolute;left:50%;bottom:160px;transform:translateX(-50%);color:#ffe9cf;font:11px monospace;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;pointer-events:none;transition:opacity 1.2s;white-space:nowrap}
 `;document.head.appendChild(css);
  const root=document.createElement('div');root.id='fortress';
@@ -876,6 +877,7 @@
     c.strokeStyle=st>.3?'rgba(200,215,235,'+(.5*(1-ph)).toFixed(2)+')':'rgba(150,130,90,'+(.6*(1-ph)).toFixed(2)+')';c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q2.x,q2.y);c.stroke()}
    c.restore()}
   if(!view)drawPeopleFx(c,sc);
+  if(!view)try{drawElevSign(c,sc)}catch(e){}
  }
  function drawGlass(c,sc,sun,f,pts){
   // lastra: leggera tinta, riflesso, gocce che scendono
@@ -955,6 +957,22 @@
  }
  /* ───────── il gatto ───────── */
  const CAT=[.5,.47,-.25],catPt=sc=>sc&&sc.catPos||CAT;
+ // v6.4 · insegna «HANGAR» luminosa sopra l'ascensore, distesa sulla parete in prospettiva
+ let elevSignCv=null;
+ function drawElevSign(c,sc){
+  const E=sc.elev;if(!E||sc.outside||sc.cam.y>ROOM.h||sc.cam.x>ROOM.x0+.4)return;
+  if(!elevSignCv){elevSignCv=document.createElement('canvas');elevSignCv.width=160;elevSignCv.height=32;const k=elevSignCv.getContext('2d');
+   k.fillStyle='rgba(20,18,16,.92)';k.fillRect(0,0,160,32);k.strokeStyle='rgba(255,170,80,.55)';k.lineWidth=2;k.strokeRect(2,2,156,28);
+   k.font='bold 20px monospace';k.textAlign='center';k.textBaseline='middle';k.shadowColor='#ffa040';k.shadowBlur=8;k.fillStyle='#ffd08a';k.fillText('HANGAR',80,17);k.shadowBlur=0;k.fillText('HANGAR',80,17)}
+  const x=E.x+.03,y0=2.5,y1=2.72,w=.4,za=E.z-w,zb=E.z+w;
+  const A=project(sc.cam,[x,y1,zb]),B=project(sc.cam,[x,y1,za]),C=project(sc.cam,[x,y0,zb]);
+  if(!A||!B||!C||A.z>9)return;
+  // la parete guarda verso +x: da dentro la galleria zb sta a sinistra
+  const W=elevSignCv.width,H=elevSignCv.height;
+  c.save();c.setTransform((B.x-A.x)/W,(B.y-A.y)/W,(C.x-A.x)/H,(C.y-A.y)/H,A.x,A.y);
+  c.globalAlpha=clamp(1.4-A.z*.12,.3,1);c.drawImage(elevSignCv,0,0);c.restore();
+ }
+ window.__fzSky=()=>{try{if(!S)return null;const sun=sunState(S);return {...skyColors(S,sunState(S)),sun,env:S.env,storm:S.weather.storm,time:S.time}}catch(e){return null}};
  function drawCat(c,sc,sun){
   if(sc.catMode==='lap'){sc.catScreen=null;return}
   const CP=catPt(sc),q=project(sc.cam,CP);if(!q){sc.catScreen=null;return}
@@ -1003,7 +1021,10 @@
   sc.catLook+=((sc.catLookTarget||0)-sc.catLook)*Math.min(1,dt*1.5);
   sc.catBlink-=dt;if(sc.catLook>.5&&sc.catBlink<-3&&Math.random()<dt*.4)sc.catBlink=.8; // lento battito di ciglia
   stepCatAI(sc,dt);const CP=catPt(sc),d=sc.catMode==='lap'?.4:Math.hypot(sc.cam.x-CP[0],sc.cam.z-CP[2])+Math.abs(sc.cam.y-1.62-CP[1]+.4);petBtn.style.display=d<2.3&&!sc.onSt&&!sc.outside&&!sc.catWalk?'block':'none';
-  Snd.purr(clamp(.06+sc.petting*.5,0,.6)/(1+d*d*.25),sc.petting>0);
+  const lap=sc.catMode==='lap';
+  Snd.purr(clamp(.1+sc.petting*.8,0,1)*(lap?2.4:1)/(1+d*d*.25),sc.petting>0);
+  sc.meowT=(sc.meowT??(15+Math.random()*25))-dt;
+  if(sc.meowT<=0){sc.meowT=60;if(!sc.outside&&!sc.party){const q=project(sc.cam,CP);try{Snd.meow(clamp(.5/(1+d*d*.12),.06,.5),q?(q.x/RW-.5)*1.6:0)}catch(e){}}}
  }
  /* ── Micu: alla festa guarda tutti dall'alto di un cabinato e ogni tanto scende a mangiare dalla ciotola;
     quando sei solo ti si siede in grembo se sei seduto, o accanto a te se stai in piedi ── */
@@ -1044,8 +1065,9 @@
   if(sc.catMode==='bowl'&&sc.catT>0)return;
   const fl=sc.onSt?null:(sc.level?U:0);if(fl==null)return;
   const want=[clamp(sc.cam.x+Math.cos(sc.cam.yaw)*.55+Math.sin(sc.cam.yaw)*.45,ROOM.x0+.3,ROOM.x1-.3),fl,clamp(sc.cam.z-Math.sin(sc.cam.yaw)*.55+Math.cos(sc.cam.yaw)*.45,ROOM.z0+.3,ROOM.z1-.3)];
-  const p=catPt(sc),far=Math.hypot(p[0]-want[0],p[2]-want[2])+Math.abs(p[1]-want[1])*2;
-  if(far>1.6&&sc.catT<=0){catGo(sc,want,'beside');sc.catT=2}
+  const p=catPt(sc),catFl=p[1]>U-.3?U:0;
+  // v6.4 · Micu ti raggiunge solo quando cambi piano (o quando ti siedi): per il resto se ne sta dove si trova
+  if(catFl!==fl&&sc.catT<=0){catGo(sc,want,'beside');sc.catT=2}
  }
  function drawCatWalk(c,sc,s,lt){
   const K=sc.cat,t=sc.time,dir=(project(sc.cam,[sc.catPos[0]+(sc.catDir||0),sc.catPos[1],sc.catPos[2]])||{x:0}).x<0?1:1,ph=t*9;
@@ -1071,6 +1093,8 @@
   for(const sx of [-1,1]){c.beginPath();c.moveTo(hx+sx*.03*s,hy-.06*s);c.lineTo(hx+sx*.08*s,hy-.14*s);c.lineTo(hx+sx*.09*s,hy-.03*s);c.fill()}
   c.fillStyle=rgb(lt(K.muzzle));c.beginPath();c.ellipse(hx-.01*s,hy+.03*s,.055*s,.04*s,0,0,TAU);c.fill();
   c.strokeStyle='rgba(30,20,20,.8)';c.lineWidth=Math.max(1,.008*s);for(const sx of [-1,1]){c.beginPath();c.arc(hx+sx*.035*s,hy-.005*s,.016*s,.2,PI-.2);c.stroke()}
+  if(sc.petting>0){const k=(Math.sin(sc.petStroke)*.5+.5),px=(-.18+k*.34)*s,py=(-.2+Math.sin(k*PI)*.02)*s;
+   c.fillStyle='rgba(230,190,160,.95)';c.beginPath();c.ellipse(px,py,.08*s,.04*s,-.15,0,TAU);c.fill();for(let i=0;i<4;i++){c.beginPath();c.ellipse(px+(.045+i*.013)*s,py+(-.022+i*.013)*s,.04*s,.012*s,.5,0,TAU);c.fill()}}
   c.fillStyle='rgba(255,240,220,.55)';c.font=Math.max(7,.03*s)+'px monospace';c.textAlign='center';c.fillText(sc.petting>0?'♥ prrr':'prrr',.1*s,-.27*s-((t*.5)%1)*.05*s);
   c.restore();
   sc.catScreen={x:x-.05*s,y:y-.1*s,r:.25*s};
@@ -1209,8 +1233,18 @@
    const sd=g(.5);g2.connect(sd);sd.connect(parts.verb);s2.start(t,Math.random()*3);s2.stop(t+2.9);
   }
   function stop(){clearInterval(timer);timer=0;if(master){try{master.gain.setTargetAtTime(0,ctx.currentTime,.2)}catch(e){}const m=master;setTimeout(()=>{try{m.disconnect()}catch(e){}},800)}parts=null;master=null}
+  function duck(on){if(master&&ctx)master.gain.setTargetAtTime(on||muted?0:vol(),ctx.currentTime,.3)}
   function toggle(){muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:vol(),ctx.currentTime,.1);return muted}
   // pagina che si gira: fruscio di carta
+  // v6.4 · miao: sega filtrata da due formanti, intonazione che sale e scende (mi-a-o), un filo di riverbero
+  function meow(v,pn){if(!ctx||!parts)return;const t=ctx.currentTime,dur=.55+Math.random()*.3,f0=520+Math.random()*160,o=ctx.createOscillator(),o2=ctx.createOscillator();o.type='sawtooth';o2.type='triangle';
+   o.frequency.setValueAtTime(f0*.85,t);o.frequency.linearRampToValueAtTime(f0*1.45,t+dur*.35);o.frequency.linearRampToValueAtTime(f0*1.1,t+dur*.75);o.frequency.linearRampToValueAtTime(f0*.8,t+dur);
+   o2.frequency.setValueAtTime(f0*1.7,t);o2.frequency.linearRampToValueAtTime(f0*2.9,t+dur*.35);o2.frequency.linearRampToValueAtTime(f0*1.6,t+dur);
+   const f1=mk('bandpass',900,2.2),f2=mk('bandpass',2400,3),env=g(0),mix=g(.6),pp=pan(clamp(pn||0,-.8,.8));
+   f1.frequency.setValueAtTime(700,t);f1.frequency.linearRampToValueAtTime(1300,t+dur*.4);f1.frequency.linearRampToValueAtTime(650,t+dur);
+   env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(v,t+.07);env.gain.setValueAtTime(v*.9,t+dur*.6);env.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   o.connect(f1);o.connect(f2);o2.connect(mix);mix.connect(f1);f1.connect(env);f2.connect(env);chain(env,pp,parts.inBus);const sd=g(.25);env.connect(sd);sd.connect(parts.verb);
+   o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
   function page(){if(!ctx||!parts)return;burst(parts.PN,parts.inBus,2600,.7,.16,.22,(Math.random()-.5)*.4);setTimeout(()=>{try{burst(parts.WN,parts.inBus,4200,1,.05,.08,0)}catch(e){}},120)}
   // v5.9.9 · canto di balena in lontananza (sostituisce il verso etereo): lamenti lenti che scivolano, armoniche,
   // un filtro passa-basso «subacqueo» e tanto riverbero. Dura al massimo 6 secondi.
@@ -1235,7 +1269,7 @@
   }
   let nextCall=0;
   function maybeCall(sc){if(!ctx||!parts)return;const now=ctx.currentTime;if(!nextCall)nextCall=now+40+Math.random()*50;if(now>nextCall){nextCall=now+180+Math.random()*150;if(!sc.env.gas)call()}} // al massimo una volta ogni 3 minuti
-  return {start,update,purr,thunder,crash,stop,toggle,page,call,maybeCall,ctxRef:()=>ctx,inBusRef:()=>parts&&parts.inBus};
+  return {start,update,duck,purr,meow,thunder,crash,stop,toggle,page,call,maybeCall,ctxRef:()=>ctx,inBusRef:()=>parts&&parts.inBus};
  })();
  /* ───────── input ───────── */
  const joy={x:0,y:0},keys={};let look=null,joyId=null;
@@ -2735,6 +2769,6 @@
   try{if(!state.fortressVisits)state.fortressVisits={};state.fortressVisits[si+':'+pi]=(state.fortressVisits[si+':'+pi]||0)+1}catch(e){}
  }
  function closeFortress(){if(!S)return;try{carried=null;carryBtn.style.display='none';stopJ();juke.classList.remove('on');talkEl.classList.remove('on');closeBook();shelfEl.classList.remove('on');standBtn.style.display='none';joyEl.style.display=''}catch(e){}S=null;try{window.__fzArcadeClose&&window.__fzArcadeClose()}catch(e){}muteGame(false);root.classList.remove('on','photo','out');Snd.stop();if(raf)cancelAnimationFrame(raf);raf=0;joy.x=joy.y=0}
- window.__fzLib={markRead:b=>markRead(b),buildBooks:()=>buildBooks(),openShelf:()=>openShelf(),openBook:i=>{BOOKS=BOOKS||buildBooks();openBook(i)},sitOn:s=>sitOn(s)};window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;window.fortressLightning=()=>{if(S)lightning(S)};
+ window.__fzLib={markRead:b=>markRead(b),buildBooks:()=>buildBooks(),openShelf:()=>openShelf(),openBook:i=>{BOOKS=BOOKS||buildBooks();openBook(i)},sitOn:s=>sitOn(s)};window.openFortress=openFortress;window.closeFortress=closeFortress;window.fortressScene=()=>S;window.__fzDuck=on=>{try{Snd.duck(on)}catch(e){}};window.fortressLightning=()=>{if(S)lightning(S)};
 })();
 

@@ -21,11 +21,14 @@
  function shipSprite(){try{return spriteForShip(state.ships[0],0)}catch(e){return null}}
  function sky(){try{const S=window.fortressScene&&window.fortressScene();const p=S&&S.env&&S.env.pal;if(p&&p.sky)return p.sky}catch(e){}return null}
  function build(){
-  const st=document.createElement('style');st.textContent='#fzHangar{position:fixed;inset:0;z-index:125;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#fzHangar.on{display:block}#fzHangar canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}#fzHangar .hx{position:absolute;top:10px;left:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer}#fzHangar .hm{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ffd890;font:13px monospace;text-shadow:0 1px 2px #000;pointer-events:none}';
+  const st=document.createElement('style');st.textContent='#fzHangar{position:fixed;inset:0;z-index:125;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#fzHangar.on{display:block}#fzHangar canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}#fzHangar .hx{position:absolute;top:10px;left:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer}#fzHangar .hy{position:absolute;top:10px;right:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer;display:none}#fzHangar .hc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:10px;min-width:220px;padding:14px;border:1px solid #6a5a44;border-radius:12px;background:#121014ee;color:#ffd890;font:14px monospace;text-align:center}#fzHangar .hc.on{display:flex}#fzHangar .hc button{padding:12px;border:1px solid #806a4a;border-radius:8px;background:#2a2218;color:#ffe2b0;font:14px monospace;cursor:pointer}#fzHangar .hm{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ffd890;font:13px monospace;text-shadow:0 1px 2px #000;pointer-events:none}';
   document.head.appendChild(st);
-  el=document.createElement('div');el.id='fzHangar';el.innerHTML='<canvas></canvas><div class="hx">⬆ Torna su</div><div class="hm"></div>';document.body.appendChild(el);
+  el=document.createElement('div');el.id='fzHangar';el.innerHTML='<canvas></canvas><div class="hx">⬆ Torna su</div><div class="hy"></div><div class="hm"></div><div class="hc"><b>ASCENSORE</b><button data-f="pool">−6 · 🏊 Piscina</button><button data-f="hangar">−12 · 🚀 Hangar</button><button data-f="stay">✕ Resta nella galleria</button></div>';document.body.appendChild(el);
   cv=el.querySelector('canvas');c=cv.getContext('2d');
-  el.querySelector('.hx').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(H&&(H.ph==='hangar'))goUp()});
+  el.querySelector('.hx').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!H)return;if(H.ph==='pool'&&window.__fzPool&&window.__fzPool.swim()){window.__fzPool.leaveWater();return}if(H.ph==='hangar'||H.ph==='pool')goUp()});
+  el.querySelector('.hy').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!H)return;if(H.ph==='hangar')ride('pool');else if(H.ph==='pool')ride('hangar')});
+  el.querySelectorAll('.hc button').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!H||H.ph!=='choose')return;el.querySelector('.hc').classList.remove('on');const f=b.dataset.f;if(f==='stay'){close();return}ride(f)}));
+  window.__fzPoolUi=()=>ui();
   el.addEventListener('pointerdown',e=>{if(e.target.classList.contains('hx')||!H)return;e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*LW/r.width,y=(e.clientY-r.top)*LH/r.height;tap(x,y)});
   addEventListener('resize',fit);
  }
@@ -33,14 +36,24 @@
  function msg(t){el.querySelector('.hm').textContent=t||''}
  function open(){
   if(!el)build();el.classList.add('on');fit();
-  H={ph:'elev',t:0,dir:1,crew:[...Array(7)].map((_,i)=>({x:R()*LW,y:250+R()*50,v:(R()<.5?-1:1)*(8+R()*10),c:['#ffd35a','#ff8a3a','#5ad7ff','#9cff7a'][i%4]})),dust:[],sparks:[],shipY:0,shipS:1,hatch:0};
-  el.querySelector('.hx').style.display='none';msg('');snd('door');setTimeout(()=>snd('rumble'),700);
+  H={ph:'choose',from:0,to:-12,dest:'hangar',t:0,dir:1,crew:[...Array(7)].map((_,i)=>({x:R()*LW,y:250+R()*50,v:(R()<.5?-1:1)*(8+R()*10),c:['#ffd35a','#ff8a3a','#5ad7ff','#9cff7a'][i%4]})),dust:[],sparks:[],shipY:0,shipS:1,hatch:0};
+  el.querySelector('.hx').style.display='none';el.querySelector('.hy').style.display='none';msg('');el.querySelector('.hc').classList.add('on');
+  try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}
   last=0;if(!raf)raf=requestAnimationFrame(frame);
  }
- function goUp(){H.ph='elevUp';H.t=0;el.querySelector('.hx').style.display='none';msg('');snd('door');setTimeout(()=>snd('rumble'),600)}
- function close(){if(!el)return;el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
+ const FLOOR={pool:-6,hangar:-12};
+ // corsa dell'ascensore verso un piano (dal piano in cui sei)
+ function ride(dest){const from=H.ph==='pool'?-6:H.ph==='hangar'?-12:0;if(H.ph==='pool'&&window.__fzPool)window.__fzPool.stop();
+  H.from=from;H.to=FLOOR[dest];H.dest=dest;H.ph='elev';H.t=0;H.off=0;ui(true);msg('');snd('door');setTimeout(()=>snd('rumble'),650)}
+ function goUp(){if(H.ph==='pool'&&window.__fzPool)window.__fzPool.stop();H.from=H.ph==='pool'?-6:-12;H.to=0;H.ph='elevUp';H.t=0;ui(true);msg('');snd('door');setTimeout(()=>snd('rumble'),600)}
+ function ui(hide){const hx=el.querySelector('.hx'),hy=el.querySelector('.hy');if(hide||!H){hx.style.display='none';hy.style.display='none';return}
+  if(H.ph==='pool'){const sw=window.__fzPool&&window.__fzPool.swim();hx.style.display='';hx.textContent=sw?'🧍 Esci dall’acqua':'⬆ Torna su';hy.style.display=sw?'none':'';hy.textContent='⬇ Hangar';msg(window.__fzPool?window.__fzPool.hint():'')}
+  else if(H.ph==='hangar'){hx.style.display='';hx.textContent='⬆ Torna su';hy.style.display='';hy.textContent='⬆ Piscina'}
+  else{hx.style.display='none';hy.style.display='none'}}
+ function close(){if(!el)return;try{window.__fzPool&&window.__fzPool.stop()}catch(e){}try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}el.querySelector('.hc').classList.remove('on');el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;H=null}
  function shipRect(){const sp=shipSprite();const w=LW*.42,h=sp?w*sp.height/sp.width:w*1.15;return {x:LW/2-w/2,y:200-h/2+H.shipY,w,h,sp}}
  function tap(x,y){
+  if(H.ph==='pool'){if(window.__fzPool&&window.__fzPool.tap(x,y))ui();return}
   if(H.ph!=='hangar')return;const r=shipRect();
   if(x>r.x-10&&x<r.x+r.w+10&&y>r.y-10&&y<r.y+r.h+10){H.ph='open';H.t=0;el.querySelector('.hx').style.display='none';msg('Apertura del tetto dell’hangar…');snd('hatch')}
  }
@@ -59,11 +72,13 @@
  }
  function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(!H)return;H.t+=dt;
   const W=LW;c.setTransform(1,0,0,1,0,0);
-  if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.ph==='elevUp');
-   if(H.t>3.6){if(H.ph==='elev'){H.ph='arrive';H.t=0;snd('door')}else{close();return}}}
+  if(H.ph==='choose'){drawElevator(0,false);return}
+  if(H.ph==='pool'){window.__fzPool.draw(c,W,LH,dt);if(((H.t*2)|0)!==H.lastUi){H.lastUi=(H.t*2)|0;ui()}return}
+  if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.to>H.from);
+   if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
   else{
    drawHangar(dt);
-   if(H.ph==='arrive'){if(!H.counted){H.counted=1;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}}if(H.t>1){H.ph='hangar';H.t=0;el.querySelector('.hx').style.display='';msg('Tocca la nave per decollare')}}
+   if(H.ph==='arrive'){if(!H.counted){H.counted=1;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}}if(H.t>1){H.ph='hangar';H.t=0;ui();msg('Tocca la nave per decollare')}}
    else if(H.ph==='open'){H.hatch=Math.min(1,H.t/2.4);if(H.t>2.6){H.ph='launch';H.t=0;msg('');snd('launch')}}
    else if(H.ph==='launch'){const k=H.t;H.shipY=-Math.pow(Math.max(0,k-.6),2)*70;H.shipS=Math.max(.05,1-Math.max(0,k-.6)*.32);if(k>3.4){H.ph='out';H.t=0}}
    else if(H.ph==='out'){c.fillStyle='rgba(255,255,255,'+Math.min(1,H.t/.6)+')';c.fillRect(0,0,W,LH);if(H.t>.8){launchOut();return}}
@@ -82,7 +97,7 @@
   const closed=t<.7?t/.7:t>3.0?Math.max(0,1-(t-3.0)/.6):1,dw=W*.3*closed;
   c.fillStyle='#9aa2ae';c.fillRect(W*.2,40,dw,LH-80);c.fillRect(W*.8-dw,40,dw,LH-80);c.fillStyle='#6b7280';c.fillRect(W*.2+dw-2,40,2,LH-80);c.fillRect(W*.8-dw,40,2,LH-80);
   // indicatore di piano
-  const floor=up?Math.round(-12+Math.min(1,t/3)*12):Math.round(-Math.min(1,t/3)*12);
+  const fr=H.from??0,to=H.to??-12,floor=Math.round(fr+(to-fr)*Math.min(1,t/3));
   c.fillStyle='#000';c.fillRect(W/2-24,12,48,20);c.fillStyle='#ff9a3a';c.font='bold 12px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText((up?'▲ ':'▼ ')+(floor===0?'T':floor),W/2,22);
   if(sp){const sh=(R()-.5)*1.5;c.translate(sh,0)}
  }
@@ -126,7 +141,7 @@
   if(H.ph==='hangar'&&((H.t*2)|0)%2){c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1;c.strokeRect(r.x-4,r.y-4,r.w+8,r.h+8)}
   c.setTransform(1,0,0,1,0,0);
  }
- window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){H.ph=ph;H.t=0;if(ph==="hangar")el.querySelector(".hx").style.display=""}};
+ window.__fzHangar=open;window.__fzHangarDbg=()=>H&&{ph:H.ph,t:H.t,LW};window.__fzHangarSkip=ph=>{if(H){el.querySelector(".hc").classList.remove("on");if(ph==="pool"){H.ph="pool";H.t=0;window.__fzPool&&window.__fzPool.start();ui();return}H.ph=ph;H.t=0;if(ph==="hangar")ui()}};
  // alla prima partita si comincia dalla Fortezza
  setInterval(()=>{try{
   if(typeof state==='undefined'||!state||state.fortressIntro)return;

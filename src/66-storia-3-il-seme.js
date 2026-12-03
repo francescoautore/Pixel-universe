@@ -204,6 +204,9 @@
  window.__seme={chapters,EPILOGUE};
  // ---- campagna ----
  const isSeme=()=>state.novel&&state.novel.campaign==='seme';
+ // passi e mete speciali valgono anche per la Storia 4 (campagna «figlio»)
+ const isCustom=()=>state.novel&&['seme','figlio'].includes(state.novel.campaign);
+ window.__novelCustomCampaign=isCustom;
  window.novelChaptersSeme=chapters;
  const _sync=window.novelCampaignSync;
  window.novelCampaignSync=function(){if(isSeme()){novelChapters=chapters;return}return _sync&&_sync.apply(this,arguments)};
@@ -230,7 +233,7 @@
  }
  const _rt=novelResolveTarget;
  novelResolveTarget=function(kind){
-  if(isSeme()){
+  if(isCustom()){
    let id=null;
    if(kind==='blood'){try{id=(window.__mysteries()||[]).find(m=>/Sangue/.test(m.name))?.si}catch(e){}if(id==null)id=edgeSystem()}
    else if(kind==='edge')id=state.novel.edgeSi??=edgeSystem();
@@ -246,10 +249,10 @@
  const _begin=novelBeginStep;
  novelBeginStep=function(){
   _begin.apply(this,arguments);
-  if(!isSeme())return;const n=state.novel,st=cur();if(!st)return;
+  if(!isCustom())return;const n=state.novel,st=cur();if(!st)return;
   n.base.arc=(state.arcadePlays||{})[st.g??3]||0;n.base.hv=state.hangarVisits||0;n.base.hl=state.hangarLaunches||0;n.base.der=state.derelictOpened||0;
   n.deepDone=false;
-  if(['fortress','party','arcade','hangar','launch'].includes(st.type))setTimeout(()=>{try{if(isSeme()&&cur()===st&&!fz())openHomeFortress()}catch(e){}},900);
+  if(['fortress','party','arcade','hangar','launch'].includes(st.type))setTimeout(()=>{try{if(isCustom()&&cur()===st&&!fz())openHomeFortress()}catch(e){}},900);
  };
  function openHomeFortress(){
   let si=state.system,list=(systems[si].planets||[]).map((p,i)=>({p,i})).filter(o=>!o.p.gone&&o.p.population>0);
@@ -261,7 +264,7 @@
  window.openHomeFortress=openHomeFortress;
  const _done=novelStepDone;
  novelStepDone=function(){
-  if(isSeme()){const n=state.novel,st=cur(),b=n.base||{};
+  if(isCustom()){const n=state.novel,st=cur(),b=n.base||{};
    switch(st?.type){
     case 'fortress':return !!fz();
     case 'party':return !!(fz()&&fz().party);
@@ -275,18 +278,18 @@
   return _done.apply(this,arguments);
  };
  // fine di un abbordaggio: le discese del seme si completano aprendo il baule (o sopravvivendo fino in fondo)
- addEventListener('pu-derelict',e=>{try{const d=e.detail;if(!isSeme())return;const st=cur();if(st?.type==='deep'&&d.id===deepId(st)&&(d.opened||d.how==='won'))state.novel.deepDone=true;
+ addEventListener('pu-derelict',e=>{try{const d=e.detail;if(!isCustom())return;const st=cur();if(st?.type==='deep'&&d.id===deepId(st)&&(d.opened||d.how==='won'))state.novel.deepDone=true;
    if(st?.type==='deep'&&d.id===deepId(st)&&!d.opened)toast('Non hai raggiunto il fondo: riprova dal pannello della storia');}catch(err){}});
  // ---- azione per ogni passo: un pulsante che porta sempre avanti ----
  function stepAction(){
-  const st=cur();if(!st||!isSeme())return null;
+  const st=cur();if(!st||!isCustom())return null;
   switch(st.type){
    case 'fortress':case 'party':case 'arcade':case 'hangar':case 'launch':
     return {label:'🏔️ Apri la Fortezza',fn:()=>{close();if(!fz())openHomeFortress();
      if(st.type==='arcade')setTimeout(()=>window.__fzArcade&&window.__fzArcade(st.g??3),500);
      if(st.type==='hangar'||st.type==='launch')setTimeout(()=>window.__fzHangar&&window.__fzHangar(),500)}};
-   case 'deep':return {label:'🔦 Scendi con Nara',fn:()=>{close();try{window.closeFortress&&window.closeFortress()}catch(e){}
-    window.__derelicts.startCustom({id:deepId(st),name:st.name,seed:st.seed+(st.hostile?0:0),si:state.system,ang:0},[{key:'nara',kind:'crew',name:'Nara Vey',sub:'Cartografa',seed:9301}])}};
+   case 'deep':return {label:st.actLabel||(state.novel.campaign==='seme'?'🔦 Scendi con Nara':'🔦 Sali a bordo'),fn:()=>{close();try{window.closeFortress&&window.closeFortress()}catch(e){}
+    window.__derelicts.startCustom({id:deepId(st),name:st.name,seed:st.seed,si:state.system,ang:0},st.squad||(state.novel.campaign==='seme'?[{key:'nara',kind:'crew',name:'Nara Vey',sub:'Cartografa',seed:9301}]:[]))}};
    case 'board':{
     let best=null,bd=1e18;try{const gone=state.derelictGone||{},done=state.derelictsDone||{};for(const d of window.__derelicts.all()){if(gone[d.id]||done[d.id])continue;const p=window.__derPos(d.id);const same=(state.derelictPos?.[d.id]?.si??d.si)===state.system;const dd=same?Math.hypot(p.x-state.x,p.y-state.y):1e9+Math.hypot(systems[d.si].x-current().x,systems[d.si].y-current().y);if(dd<bd){bd=dd;best=d}}}catch(e){}
     if(best&&bd<1e9)return {label:'☠ Raggiungi la nave abbandonata',fn:()=>{close();window.__derGo(best.id)}};
@@ -298,7 +301,7 @@
  }
  window.semeStepAction=stepAction;
  // la nave del simbolo conta come abbordaggio se non restano navi abbandonate
- addEventListener('pu-derelict',e=>{try{if(isSeme()&&cur()?.type==='board'&&e.detail.id==='seme_nave'&&e.detail.opened)state.derelictOpened=(state.derelictOpened||0)}catch(err){}});
+ addEventListener('pu-derelict',e=>{try{if(isCustom()&&cur()?.type==='board'&&e.detail.id==='seme_nave'&&e.detail.opened)state.derelictOpened=(state.derelictOpened||0)}catch(err){}});
  // pulsante sotto l'obiettivo della storia
  setInterval(()=>{try{
   const hint=document.getElementById('novelHint');if(!hint)return;
@@ -313,7 +316,7 @@
  // scelte: legame con Nara e bandiere della storia
  const _pick=novelPick;
  novelPick=function(i){
-  try{if(isSeme()){const n=state.novel,o=novelChapters[n.ch]?.choice?.options[i];if(o&&n.phase==='outro'){n.bond=(n.bond||0)+(o.bond||0)}}}catch(e){}
+  try{if(isCustom()){const n=state.novel,o=novelChapters[n.ch]?.choice?.options[i];if(o&&n.phase==='outro'){n.bond=(n.bond||0)+(o.bond||0)}}}catch(e){}
   return _pick.apply(this,arguments);
  };
  const _fin=novelFinishChapter;
