@@ -278,13 +278,13 @@
   c.save();c.globalCompositeOperation='lighter';
   // cono del raggio traente che si apre dal portellone
   for(const p of pulled){
-   const g=c.createLinearGradient(h.x,h.y,p.x,p.y);g.addColorStop(0,'rgba(140,255,235,.13)');g.addColorStop(1,'rgba(140,255,235,0)');
+   const g=c.createLinearGradient(h.x,h.y,p.x,p.y);g.addColorStop(0,'rgba(140,255,235,.065)');g.addColorStop(1,'rgba(140,255,235,0)');
    const a=Math.atan2(p.y-h.y,p.x-h.x),w=Math.max(2,Math.hypot(p.x-h.x,p.y-h.y)*.05);
    c.fillStyle=g;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(p.x+Math.cos(a+1.57)*w,p.y+Math.sin(a+1.57)*w);c.lineTo(p.x+Math.cos(a-1.57)*w,p.y+Math.sin(a-1.57)*w);c.closePath();c.fill();
   }
   for(const sp of sparks){const k2=(nowP-sp.t)/350;c.fillStyle='rgba(190,255,240,'+(.4*(1-k2)).toFixed(2)+')';c.beginPath();c.arc(sp.x,sp.y,(2+k2*7)/Math.max(.5,z),0,TAU);c.fill()}
   // portellone aperto e anelli di risucchio
-  const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.35*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
+  const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.175*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
   c.restore();
   c.save();c.translate(h.x,h.y);c.rotate(h.a);c.fillStyle='#0d1a20';c.fillRect(-4,-2,8,4);c.fillStyle='rgba(160,255,240,.45)';c.fillRect(-3.4,-1.2,6.8,2.4);c.restore();
  }
@@ -301,8 +301,8 @@
    if(p.sys!==state.system)continue;
    const fa=p.fade?Math.max(0,1-(now-p.fade)/2500):1;if(fa<=0)continue;ctx.globalAlpha=Math.min(1,fa);
    // rottami degli scafi: piccoli e scuri come quelli della nube, da sprite in cache
-   if(!p.tag&&(p.kind==='plate'||p.kind==='strut'||p.kind==='crate')){const k=Math.max(p.s*.5,.65/z)*(p.shrink||1)/3,spr=darkSprite(p.kind,(p.ph*1000|0)%5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(spr,-20*k,-20*k,40*k,40*k);ctx.restore();if(Math.sin(p.rot*2+p.ph)>.985)glint(ctx,p.x,p.y,Math.max(.5,.6/z));continue}
-   const bk=p.kind==='body'?1.3:1;
+   if(!p.tag&&(p.kind==='plate'||p.kind==='strut'||p.kind==='crate')){const k=Math.max(p.s*.5,.65/z)*(p.shrink||1)/3*(p.pull&&now>=p.pull?3:1),spr=darkSprite(p.kind,(p.ph*1000|0)%5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(spr,-20*k,-20*k,40*k,40*k);ctx.restore();if(Math.sin(p.rot*2+p.ph)>.985)glint(ctx,p.x,p.y,Math.max(.5,.6/z));continue}
+   const bk=(p.kind==='body'?1.3:1)*(p.pull&&now>=p.pull?3:1); // v6.13: pezzi aspirati 3× più grandi
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);paintPiece(ctx,p.kind,Math.max(p.s,(p.tag?.33:1.1)/z)*(p.shrink||1)*bk,p.color,(p.ph*1000)|0,p.species);ctx.restore();
    if(Math.sin(p.rot*2+p.ph)>.97)glint(ctx,p.x,p.y,Math.max(.7,1/z)*(p.tag?.4:1));
   }

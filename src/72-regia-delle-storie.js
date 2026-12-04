@@ -99,6 +99,8 @@
  function show(run){
   if(novelSceneRun!==run){hideBox();return}
   const line=run.lines[run.i],m=novelMember(line.who),last=run.i>=run.lines.length-1,pl=place(),fz=pl!=='map';
+  // v6.13: ciò che il testo racconta succede davvero — il gigante passa lungo le vetrate guardando la roccia
+  if((line.cue==='giant'||/ombra enorme[^.]*\. Il gigante/.test(line.text))&&!run['giant'+run.i]){run['giant'+run.i]=1;try{if(pl==='fortress'||pl==='fortress-out')window.__fzGiantStory&&window.__fzGiantStory('n')}catch(e){}}
   if(isPresent(run,line)||(pl==='board'&&run.spec==null&&present(line.who,line))){try{const d=dur(line.text);
    if(pl==='hangar'){const HS=window.__hangarStage;HS.actor(line.who,line.pose==='lie'?{lie:true,xf:.5}:{});HS.talk(line.who,d)}
    else if(pl==='fortress'){cast(line.who);ST().lookAt(line.who);ST().talk(line.who,d)}

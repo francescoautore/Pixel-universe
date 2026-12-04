@@ -3503,11 +3503,22 @@ function buyShip(type,quantity=1,escortFor=null){
  log('Cantiere avviato: '+quantity+' '+spec.name+' · '+shipBuildMs/1000+' secondi');save(0,false);if(escortFor)escortMenu(escortFor);else shipyard(type,quantity);toast('Costruzione avviata · pronta tra '+shipBuildMs/1000+' secondi');
 }
 function fleetCategoryOptions(category){
- return '<option value="all"'+(category==='all'?' selected':'')+'>Tutta la flotta</option>'+
-  identityOptions(Object.fromEntries(shipTypes.map(({name},i)=>[i,name])),category);
+ const fams={},types={};
+ state.ships.forEach(sh=>{const sp=shipTypes[sh.type];if(!sp)return;const f=sp.family||'Altro';fams[f]=(fams[f]||0)+1;types[sh.type]=(types[sh.type]||0)+1});
+ const opt=(v,t)=>'<option value="'+v+'"'+(String(category)===v?' selected':'')+'>'+t+'</option>';
+ const FN={Esplorazione:'🔭 Esplorazione',Commercio:'📦 Commercio',Mineraria:'⛏️ Mineraria',Coloniale:'🏙️ Coloniale',Militare:'⚔️ Militare',Portaerei:'🛩️ Portacaccia'};
+ return opt('all','Tutta la flotta ('+state.ships.length+')')+
+  '<optgroup label="Per categoria">'+Object.keys(fams).map(f=>opt('fam:'+f,(FN[f]||f)+' ('+fams[f]+')')).join('')+'</optgroup>'+
+  '<optgroup label="Per modello">'+Object.keys(types).map(t=>opt('type:'+t,shipTypes[t].name+' ('+types[t]+')')).join('')+'</optgroup>';
 }
 function selectedFleet(category){
- return state.ships.map((ship,index)=>({ship,index})).filter(({ship})=>category==='all'||String(ship.type)===category);
+ category=String(category);
+ return state.ships.map((ship,index)=>({ship,index})).filter(({ship})=>{
+  if(category==='all')return true;
+  if(category.startsWith('fam:'))return (shipTypes[ship.type]?.family||'Altro')===category.slice(4);
+  if(category.startsWith('type:'))return String(ship.type)===category.slice(5);
+  return String(ship.type)===category;
+ });
 }
 function moduleInstallQuote(entries,id){
  const part=moduleKinds.find(([,key])=>key===id);
@@ -3531,28 +3542,61 @@ function applyModulePlan(plan,id){
  shipCache.clear();
  return true;
 }
-function fleetUpgradeMenu(id='engine',category='all'){
- openMenu('fleetUpgrades',()=>fleetUpgradeMenu(id,category),`
-  <h2>Aggiorna flotta</h2><p>🪙 Token moduli ${window.relTokensLabel?window.relTokensLabel():''}</p>${window.tokenTableHtml?window.tokenTableHtml():''}
-  <div class="chips">${btn('Livrea comune',()=>fleetLiveryMenu(category))}</div>
+// v6.13: potenziamento in blocco per categoria/modello, più livelli e più moduli in un solo tocco
+function fleetBatchPlan(entries,ids,steps,dry){
+ const snap=entries.map(e=>{const bp=shipBlueprint(e.ship,e.index);return [bp,{...(bp.modules||{})}]});
+ let budget=dry?Infinity:state.credits,price=0,count=0,maxed=0,short=false;const ships=new Set(),names=[];
+ for(const id of ids){
+  for(let r=0;r<steps;r++){
+   const plan=moduleInstallQuote(entries,id);if(r===0)maxed=Math.max(maxed,plan.maxed||0);
+   if(!plan.jobs.length)break;
+   let did=0;
+   for(const {bp,level} of plan.jobs){
+    const cost=Math.round(plan.part[2]*(level+1)*(1+bp.level*.18)*(1+.25*Math.max(0,level-1)));
+    if(cost>budget){short=true;continue}
+    budget-=cost;price+=cost;bp.modules??={};bp.modules[id]=level+1;count++;did++;
+    const e=entries.find(x=>x.ship.blueprint===bp);if(e)ships.add(e.index);
+   }
+   if(plan.part&&!names.includes(plan.part[0]))names.push(plan.part[0]);
+   shipCache.clear();
+   if(!did)break;
+  }
+ }
+ if(dry){for(const [bp,m] of snap)bp.modules=m;shipCache.clear()}
+ return {price,count,ships:ships.size,maxed,short,names};
+}
+function fleetUpgradeMenu(id='engine',category='all',steps=1){
+ const ids=Array.isArray(id)?id:[id];
+ const lv=[[1,'+1 livello'],[2,'+2 livelli'],[3,'+3 livelli'],[5,'+5 livelli'],[99,'Fino al massimo']];
+ openMenu('fleetUpgrades',()=>fleetUpgradeMenu(ids,category,steps),`
+  <h2>Aggiorna flotta</h2><p class="muted">Scegli una categoria o un modello: i moduli si montano su tutte le navi del gruppo insieme.</p>
   <div class="identity-form">
    <label>Navi<select id="batchCategory">${fleetCategoryOptions(category)}</select></label>
-   <label>Modulo<select id="batchModule">${identityOptions(Object.fromEntries(moduleKinds.map(([name,key])=>[key,name])),id)}</select></label>
+   <label>Livelli<select id="batchSteps">${lv.map(([v,t])=>'<option value="'+v+'"'+(v===steps?' selected':'')+'>'+t+'</option>').join('')}</select></label>
   </div>
+  <p style="margin:.4em 0 .2em">Moduli da aggiungere</p>
+  <div class="chips" id="batchMods">${moduleKinds.map(([name,key])=>'<label class="chip" style="display:inline-flex;gap:.35em;align-items:center;padding:.35em .6em;border:1px solid #4b6b80;margin:2px;cursor:pointer"><input type="checkbox" value="'+key+'"'+(ids.includes(key)?' checked':'')+'>'+name+'</label>').join('')}</div>
   <p id="batchQuote" aria-live="polite"></p>
-  <div class="chips">${btn('Installa su tutte le navi selezionate',()=>{
-   const key=$('batchModule').value,group=$('batchCategory').value,plan=moduleInstallQuote(selectedFleet(group),key);
-   if(!applyModulePlan(plan,key))return;
-   log(plan.part[0]+' potenziati su '+plan.jobs.length+' navi · '+fleetCredits(plan.price));
-   save(0,false);fleetUpgradeMenu(key,group);
-   toast('Modulo installato su '+plan.jobs.length+' navi · −'+fleetCredits(plan.price));
-  })}</div>`);
+  <div class="chips">${btn('Installa sul gruppo selezionato',()=>{
+   const sel=[...document.querySelectorAll('#batchMods input:checked')].map(x=>x.value),group=$('batchCategory').value,st=+$('batchSteps').value||1;
+   if(!sel.length){toast('Scegli almeno un modulo');return}
+   const res=fleetBatchPlan(selectedFleet(group),sel,st,false);
+   if(!res.count){toast(res.short?'Servono più crediti':'Nessuna nave idonea (al massimo, slot pieni, licenza o token esauriti)');return}
+   state.credits-=res.price;
+   if(sel.includes('cargo'))syncCargoCapacity();
+   log(res.names.join(', ')+' · '+res.count+' moduli su '+res.ships+' navi · '+fleetCredits(res.price));
+   save(0,false);fleetUpgradeMenu(sel,group,st);
+   toast(res.count+' moduli installati su '+res.ships+' navi · −'+fleetCredits(res.price)+(res.short?' · crediti finiti prima della fine':''));
+  })}${btn('Livrea comune',()=>fleetLiveryMenu('all'))}</div>`);
  const update=()=>{
-  const plan=moduleInstallQuote(selectedFleet($('batchCategory').value),$('batchModule').value);
-  $('batchQuote').textContent=plan.jobs.length+' navi da potenziare · '+plan.maxed+' escluse (già al massimo, slot pieni, licenza o token esauriti) · Totale '+
-   fleetCredits(plan.price)+(state.credits<plan.price?' · Crediti insufficienti':'');
+  const sel=[...document.querySelectorAll('#batchMods input:checked')].map(x=>x.value);
+  if(!sel.length){$('batchQuote').textContent='Nessun modulo scelto';return}
+  const g=selectedFleet($('batchCategory').value),res=fleetBatchPlan(g,sel,+$('batchSteps').value||1,true);
+  $('batchQuote').textContent=g.length+' navi nel gruppo · '+res.count+' moduli da montare su '+res.ships+' navi'+(res.maxed?' · '+res.maxed+' escluse (al massimo, slot o token esauriti)':'')+' · Totale '+
+   fleetCredits(res.price)+(state.credits<res.price?' · Crediti insufficienti: monterò quelli che puoi pagare':'');
  };
- $('batchCategory').onchange=$('batchModule').onchange=update;update();
+ $('batchCategory').onchange=$('batchSteps').onchange=update;
+ document.querySelectorAll('#batchMods input').forEach(x=>x.onchange=update);update();
 }
 function fleetLiveryMenu(category='all'){
  const options=items=>'<option value="">Mantieni per nave</option>'+identityOptions(Object.fromEntries(items.map(x=>[x,x])),'');

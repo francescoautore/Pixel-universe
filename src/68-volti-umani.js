@@ -205,7 +205,12 @@
    if(cv.style.width!==a.img.offsetWidth+'px'){cv.style.width=a.img.offsetWidth+'px';cv.style.height=a.img.offsetHeight+'px';cv.style.left=a.img.offsetLeft+'px';cv.style.top=a.img.offsetTop+'px'}
    if(now>a.nextBlink){a.blinkUntil=now+120;a.nextBlink=now+(Math.random()<.15?260:2400+Math.random()*3800)}
    if(now>a.nextGaze){a.gaze=[0,0,-1,1][Math.floor(Math.random()*4)];a.nextGaze=now+1500+Math.random()*3500}
-   const mouth=a.wrap.dataset.mouth||null,talking=!!mouth&&mouth!=='closed';
+   let mouth=a.wrap.dataset.mouth||null;if(mouth!==a.lastMouth){a.lastMouth=mouth;if(mouth&&mouth!=='closed')a.realAt=now}
+   // v6.13: chi parla muove le labbra anche senza voce registrata (dialoghi delle storie, finché la battuta «dura»)
+   {const box=a.wrap.closest('.rg-box,.novel-line,#voiceBroadcast'),bt=box?box.textContent:'';
+    if(box&&bt!==a.simKey){a.simKey=bt;a.simUntil=now+Math.min(9000,900+bt.length*55)}
+    if(box&&now<(a.simUntil||0)&&now-(a.realAt||-1e9)>600){const k=Math.floor((now+a.phase*1000)/105),ph=(k*7+(k>>2)*3)%6;mouth=['open','small','closed','round','open','small'][ph]}}
+   const talking=!!mouth&&mouth!=='closed';
    const line=a.wrap.closest('.novel-line,#voiceBroadcast,.crew-card,.line')||a.wrap.parentElement;
    const txt=line?line.textContent:'';const expr=a.txtCache===txt?a.expr:(a.txtCache=txt,a.expr=exprOf(txt));
    const t=now/1000+a.phase;
@@ -219,7 +224,7 @@
  requestAnimationFrame(tick);
  window.__faces={specOf,exprOf,live};
  // v6.5 · il protagonista è sempre lo stesso: uomo, capelli e occhi castani (in tutte le storie)
- try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
+ try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,glasses:0,skinTone:['#8a5a50','#c98f7e','#ebb9a0','#fad3bc','#fff0e0'],hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
  window.__faceSpec=m=>{try{return specOf(m)}catch(e){return null}};
  // v6.8 · la testa del ritratto (senza sfondo) per vestire le figure 3D, in pixel e a bordo: stessa faccia dei menu
  const hsl=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));const x=v=>Math.round(v*255).toString(16).padStart(2,'0');return '#'+x(f(0))+x(f(8))+x(f(4))};
@@ -247,7 +252,16 @@
   try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
    const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+(mouth||'')+(blink?'b':'');let cv=headCache.get(k);if(cv)return cv;
    const b=baseCanvas(s,m),tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');t.drawImage(b.head,0,0);
-   drawFeatures(t,s,{expr:'neutral',mouth:mouth||null,blink:!!blink,gaze:0,ox:0,oy:0},0,0);
+   if(s.nara){ // v6.13: il volto disegnato a mano dei menu, senza tratti generati sopra; bocca e palpebre ritoccate sul disegno
+    const R=(col,x,y,w,h)=>{t.fillStyle=col;t.fillRect(x,y,w,h)};
+    if(mouth==='open'||mouth==='round'){R('#c4506a',33,41,7,1);R('#3a1216',34,42,5,mouth==='round'?3:2);R('#f4efe6',35,42,3,1);R('#de6b84',33,44,7,1)}
+    else if(mouth==='small'){R('#3a1216',35,42,3,1)}
+    if(blink){R('#f4cdb0',28,30,6,3);R('#f4cdb0',39,30,6,3);R('#140a0d',28,32,6,1);R('#140a0d',39,32,6,1)}
+    // capelli tagliati a punta morbida, niente giacca: la testa si stacca pulita dal ritratto
+    const id=t.getImageData(0,0,W,H),d=id.data;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ex=(x+.5-36)/21.5,ey=(y+.5-33)/27,neck=x>=30&&x<42&&y>=46&&y<57;if(ex*ex+ey*ey>1&&!neck)d[(y*W+x)*4+3]=0;if(y>=57&&!(ex*ex+ey*ey<=1&&(x<30||x>=42)))d[(y*W+x)*4+3]=0}
+    t.putImageData(id,0,0);
+   }else drawFeatures(t,s,{expr:'neutral',mouth:mouth||null,blink:!!blink,gaze:0,ox:0,oy:0},0,0);
    cv=document.createElement('canvas');cv.width=HC.w;cv.height=HC.h;const cc=cv.getContext('2d');cc.drawImage(tmp,HC.x,HC.y,HC.w,HC.h,0,0,HC.w,HC.h);cleanEdges(cc,HC.w,HC.h,s);headCache.set(k,cv);return cv}catch(e){return null}};
  function cleanEdges(cc,w,h,s){const im=cc.getImageData(0,0,w,h),d=im.data,on=new Uint8Array(w*h);
   for(let i=0;i<w*h;i++){if(d[i*4+3]>=110){d[i*4+3]=255;on[i]=1}else d[i*4+3]=0}

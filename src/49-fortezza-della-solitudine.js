@@ -1383,12 +1383,8 @@
   for(const f of sc.poolF)if(f.uw){const q=project(cam,f.cen);if(q&&q.z<16)glow(c,q,(under?1.4:.9)*F/q.z,mix(L,[255,255,255],.3),under?.4:.22)}
   {const q=project(cam,[0,2.65,.05]);if(q)glow(c,q,.8*F/q.z,[255,190,110],.2)}
   c.restore();
-  // il compagno di storia in acqua fino alle spalle
-  const C=P.comp;C&&(C.scr=null);
-  if(C&&window.__pxPerson&&!under){try{const Lk=C.look||(C.look=window.__pxLook(C.key)),q=project(cam,[C.x,PL.WY-1.15,C.z]),qw=project(cam,[C.x,PL.WY,C.z]);
-   if(q&&qw&&q.z>.4){const hh=(Lk.child?1.4:1.72)*F/q.z,tk=performance.now()<C.talkUntil,mm=typeof novelCast!=='undefined'&&novelCast[C.key];
-    window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:tk,clip:qw.y-q.y,face:mm&&window.__faceHead?window.__faceHead(mm,tk&&Math.floor(performance.now()/130)%2?'open':null):null});
-    c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q.x,qw.y,hh*.22,hh*.04,0,0,TAU);c.stroke();C.scr={x:q.x,y:q.y,h:hh,wy:qw.y}}}catch(e){}}
+  // v6.13: bagnanti (solo durante una festa) — corpo visibile sotto il pelo dell'acqua, testa fuori
+  try{drawSwimmers(c,sc,cam,under,L)}catch(e){}
   // vapore leggero che sale dall'acqua calda
   if(!under)for(const p of P.steam){const q=project(cam,[p.x,p.y,p.z]);if(!q||q.z<.3)continue;const r=p.r*F/q.z;if(r<.6)continue;const a=.11*Math.sin(Math.PI*p.life/p.max);if(a<=.003)continue;
    const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,'rgba(236,236,242,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(236,236,242,0)');c.fillStyle=g;c.fillRect(q.x-r,q.y-r,r*2,r*2)}
@@ -1397,6 +1393,41 @@
    c.save();c.globalCompositeOperation='lighter';for(let k=0;k<6;k++){const x=((k*.29+sc.time*.02)%1)*RW;c.fillStyle=rgb(mix(L,[255,255,255],.5),.05);c.beginPath();c.moveTo(x,0);c.lineTo(x+RW*.08,0);c.lineTo(x+RW*.2+k*6,RH);c.lineTo(x+RW*.05,RH);c.fill()}c.restore();
    c.strokeStyle='rgba(220,240,255,.6)';for(const b of P.bub){c.beginPath();c.arc(b.x*RW,b.y*RH,b.r,0,TAU);c.stroke()}}
  }
+ const SUITS=['#1d3a6a','#8a1f3a','#1f6a5a','#2a2a30','#c8642a','#5a2a7a','#d0b040'];
+ function swimLook(w){if(w.look)return w.look;let L0=null;try{L0=window.__pxLook(w.key||w.m)}catch(e){}L0=L0||{skin:'#d8a283',hair:'#3a2418',top:'#354452',legs:'#262832',f:false,lip:'#b86a60'};
+  w.look={...L0,top:SUITS[w.i%SUITS.length],legs:L0.skin};return w.look}
+ function swimFace(w,tk){if(!window.__faceHead||!w.m)return null;const now=performance.now();return window.__faceHead(w.m,tk&&Math.floor(now/130)%2?'open':null,!tk&&((now/1000+w.i*1.7)%4)<.12)}
+ let swimCv=null;function swimBuf(w,h){if(!swimCv)swimCv=document.createElement('canvas');if(swimCv.width<w)swimCv.width=w;if(swimCv.height<h)swimCv.height=h;return swimCv}
+ function drawSwimmers(c,sc,cam,under,Lc){
+  const P=sc.pool;if(!P||!P.swimmers)return;const deep=mix([8,42,60],Lc,.24),now=performance.now();
+  const list=P.swimmers.map(w=>({w,q:project(cam,[w.x,PL.WY-1.15,w.z]),qw:project(cam,[w.x,PL.WY,w.z])})).filter(o=>o.q&&o.qw&&o.q.z>.35).sort((a,b)=>b.q.z-a.q.z);
+  for(const {w,q,qw} of list){w.scr=null;const Lk=swimLook(w),hh=(Lk.child?1.4:1.72)*F/q.z,tk=now<w.talkUntil,face=swimFace(w,tk),cl=qw.y-q.y;
+   if(under){window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:false,bubble:false,noShadow:true,face});w.scr={x:q.x,y:q.y,h:hh,wy:qw.y};continue}
+   // parte sommersa: si vede attraverso l'acqua, più tenue e tinta del colore della vasca
+   {const bw=Math.ceil(hh*1.2),bh=Math.ceil(hh*1.3),oc=swimBuf(bw,bh),ox=oc.getContext('2d');ox.clearRect(0,0,bw,bh);
+    window.__pxPerson(ox,bw/2,bh-2,hh,Lk,{talk:false,bubble:false,noShadow:true});
+    ox.globalCompositeOperation='source-atop';ox.fillStyle=rgb(deep,.45);ox.fillRect(0,0,bw,bh);ox.globalCompositeOperation='source-over';
+    c.save();c.beginPath();c.rect(q.x-hh,qw.y,hh*2,hh*1.2);c.clip();c.globalAlpha=.7;const wob=Math.sin(sc.time*2.2+w.i)*hh*.012;c.drawImage(oc,0,0,bw,bh,q.x-bw/2+wob,q.y-bh+2,bw,bh);c.globalAlpha=1;
+   c.globalCompositeOperation='lighter';c.strokeStyle=rgb(mix(Lc,[255,255,255],.5),.12);for(let k=0;k<3;k++){const yy=qw.y+(q.y-qw.y)*(.2+k*.27)+Math.sin(sc.time*2+k+w.i)*1.5;c.beginPath();c.moveTo(q.x-hh*.25,yy);c.quadraticCurveTo(q.x,yy+3,q.x+hh*.25,yy);c.stroke()}
+   c.restore()}
+   // spalle e testa fuori dall'acqua
+   window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:tk,clip:cl,noShadow:true,face});
+   c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q.x,qw.y,hh*.22,hh*.04,0,0,TAU);c.stroke();
+   w.scr={x:q.x,y:q.y,h:hh,wy:qw.y}}
+ }
+ function partySwimmers(sc){
+  const P=sc.pool;if(!P)return;
+  if(!sc.party){if(P.swimmers&&P.swimmers.length){P.swimmers=[];try{if(talkEl.classList.contains('on')&&P.talkWith)talkEl.classList.remove('on')}catch(e){}}return}
+  if(P.swimmers&&P.swimmers.length)return;
+  const ppl=(sc.party.people||[]).filter(p=>p.g&&p.fade!==-1),out=[];let comp=null;try{comp=window.__fzPool&&window.__fzPool.companion&&window.__fzPool.companion()}catch(e){}
+  const pick=[];if(comp){const g=ppl.find(p=>p.g.key===comp);pick.push(g?g.g:{id:'st:'+comp,key:comp,name:(novelCast[comp]||{}).name||comp,kind:'story',seed:(novelCast[comp]||{}).seed})}
+  for(const p of ppl){if(pick.length>=6)break;if(!pick.some(g=>g.id===p.g.id))pick.push(p.g)}
+  const spots=[[1.3,4.6],[-1.4,5.5],[.4,6.6],[-.6,8.2],[1.6,8.9],[-1.7,7.2]];
+  pick.forEach((g,i)=>{const m=g.key&&typeof novelCast!=='undefined'?novelCast[g.key]:g.member||{name:g.name,seed:g.seed||7,species:g.species??3,role:g.role||'Pilota'};
+   out.push({i,g,key:g.key||null,m,bx:spots[i%6][0],bz:spots[i%6][1],x:spots[i%6][0],z:spots[i%6][1],ph:Math.random()*20,talkUntil:0,scr:null})});
+  P.swimmers=out;if(out.length)toast('🎉 '+out.length+' ospiti sono scesi in piscina');
+ }
+ const POOL_OPEN=['Vieni, l’acqua è perfetta.','Se mi schizzi, ti affogo. Con affetto.','Da qui il temporale sembra lontanissimo.','Non uscirei più. Mai più.','Chi ha avuto l’idea di una piscina dentro una montagna? Genio.','Cambia colore alle luci, dai.'];
  function stepPool(sc,dt){
   const P=sc.pool,cam=sc.cam,{HW,BACK,PX,PZ0,PZ1,WY}=PL,FP=window.__fzPool,sw=FP?FP.swim():0;P.t+=dt;
   let jx=joy.x,jy=joy.y;if(keys.w||keys.ArrowUp)jy-=1;if(keys.s||keys.ArrowDown)jy+=1;if(keys.d)jx+=1;if(keys.a)jx-=1;if(keys.ArrowLeft)cam.yaw-=dt*1.6;if(keys.ArrowRight)cam.yaw+=dt*1.6;
@@ -1421,7 +1452,10 @@
   for(const r of P.rip)r.r+=dt*.6;P.rip=P.rip.filter(r=>r.r<2);
   if(sw===2&&Math.random()<dt*6)P.bub.push({x:.35+Math.random()*.3,y:1.02,r:1+Math.random()*2,v:.12+Math.random()*.15});
   for(const b of P.bub){b.y-=b.v*dt;b.x+=Math.sin(P.t*4+b.r*9)*.001}P.bub=P.bub.filter(b=>b.y>-.05);
-  if(P.comp){const C=P.comp;C.x=1.4*Math.sin(P.t*.11+1)+.3;C.z=7+2.6*Math.sin(P.t*.07)}
+  partySwimmers(sc);
+  for(const w of P.swimmers||[]){const busy=P.talkWith===w&&talkEl.classList.contains('on');if(!busy){w.x=clamp(w.bx+.7*Math.sin(P.t*.13+w.ph),-PX+.45,PX-.45);w.z=clamp(w.bz+.9*Math.sin(P.t*.09+w.ph*1.3),PZ0+.5,PZ1-.6)}
+   if(Math.random()<dt*.5)P.rip.push({x:w.x,z:w.z,r:.08})}
+  if(P.talkWith&&!talkEl.classList.contains('on'))P.talkWith=null;
  }
  const poolUiEl=document.createElement('div');poolUiEl.id='fzpoolui';
  poolUiEl.innerHTML='<div class="pb"><button data-a="up">⬆ Torna su</button><button data-a="hangar">⬇ Hangar</button><button data-a="dive">🤿 Sotto</button><button data-a="out">🧍 Esci dall’acqua</button></div><div class="ph"></div>';
@@ -1438,7 +1472,7 @@
  function enterPool(){if(!S)return;if(S.outside)setOutside(false);if(S.sit)try{standUp()}catch(e){}
   S.poolPrev=S.cam;S.cam={x:0,y:1.62,z:.95,yaw:0,pitch:-.1};S.poolF=S.poolF||buildPool();
   const FP=window.__fzPool;S.pool={t:0,steam:[],rip:[],bub:[],comp:null,say:null,sayT:0};
-  try{FP&&FP.start();FP&&FP.setSwim&&FP.setSwim(0);const k=FP&&FP.companion&&FP.companion();if(k)S.pool.comp={key:k,x:1.5,z:6,talkUntil:0}}catch(e){}
+  S.pool.swimmers=[];try{FP&&FP.start();FP&&FP.setSwim&&FP.setSwim(0)}catch(e){} // v6.13: senza festa la piscina è vuota
   for(let i=0;i<30;i++)stepPool(S,.1);S.cam.x=0;S.cam.z=.95;S.cam.y=1.62;
   root.classList.add('pool');joyEl.style.display='';try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}poolUi();
   try{state.poolVisits=(state.poolVisits||0)+1}catch(e){}toast('🏊 Piano −6 · la piscina calda nella roccia')}
@@ -1447,7 +1481,11 @@
   if(S.elev){Object.assign(S.cam,{x:S.elev.x+.95,z:S.elev.z,y:1.62,yaw:PI/2,pitch:0});S.level=0;S.onSt=false}
   if(!quiet)try{window.__fzDuck&&window.__fzDuck(false)}catch(e){}}
  function poolTap(px,py){const P=S.pool,FP=window.__fzPool,cam=S.cam;
-  const C=P.comp;if(C&&C.scr&&Math.abs(px-C.scr.x)<C.scr.h*.3&&py>C.scr.y-C.scr.h&&py<C.scr.wy+6){C.talkUntil=performance.now()+2600;try{const Ls=FP.lines||['Si sta da dio, qui.'];P.say=Ls[(Math.random()*Ls.length)|0];P.sayT=P.t+3.5}catch(e){}poolUi();return true}
+  // v6.13: tocca la testa di chi è in acqua per parlarci
+  for(const w of (P.swimmers||[]).slice().sort((a,b)=>(b.scr?b.scr.h:0)-(a.scr?a.scr.h:0))){const r=w.scr;if(!r)continue;
+   if(Math.abs(px-r.x)<Math.max(14,r.h*.3)&&py>r.y-r.h*1.2&&py<Math.max(r.wy,r.y-r.h*.6)+8){
+    P.talkWith=w;const prox={g:{...w.g,pool:true},set talkUntil(v){w.talkUntil=v>0?performance.now()+3000:0},get talkUntil(){return w.talkUntil}};
+    try{openTalk(prox)}catch(e){console.error(e)}w.talkUntil=performance.now()+3200;return true}}
   const sw=project(cam,PL.sw);if(sw&&sw.z<6&&Math.abs(px-sw.x)<Math.max(14,F/sw.z*.3)&&Math.abs(py-sw.y)<Math.max(16,F/sw.z*.35)){
    if(py<sw.y){state.poolLight=((state.poolLight|0)+1)%((FP&&FP.lights||[0]).length||1)}else{state.poolMusic=!state.poolMusic}
    try{FP.click&&FP.click()}catch(e){}try{toast('💡 '+(FP.lights[((state.poolLight|0)%FP.lights.length)][0])+(state.poolMusic?' · ♪ musica':''))}catch(e){}return true}
@@ -2419,7 +2457,7 @@
 #fztalk.on{display:block}#fztalk b{color:#ffd9a8}#fztalk .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fztalk .bond{float:right;font-size:11px;opacity:.75}
 #fortress.photo #fztalk{display:none!important}`;document.head.appendChild(tcss);
  function openTalk(P){
-  const g=P.g,T=talkLines(g),b=bondOf(g);P.talkUntil=S.time+999;
+  const g=P.g,T=talkLines(g),b=bondOf(g);if(g.pool)T.open=POOL_OPEN[(Math.random()*POOL_OPEN.length)|0];P.talkUntil=S.time+999;
   const show=(text,opts)=>{talkEl.innerHTML='<span class="bond">'+(b<35?'♡':b<70?'♥':'♥♥')+' '+bondOf(g)+'</span><b>'+g.name+'</b><br>'+text+'<div class="opts"></div>';
    const box=talkEl.querySelector('.opts');for(const [lab,fn] of opts){const bt=document.createElement('button');bt.textContent=lab;bt.onclick=e=>{e.stopPropagation();fn()};box.appendChild(bt)}talkEl.classList.add('on')};
   const done=()=>{talkEl.classList.remove('on');P.talkUntil=0};
@@ -2427,6 +2465,7 @@
   show(T.open,[['🥂 Brindiamo',()=>gain(4,g.kind==='lira'?'«A noi. E a questo posto che non esiste da nessuna parte.»':'«Alla salute!» Il calice tintinna contro il tuo.')],
    ['Ricordi quando…',()=>gain(3,T.memory)],['Parlami di te',()=>gain(2,T.self)],['A dopo',done]]);
  }
+ talkEl.addEventListener('click',()=>{try{const w=S&&S.pool&&S.pool.talkWith;if(w)w.talkUntil=performance.now()+3000}catch(e){}});
  /* ── chiacchiere: nuvolette sopra le teste ── */
  const CHAT={eat:['Questo stufato è divino.','Passami il pane?','Chi ha cucinato?','Ancora un po’ di vino?'],talk:['…e allora gli ho detto: atterra tu!','Hai sentito il tuono?','Brindiamo a chi non c’è.','Che posto, eh?','Racconta di quella volta…'],
   play:['Ancora una partita!','Record battuto!','Nooo, l’ultima vita…','Due giocatori?'],window:['Guarda le onde…','Non smette di piovere.','Si vede la tua nave da qui?','Che lampo!']};
@@ -3024,7 +3063,16 @@
   const far=(k)=>{const a=sgn*(.55+k*.2),c=Math.cos(a),s2=Math.sin(a);const v=[out[0]*c-out[1]*s2,out[0]*s2+out[1]*c];return [P1[0]+v[0]*650,P1[1]+v[1]*650]};
   sc.giant={t:0,out,side,P1,from:far(0),to:far(1.4),blink:[3.2,8,12.3].map(x=>x+Math.random()),step:0};
  }
+ // v6.13 · regia: il gigante passa davvero lungo le vetrate guardando in basso, verso la roccia (Storia 3)
+ window.__fzGiantStory=(dir)=>{if(!S||S.env.seaStack||S.env.gas)return false;try{if(S.outside)setOutside(false)}catch(e){}
+  S.giantDir=dir||'n';giantStart(S);const G=S.giant;G.story=true;G.t=0;
+  const C=[G.P1[0]+G.out[0]*12,G.P1[1]+G.out[1]*12];G.sa=[C[0]-G.side[0]*170,C[1]-G.side[1]*170];G.sb=[C[0]+G.side[0]*170,C[1]+G.side[1]*170];
+  try{const north=G.out[1]>0;camTo({x:S.cam.x,z:S.cam.z,yaw:north?0:PI/2,pitch:.14})}catch(e){}
+  try{Snd.call&&Snd.call()}catch(e){}return true};
+ window.__fzGiantActive=()=>!!(S&&S.giant&&S.giant.story);
  function giantPose(sc,G){
+  if(G.story){const D=26,k=G.t/D;if(k>=1)return null;const e=k*k*(3-2*k)*.6+k*.4;
+   return {P:[G.sa[0]+(G.sb[0]-G.sa[0])*e,G.sa[1]+(G.sb[1]-G.sa[1])*e],c:.85*Math.min(1,Math.sin(Math.PI*k)*1.5),face:[G.side[0],G.side[1]],moving:.8,look:0,T2:0}}
   const t=G.t,T1=GI.walk,T2=T1+GI.bend,T3=T2+GI.look,T4=T3+GI.rise,T5=T4+GI.away;
   let P,c=0,face=[-G.out[0],-G.out[1]],moving=0,look=0;
   const pre=[G.P1[0]+G.out[0]*70,G.P1[1]+G.out[1]*70];
@@ -3042,7 +3090,7 @@
   if(sc.env.seaStack||sc.env.gas)return;
   sc.giantNext??=sc.time+90+Math.random()*120;
   if(!sc.giant){if(sc.time>=sc.giantNext&&!sc.outside)giantStart(sc);else return}
-  const G=sc.giant;G.t+=1/60;
+  const G=sc.giant;{const nw=performance.now();G.t+=G.story?Math.min(.1,(nw-(G.lt||nw))/1000):1/60;G.lt=nw}
   const pose=giantPose(sc,G);if(!pose){sc.giant=null;sc.giantNext=sc.time+240+Math.random()*240;return}
   const Y0=-30,{P,c:cr,face,moving,look}=pose,a=cr*1.747,side=[face[1],-face[0]];
   const ph=(G.t*1.1)%TAU,sw=Math.sin(ph)*moving;

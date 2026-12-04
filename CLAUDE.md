@@ -128,3 +128,11 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 
 ## Token moduli (src/35-script.js)
 - Per nave: 10 + categoria + 2×classe + 2×licenza + grado del capitano + artefatti. `shipTokenInfo(i)`, `relTokensLeft(ship)`, `tokenTableHtml()`.
+
+## v6.13
+- Aggiorna flotta (src/12 `fleetUpgradeMenu`): niente tabella dei token; gruppi `fam:<categoria>`/`type:<modello>` in `selectedFleet`, più moduli (caselle) e livelli (+1…max) in un tocco con `fleetBatchPlan(entries,ids,steps,dry)`.
+- Estrazione nelle fasce di relitti (src/37 `rummage`): icona aspiratore, imbuto e frammenti risucchiati 3× più grandi, fascio al 50%; src/47: pezzi aspirati ×3, cono del raggio traente al 50%.
+- Piscina 3D (src/49): nessuno in acqua senza festa; con la festa fino a 6 bagnanti (`partySwimmers`, `S.pool.swimmers`) col costume, corpo visibile sotto il pelo dell'acqua (`drawSwimmers`), tocco sulla testa → conversazione (`openTalk` con `POOL_OPEN`).
+- Gigante della Storia 3 (src/49 `__fzGiantStory`, cue in src/72 `show`): la battuta «Sul vetro passa un'ombra enorme…» lo fa passare davvero lungo le vetrate, chinato verso la roccia.
+- `src/75-obiettivo-in-fortezza.js`: riquadro obiettivo in alto a destra nella Fortezza/hangar con pulsante d'azione; gli ospiti arrivano da soli dopo ~14 s, Nara/Teo ti chiamano al tavolo.
+- Volti (src/68): Nara in hangar/piscina usa il ritratto disegnato a mano ritagliato a ovale (`__faceHead`), labbra che si muovono nei dialoghi anche senza voce (`simUntil` nel tick); protagonista `diario` pelle chiara e senza occhiali. Hangar (src/65): volti disegnati a piena risoluzione su una canvas sovrapposta (`cvF`, `hiFace`, opzione `faceOut` di `pxPerson`).
