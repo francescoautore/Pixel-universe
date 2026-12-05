@@ -148,3 +148,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Galleria a doppia altezza fino al pavimento della camera (`WG.BF`): niente muro tra scala e galleria, ringhiere sul lato della scala e del terrazzino; il clip 'void' ora unisce le aperture orizzontali e il piano verticale x=`WG.BX` (poligoni con verso positivo).
 - `drawInterior`: dal piano di sopra il piano terra si vede solo attraverso il vano scala (clip `hole`), e dal piano terra gli oggetti del piano di sopra pure (niente panorama nei buchi).
 - Esterni in cemento grigio scuro (`K`, `Kd` in `buildBrutal`, trama `concrete` per shell/roof); muro sud +1 m verso fuori (passaggio della porta), ala ovest +1 m (`MW`), tetto del monolite +4 m (`RT`). Davanzali interni sotto le vetrate grigio scuro (`SILLC`, trama concrete).
+
+## v6.16
+- Lucernario del vano scala allargato di 1 m (`WG.NW`) sopra la stanza del jukebox: nicchia nel soffitto del piano di sopra fino al vetro (facce lvl 1, soffitto e travi partono da x0+NW); pozzo nel tetto alzato sopra il vetro con le pareti di cemento (zona 'k', visibile dal piano di sopra, dal vano scala, dalla camera attraverso la ringhiera e dalla galleria attraverso il vuoto); tetto esterno con il pozzo più largo.
+- Terrazzino: soletta di 40 cm con i bordi chiusi, trave di bordo e mensole di cemento verso il muro (zona 'g').
