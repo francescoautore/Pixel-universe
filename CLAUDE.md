@@ -153,3 +153,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Lucernario del vano scala allargato di 1 m (`WG.NW`) sopra la stanza del jukebox: nicchia nel soffitto del piano di sopra fino al vetro (facce lvl 1, soffitto e travi partono da x0+NW); pozzo nel tetto alzato sopra il vetro con le pareti di cemento (zona 'k', visibile dal piano di sopra, dal vano scala, dalla camera attraverso la ringhiera e dalla galleria attraverso il vuoto); tetto esterno con il pozzo più largo.
 - Terrazzino: soletta di 40 cm con i bordi chiusi, trave di bordo e mensole di cemento verso il muro (zona 'g').
 - v6.16b · Spessore: `quad` aggiunge a ogni parete/pavimento/soffitto un retro 10 cm più indietro (`THICK`, facce `back`, non suddivise); gradini della scala dell'ala pieni con alzate chiuse.
+
+## v6.17
+- Camino del piano terra passante (src/49, `FH`, `wallXHole`): niente petto/canna, apertura nel muro tra soggiorno e galleria con cornice di pietra, due facce `firebox` (una per lato, quella della galleria in zona 'g'); fiamme disegnate come immagine nel vano (`drawFlames`: lingue sinuose a punta, braci, ceppi), usate anche dal camino della camera.
+- Solaio tra i piani spesso (soffitto del piano terra a h-0,12, bordi del vano scala su tre lati); gradini della scala di casa spessi 10 cm.
+- src/75: riquadro della storia piccolo e semitrasparente sotto il titolo, a sinistra, senza coprire i pulsanti.

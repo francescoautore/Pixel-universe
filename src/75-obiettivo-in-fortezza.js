@@ -2,13 +2,13 @@
    e un pulsante che lo fa accadere; la missione va avanti anche da sola (gli ospiti arrivano, Nara ti chiama al tavolo). */
 (function(){
  const css=document.createElement('style');css.textContent=
-  '.fz-goal{position:absolute;right:8px;z-index:7;max-width:min(260px,62vw);padding:7px 9px;border:2px solid #8a6a48;border-radius:10px;background:rgba(16,11,8,.86);color:#ffeedd;font:12px/1.35 monospace;box-shadow:0 4px 14px #0008;display:none}'+
-  '.fz-goal.on{display:block}.fz-goal b{display:block;color:#ffd9a8;font-size:11px;margin-bottom:2px}.fz-goal button{margin-top:6px;width:100%;padding:6px 8px;border:1px solid #c8a070;border-radius:8px;background:#3a2716;color:#fff;font:12px monospace;cursor:pointer}'+
-  '.fz-goal.pulse{animation:fzgp 1s ease-in-out infinite alternate}@keyframes fzgp{from{box-shadow:0 0 0 #ffcf7a00}to{box-shadow:0 0 16px #ffcf7aaa}}'+
+  '.fz-goal{position:absolute;left:8px;z-index:6;max-width:min(190px,46vw);padding:4px 6px;border:1px solid rgba(138,106,72,.7);border-radius:8px;background:rgba(16,11,8,.55);color:#ffeedd;font:10px/1.3 monospace;display:none;opacity:.85}'+
+  '.fz-goal.on{display:block}.fz-goal b{display:none}.fz-goal .gt{max-height:2.6em;overflow:hidden}.fz-goal button{margin-top:3px;padding:2px 6px;border:1px solid rgba(200,160,112,.7);border-radius:6px;background:rgba(58,39,22,.8);color:#fff;font:10px monospace;cursor:pointer}'+
+  '.fz-goal.pulse{animation:fzgp 1s ease-in-out infinite alternate}@keyframes fzgp{from{box-shadow:0 0 0 #ffcf7a00}to{box-shadow:0 0 10px #ffcf7a88}}'+
   '#fortress.reading .fz-goal,#fortress.photo .fz-goal,#fortress.pool .fz-goal{display:none!important}';
  document.head.appendChild(css);
  const boxes=new Map();
- function boxFor(host){let b=boxes.get(host);if(b&&b.isConnected)return b;b=document.createElement('div');b.className='fz-goal';b.innerHTML='<b>📖 Storia</b><div class="gt"></div><button type="button"></button>';
+ function boxFor(host){let b=boxes.get(host);if(b&&b.isConnected)return b;b=document.createElement('div');b.className='fz-goal';b.innerHTML='<b>📖 Storia</b><div class="gt"></div><button type="button"></button>';b.title='Storia';
   ['pointerdown','click'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
   b.querySelector('button').addEventListener('click',()=>{try{const a=act();if(a)a.fn()}catch(e){console.error(e)}});host.appendChild(b);boxes.set(host,b);return b}
  const fzOn=()=>{const f=document.getElementById('fortress');return f&&f.classList.contains('on')?f:null};
@@ -56,9 +56,9 @@
   idleBtn(host,dt);
   const st=step(),key=state.novel.ch+':'+state.novel.step;if(key!==lastKey){lastKey=key;idle=0;nudged=false}
   const a=act();let lab='';try{lab=novelStepLabel()}catch(e){lab=st?st.label:''}
-  b.querySelector('.gt').textContent=lab;const bt=b.querySelector('button');bt.textContent=a?'▶ '+a.label:'';bt.style.display=a?'':'none';
+  b.querySelector('.gt').textContent='📖 '+lab;const bt=b.querySelector('button');bt.textContent=a?'▶ '+a.label:'';bt.style.display=a?'':'none';
   // sotto la barra dei pulsanti della Fortezza
-  let top=56;try{if(host.id==='fortress'){const t=host.querySelector('#fztop');if(t)top=t.offsetTop+t.offsetHeight+8}else top=52}catch(e){}
+  let top=56;try{if(host.id==='fortress'){const t=host.querySelector('#fztitle');if(t){const r=t.getBoundingClientRect(),h=host.getBoundingClientRect();top=r.bottom-h.top+6}}else top=52}catch(e){}
   b.style.top=top+'px';b.classList.add('on');
   // la missione va avanti da sola
   const S=window.fortressScene&&window.fortressScene();
