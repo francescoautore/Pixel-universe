@@ -5,6 +5,8 @@
         android:label="Pixel Universe"
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
+        android:appCategory="game"
+        android:isGame="true"
         android:largeHeap="true"
         android:theme="@style/GameTheme">
         <activity

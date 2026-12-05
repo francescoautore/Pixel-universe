@@ -26,16 +26,34 @@
   try{const a=window.semeStepAction&&window.semeStepAction();if(a)return a}catch(e){}
   return {label:'🗺️ Torna alla mappa per continuare',fn:()=>{try{if(hgOn()&&window.__hangarStage)window.__hangarStage.closeAny()}catch(e){}try{window.closeFortress&&window.closeFortress()}catch(e){}}};
  }
+ // v6.14 · se per 10 s nella Storia 3 o 4 non fai nulla: pulsantino trasparente che ti porta dove devi essere
+ const tp=document.createElement('button');tp.type='button';tp.textContent='📍 Portami lì';
+ tp.style.cssText='position:absolute;right:10px;bottom:170px;z-index:7;display:none;padding:5px 9px;font:11px monospace;color:#fff;background:rgba(30,22,14,.45);border:1px solid rgba(255,220,170,.45);border-radius:14px;opacity:.6;cursor:pointer';
+ ['pointerdown','click'].forEach(ev=>tp.addEventListener(ev,e=>e.stopPropagation()));
+ tp.addEventListener('click',()=>{const st=step();if(!st)return;const w=st.type==='arcade'?'pong':(st.type==='hangar'||st.type==='launch')?'elev':'room';
+  if(fzOn()&&window.__fzPlace&&window.__fzPlace(w)){toast(w==='pong'?'🏓 Sei al tavolo da ping pong':w==='elev'?'🛗 Sei davanti all’ascensore':'📍 Sei in salotto');}
+  else{try{const a=act();if(a)a.fn()}catch(e){}}
+  tp.style.display='none';still=0});
+ let still=0,lastPos='';
+ addEventListener('pointerdown',()=>{still=0},true);addEventListener('keydown',()=>{still=0},true);
+ function idleBtn(host,dt){
+  const S=window.fortressScene&&window.fortressScene();let pos='';try{pos=S?[S.cam.x.toFixed(2),S.cam.z.toFixed(2),S.cam.yaw.toFixed(2)].join():''}catch(e){}
+  if(pos!==lastPos){lastPos=pos;still=0}else still+=dt;
+  const st=step(),need=st&&['arcade','hangar','launch','party','fortress'].includes(st.type)&&!(st.type==='party'&&S&&S.party);
+  if(tp.parentNode!==host)host.appendChild(tp);
+  tp.style.display=need&&still>=10&&host.id==='fortress'?'block':'none';
+ }
  let idle=0,lastKey='',nudged=false,lastT=performance.now();
  function tick(){
   const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
   const host=hgOn()||fzOn();
   for(const [h,b] of boxes)if(h!==host)b.classList.remove('on');
-  if(!host)return;
+  if(!host){tp.style.display='none';return}
   let ok=false;try{ok=novelActive()&&state.novel.phase==='play'&&!novelSceneRun&&['seme','figlio'].includes(state.novel.campaign)}catch(e){}
   const b=boxFor(host);
   const rg=document.querySelector('.rg-box');const scene=rg&&rg.style.display!=='none'&&rg.offsetParent;
-  if(!ok||scene){b.classList.remove('on');idle=0;return}
+  if(!ok||scene){b.classList.remove('on');idle=0;tp.style.display='none';return}
+  idleBtn(host,dt);
   const st=step(),key=state.novel.ch+':'+state.novel.step;if(key!==lastKey){lastKey=key;idle=0;nudged=false}
   const a=act();let lab='';try{lab=novelStepLabel()}catch(e){lab=st?st.label:''}
   b.querySelector('.gt').textContent=lab;const bt=b.querySelector('button');bt.textContent=a?'▶ '+a.label:'';bt.style.display=a?'':'none';

@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         setContentView(web);
         immersive();
+        boostPerformance();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -97,6 +98,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 view.evaluateJavascript(BRIDGE_JS, null);
+                view.evaluateJavascript("window.__androidGameMode=" + gameMode() + ";", null);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -132,6 +134,39 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidGame");
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START);
+    }
+
+    /** Priorità al gioco: thread grafico più prioritario, WebView «importante» per il sistema, schermo alla frequenza più alta. */
+    private void boostPerformance() {
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY); } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= 26) {
+            try { web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); } catch (Exception ignored) { }
+        }
+        try {
+            android.view.Display d = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode best = null;
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                android.view.Display.Mode cur = d.getMode();
+                if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                if (best == null || m.getRefreshRate() > best.getRefreshRate()) best = m;
+            }
+            if (best != null) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.preferredDisplayModeId = best.getModeId();
+                getWindow().setAttributes(lp);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Modalità di gioco scelta nel telefono (Android 12+): 2 prestazioni, 3 risparmio. Il gioco la legge per partire più leggero. */
+    private int gameMode() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                android.app.GameManager gm = (android.app.GameManager) getSystemService(android.content.Context.GAME_SERVICE);
+                if (gm != null) return gm.getGameMode();
+            } catch (Exception ignored) { }
+        }
+        return 0;
     }
 
     private void immersive() {
@@ -196,7 +231,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); immersive(); boostPerformance(); }
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     private class Bridge {
