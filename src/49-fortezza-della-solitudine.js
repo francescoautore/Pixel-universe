@@ -200,7 +200,9 @@
    box(sc,X-.2,FH.y1+.34,FH.z0-.3,X+.2,FH.y1+.42,FH.z1+.3,wood?[96,62,36]:[70,70,70],'solid','tbnsew'); // mensola
    qo(sc,[[X+.17,FH.y0,FH.z0],[X+.17,FH.y0,FH.z1],[X+.17,FH.y1,FH.z1],[X+.17,FH.y1,FH.z0]],[18,12,10],'firebox',[1,0,0],{bias:.1});
    qo(sc,[[X-.17,FH.y0,FH.z0],[X-.17,FH.y0,FH.z1],[X-.17,FH.y1,FH.z1],[X-.17,FH.y1,FH.z0]],[18,12,10],'firebox',[-1,0,0],{bias:.1,gal:1});
-   sc.faces[sc.faces.length-1].zone='g'}
+   sc.faces[sc.faces.length-1].zone='g';
+   // canna fumaria dritta che sale dall'architrave fino al solaio, sui due lati del muro
+   box(sc,X-.24,FH.y1+.42,-.42,X+.24,ROOM.h-.4,.42,st,'solid','nsew');box(sc,X,ROOM.h-.4,-.42,X+.24,ROOM.h-.12,.42,st,'solid','nse')}
   // legna accatastata
   for(let i=0;i<5;i++)box(sc,x0+.05,.0+i*.13,1.05+(i%2)*.04,x0+.5,.12+i*.13,1.38,[[120,84,52],[96,64,38]],'solid','tnse');
   // divano rivolto alle vetrate (nord)
@@ -343,7 +345,6 @@
   // trave di bordo e mensole di cemento che reggono il terrazzino dal muro
   const CB=[[96,96,98],[78,78,82],[88,88,90],[84,84,86],[90,90,92],[80,80,84]];
   box(sc,BX,U-.75,BZ0,BX+.3,U-.4,BZ1,CB,'solid','bnsew');box(sc,BX+.3,U-.75,BZ0,X0,U-.4,BZ0+.3,CB,'solid','bnsew');
-  for(const zc of [BZ0+.55,(BZ0+BZ1)/2,BZ1-.35]){box(sc,X0-.9,U-.9,zc-.14,X0,U-.4,zc+.14,CB,'solid','bnsw');box(sc,X0-.45,U-1.5,zc-.14,X0,U-.9,zc+.14,CB,'solid','bnsw')}
   for(let i=a;i<sc.faces.length;i++)sc.faces[i].zone='g';
   /* ── camera da letto ('b') ── */
   a=sc.faces.length;
@@ -1662,16 +1663,16 @@
   const P=sc.pool;if(!P||!P.swimmers)return;const deep=mix([8,42,60],Lc,.24),now=performance.now();
   const list=P.swimmers.map(w=>({w,q:project(cam,[w.x,PL.WY-1.15,w.z]),qw:project(cam,[w.x,PL.WY,w.z])})).filter(o=>o.q&&o.qw&&o.q.z>.35).sort((a,b)=>b.q.z-a.q.z);
   for(const {w,q,qw} of list){w.scr=null;const Lk=swimLook(w),hh=(Lk.child?1.4:1.72)*F/q.z,tk=now<w.talkUntil,face=swimFace(w,tk),cl=qw.y-q.y;
-   if(under){window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:false,bubble:false,noShadow:true,face});w.scr={x:q.x,y:q.y,h:hh,wy:qw.y};continue}
+   if(under){window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:false,bubble:false,noShadow:true,face,swim:1});w.scr={x:q.x,y:q.y,h:hh,wy:qw.y};continue}
    // parte sommersa: si vede attraverso l'acqua, più tenue e tinta del colore della vasca
    {const bw=Math.ceil(hh*1.2),bh=Math.ceil(hh*1.3),oc=swimBuf(bw,bh),ox=oc.getContext('2d');ox.clearRect(0,0,bw,bh);
-    window.__pxPerson(ox,bw/2,bh-2,hh,Lk,{talk:false,bubble:false,noShadow:true});
+    window.__pxPerson(ox,bw/2,bh-2,hh,Lk,{talk:false,bubble:false,noShadow:true,swim:1});
     ox.globalCompositeOperation='source-atop';ox.fillStyle=rgb(deep,.45);ox.fillRect(0,0,bw,bh);ox.globalCompositeOperation='source-over';
     c.save();c.beginPath();c.rect(q.x-hh,qw.y,hh*2,hh*1.2);c.clip();c.globalAlpha=.7;const wob=Math.sin(sc.time*2.2+w.i)*hh*.012;c.drawImage(oc,0,0,bw,bh,q.x-bw/2+wob,q.y-bh+2,bw,bh);c.globalAlpha=1;
    c.globalCompositeOperation='lighter';c.strokeStyle=rgb(mix(Lc,[255,255,255],.5),.12);for(let k=0;k<3;k++){const yy=qw.y+(q.y-qw.y)*(.2+k*.27)+Math.sin(sc.time*2+k+w.i)*1.5;c.beginPath();c.moveTo(q.x-hh*.25,yy);c.quadraticCurveTo(q.x,yy+3,q.x+hh*.25,yy);c.stroke()}
    c.restore()}
    // spalle e testa fuori dall'acqua
-   window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:tk,clip:cl,noShadow:true,face});
+   window.__pxPerson(c,q.x,q.y,hh,Lk,{talk:tk,clip:cl,noShadow:true,face,swim:1});
    c.strokeStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(q.x,qw.y,hh*.22,hh*.04,0,0,TAU);c.stroke();
    w.scr={x:q.x,y:q.y,h:hh,wy:qw.y}}
  }
@@ -1762,7 +1763,7 @@
   const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*RW/r.width,py=(e.clientY-r.top)*RH/r.height;
   if(S.pool){if(poolTap(px,py))return;look={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture?.(e.pointerId)}catch(_){}return}
   if(root.classList.contains('photo')){root.classList.remove('photo');return}
-  if(!S.outside){const hp=hitPerson(px,py);if(hp){openTalk(hp);return}
+  if(!S.outside){const hp=hitPerson(px,py);S.pendTalk=hp?{p:hp,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}:null; // v6.18: si parla solo con un tocco sulla testa, non mentre ti guardi intorno
    if(hitJuke(px,py)){tapJuke();return}
    {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
    if(S&&S.elev&&S.cam.y<ROOM.h&&S.cam.x<ROOM.x0+.2&&window.__fzHangar){const q=project(S.cam,[S.elev.x,S.elev.y,S.elev.z]);if(q&&q.z<4.5&&Math.abs(q.x-px)<Math.max(18,F/q.z*.45)&&Math.abs(q.y-py)<Math.max(24,F/q.z*.9)){window.__fzHangar();return}}
@@ -1782,7 +1783,8 @@
   if(S.outside){const o=S.orb;o.yaw+=dx*.006;o.el=clamp(o.el+dy*.004,-.04,.95);o.idle=0;return}
   S.cam.yaw+=dx*.006;S.cam.pitch=clamp(S.cam.pitch-dy*.005,-1.1,1.0);
  });
- const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
+ const endLook=e=>{if(look&&look.id===e.pointerId)look=null;
+  const pt=S&&S.pendTalk;if(pt&&pt.id===e.pointerId){S.pendTalk=null;if(e.type==='pointerup'&&Math.hypot(e.clientX-pt.x,e.clientY-pt.y)<10&&performance.now()-pt.t<450&&!talkEl.classList.contains('on'))openTalk(pt.p)}};
  cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
  cv.addEventListener('wheel',e=>{if(S&&S.outside&&S.walk){e.preventDefault();return}if(S&&S.outside){e.preventDefault();S.orb.dist=clamp(S.orb.dist*(1+e.deltaY*.001),6.5,48);S.orb.idle=0;return}if(S){e.preventDefault();S.cam.pitch=clamp(S.cam.pitch-e.deltaY*.001,-1.1,1)}},{passive:false});
  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();joyId=e.pointerId;try{joyEl.setPointerCapture?.(e.pointerId)}catch(_){}moveJoy(e)});
@@ -2812,7 +2814,7 @@
   }
  }
  function hitPerson(px,py){let best=null,bd=1e9;for(const p of S.people||[]){if(!p.head||p.alpha<.5)continue;if((p.lvl===1)!==(S.cam.y>ROOM.h+.15))continue;
-  for(const at of [p.head,va(p.head,[0,-.45,0])]){const q=project(S.cam,at);if(!q)continue;const d=Math.hypot(q.x-px,q.y-py),r=Math.max(10,F/q.z*.2);if(d<r&&d<bd){bd=d;best=p}}}return best}
+  for(const at of [p.head]){const q=project(S.cam,at);if(!q)continue;const d=Math.hypot(q.x-px,q.y-py),r=Math.max(7,F/q.z*.14);if(d<r&&d<bd){bd=d;best=p}}}return best}
  /* ───────── v6.1 · la libreria: cinquanta libri veri sul gioco, da leggere seduti ─────────
     I testi nascono dai dati della partita: specie, civiltà, galassie, cataloghi delle navi, manufatti,
     misteri, le due storie (solo se finite), cinque libri "complottisti" che dicono cose vere sul gioco… */
@@ -3357,7 +3359,9 @@
  window.__fzGiantActive=()=>!!(S&&S.giant&&S.giant.story);
  function giantPose(sc,G){
   if(G.story){const D=26,k=G.t/D;if(k>=1)return null;const e=k*k*(3-2*k)*.6+k*.4;
-   return {P:[G.sa[0]+(G.sb[0]-G.sa[0])*e,G.sa[1]+(G.sb[1]-G.sa[1])*e],c:.85*Math.min(1,Math.sin(Math.PI*k)*1.5),face:[G.side[0],G.side[1]],moving:.8,look:0,T2:0}}
+   // v6.18: cammina dritto fino alle vetrate, si ferma e solo allora si china a guardare la roccia
+   const kw=.62,w=Math.min(1,k/kw),ew=1-(1-w)*(1-w),sm=(a,b)=>{const x=clamp((k-a)/(b-a),0,1);return x*x*(3-2*x)},cb=.85*(sm(.64,.8)-sm(.93,1));
+   return {P:[G.sa[0]+(((G.sa[0]+G.sb[0])/2)-G.sa[0])*ew,G.sa[1]+(((G.sa[1]+G.sb[1])/2)-G.sa[1])*ew],c:cb,face:[G.side[0],G.side[1]],moving:k<kw?.8:0,look:0,T2:0}}
   const t=G.t,T1=GI.walk,T2=T1+GI.bend,T3=T2+GI.look,T4=T3+GI.rise,T5=T4+GI.away;
   let P,c=0,face=[-G.out[0],-G.out[1]],moving=0,look=0;
   const pre=[G.P1[0]+G.out[0]*70,G.P1[1]+G.out[1]*70];

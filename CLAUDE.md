@@ -158,3 +158,9 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Camino del piano terra passante (src/49, `FH`, `wallXHole`): niente petto/canna, apertura nel muro tra soggiorno e galleria con cornice di pietra, due facce `firebox` (una per lato, quella della galleria in zona 'g'); fiamme disegnate come immagine nel vano (`drawFlames`: lingue sinuose a punta, braci, ceppi), usate anche dal camino della camera.
 - Solaio tra i piani spesso (soffitto del piano terra a h-0,12, bordi del vano scala su tre lati); gradini della scala di casa spessi 10 cm.
 - src/75: riquadro della storia piccolo e semitrasparente sotto il titolo, a sinistra, senza coprire i pulsanti.
+
+## v6.18
+- Galleria: tolte le mensole sotto il terrazzino; canna fumaria dritta dal camino passante fino al solaio.
+- Gigante della Storia 3 (`giantPose` con `G.story`): cammina dritto fino al centro delle vetrate, si ferma e solo allora si china.
+- Feste: la conversazione si apre solo con un tocco breve sulla testa (`S.pendTalk` gestito in `endLook`, `hitPerson` solo testa), non trascinando per guardarsi intorno.
+- Piscina: bagnanti in costume (`pxPerson` opzione `swim`: pelle, bikini o boxer col colore del costume).
