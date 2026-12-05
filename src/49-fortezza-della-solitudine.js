@@ -150,7 +150,12 @@
  }
  function newDrop(sc,wall,anywhere){return {wall,u:Math.random(),v:anywhere?Math.random():1.02,r:.006+Math.random()*.014,run:Math.random()<.35,sp:.02+Math.random()*.08,trail:0,life:3+Math.random()*12}}
  /* ── geometria: facce con colore, normale e tipo ── */
+ // v6.16 · nessuna superficie a un solo strato: pareti, pavimenti e soffitti hanno un retro 10 cm più indietro (spessore)
+ const THICK=.1;
  function quad(sc,pts,col,kind,extra){const n=normalOf(pts);
+  if((kind==='floor'||kind==='wall'||kind==='ceil')&&!(extra&&extra.back)&&sc.faces!==undefined&&!sc.noThick){
+   const bp=pts.slice().reverse().map(p=>[p[0]-n[0]*THICK,p[1]-n[1]*THICK,p[2]-n[2]*THICK]);
+   quad(sc,bp,dk(col,.92),kind,{...(extra||{}),back:1,nosub:1})}
   if(pts.length===4&&(kind==='floor'||kind==='wall'||kind==='ceil')&&!(extra&&extra.nosub)){
    const L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),nu=Math.max(1,Math.ceil(L(pts[0],pts[1])/1.05)),nv=Math.max(1,Math.ceil(L(pts[1],pts[2])/1.05));
    if(nu*nv>1){const P=(u,v)=>{const a=pts[0],b=pts[1],c2=pts[2],d=pts[3];return [0,1,2].map(k=>(a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+c2[k]*u)*v)};
@@ -275,7 +280,7 @@
   qo(sc,[[BX,U-.4,BZ1],[X0,U-.4,BZ1],[X0,U,BZ1],[BX,U,BZ1]],dk(P.beam,.85),'solid',[0,0,1]);
   railX(sc,BZ0+.03,BX,X0,U,iron);
   const N=8,rise=(BF-U)/N,run=(LZ-BZ1)/N;
-  for(let i=0;i<N;i++){const za=BZ1+i*run,yt=U+(i+1)*rise;box(sc,BX+.02,yt-.06,za,X0-.02,yt,za+run+.03,[P.floor,dk(P.floor,.6),dk(P.floor,.85),dk(P.floor,.8),P.floor2,P.floor2],'solid','tbnsew')}
+  for(let i=0;i<N;i++){const za=BZ1+i*run,yt=U+(i+1)*rise;box(sc,BX+.02,Math.max(U-.4,yt-rise-.22),za,X0-.02,yt,za+run+.03,[P.floor,dk(P.floor,.6),dk(P.floor,.85),dk(P.floor,.8),P.floor2,P.floor2],'solid','tbnsew')}
   qo(sc,[[X0-.06,U+.9,BZ1],[X0-.06,BF+.9,LZ],[X0-.06,BF+.95,LZ],[X0-.06,U+.95,BZ1]],dk(P.frame,1.2),'solid',[-1,0,0]); // corrimano lungo il muro
   quad(sc,[[BX,BF,LZ],[BX,BF,z1],[X0,BF,z1],[X0,BF,LZ]],P.floor2,'floor');
   box(sc,BX,BF-.25,LZ,X0,BF,z1,[P.floor,dk(P.beam,.85),dk(P.beam,.9),dk(P.beam,.9),P.floor,P.floor],'solid','bs');

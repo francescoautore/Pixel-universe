@@ -152,3 +152,4 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 ## v6.16
 - Lucernario del vano scala allargato di 1 m (`WG.NW`) sopra la stanza del jukebox: nicchia nel soffitto del piano di sopra fino al vetro (facce lvl 1, soffitto e travi partono da x0+NW); pozzo nel tetto alzato sopra il vetro con le pareti di cemento (zona 'k', visibile dal piano di sopra, dal vano scala, dalla camera attraverso la ringhiera e dalla galleria attraverso il vuoto); tetto esterno con il pozzo più largo.
 - Terrazzino: soletta di 40 cm con i bordi chiusi, trave di bordo e mensole di cemento verso il muro (zona 'g').
+- v6.16b · Spessore: `quad` aggiunge a ogni parete/pavimento/soffitto un retro 10 cm più indietro (`THICK`, facce `back`, non suddivise); gradini della scala dell'ala pieni con alzate chiuse.
