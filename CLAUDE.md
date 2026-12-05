@@ -143,3 +143,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Vetrate da 1 m dal pavimento in su con cemento scuro sotto (`sillWalls`, `WG.SILL`), anche da fuori; tetto del monolite rifatto a blocchi attorno alla camera (vetrate rientranti `win`) e ciminiera sopra il camino della camera.
 - Storia 3/4: dopo 10 s fermo compare «📍 Portami lì» (src/75, `window.__fzPlace('pong'|'elev'|'room')`).
 - `src/76-prestazioni-adattive.js`: misura i fotogrammi e alleggerisce per gradi (`window.__puLite` 0-3: `__mapDprCap`, trame/risoluzione della Fortezza via `perfTick`, ombre CSS) e torna indietro quando è fluido, con isteresi. APK: priorità al thread grafico, WebView `RENDERER_PRIORITY_IMPORTANT`, frequenza dello schermo più alta, `appCategory="game"`/`isGame`, modalità di gioco Android → `window.__androidGameMode`.
+
+## v6.15
+- Galleria a doppia altezza fino al pavimento della camera (`WG.BF`): niente muro tra scala e galleria, ringhiere sul lato della scala e del terrazzino; il clip 'void' ora unisce le aperture orizzontali e il piano verticale x=`WG.BX` (poligoni con verso positivo).
+- `drawInterior`: dal piano di sopra il piano terra si vede solo attraverso il vano scala (clip `hole`), e dal piano terra gli oggetti del piano di sopra pure (niente panorama nei buchi).
+- Esterni in cemento grigio scuro (`K`, `Kd` in `buildBrutal`, trama `concrete` per shell/roof); muro sud +1 m verso fuori (passaggio della porta), ala ovest +1 m (`MW`), tetto del monolite +4 m (`RT`). Davanzali interni sotto le vetrate grigio scuro (`SILLC`, trama concrete).
