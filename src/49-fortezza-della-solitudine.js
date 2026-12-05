@@ -122,7 +122,7 @@
  const ROOM={x0:-3.45,x1:3.45,z0:-2.875,z1:2.875,h:2.8,h2:2.6}; // v5.9.14: interni +15% (i mobili restano dov'erano, si spostano solo le pareti e ciò che vi è appoggiato)
  // v6.8 · la casa e il tetto sono saliti di tre piani: il monolite poggia 9 m più in basso (anche mare e approdo scendono)
  const LIFT=9,GY=-6-LIFT;
- const GAL={x0:-7.25,dz0:1.45,dz1:2.45,dh:2.4};
+ const GAL={x0:-7.25,dz0:-2.85,dz1:2.85,dh:2.33}; // v6.19: galleria aperta sul soggiorno (open space), resta solo il camino passante
  // v6.14 · ala alta sopra la galleria: arco al piano di sopra, terrazzino sul vuoto, scala, camera da letto
  const WG={NW:1,BX:-4.55,AZ0:-.52,AZ1:.38,AY:1.85,AR:.45,BZ0:-1.4,BZ1:.45,LZ:2.25,BF:4.6,BT:7.3,SILL:1}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
@@ -453,10 +453,17 @@
    quad(sc,[[cx+.35,y+.01,tz1-.5],[cx+.35,y+.01,tz1-.35],[cx+.5,y+.01,tz1-.35],[cx+.5,y+.01,tz1-.5]],[30,30,30],'solid',{bias:.08});
    box(sc,cx+.1,y,tz0+.7,cx+.14,y+.04,tz0+.74,[250,250,240],'solid','tnsew');
    sc.pong={x:cx,y:ty,z:tm};}
-  // teche con cristalli lungo la parete ovest
-  [[-1.0,[170,90,255]],[0,[80,220,255]],[1.0,[255,190,90]]].forEach(([z,col])=>{
-   box(sc,X0+.1,0,z-.22,X0+.5,.95,z+.22,[[80,80,86],[60,60,66]],'solid','tnse');
-   box(sc,X0+.22,.95,z-.07,X0+.38,1.3,z+.07,col,'marquee','tnse')});
+  // v6.19 · grande libreria a tutta altezza sulla parete ovest della galleria, coi libri veri del gioco
+  {const LZ0=-2.6,LZ1=1.35,TOP=WG.BF-.4,D=.34,xf=X0+D,wd=sc.env.style==='wood'?[[92,60,36],[70,46,28],[84,54,32],[80,52,30],[88,58,34],[76,50,30]]:[[62,60,58],[48,46,44],[56,54,52],[52,50,48],[58,56,54],[50,48,46]];
+   box(sc,X0,0,LZ0-.06,xf,TOP,LZ0,wd,'solid','tnse');box(sc,X0,0,LZ1,xf,TOP,LZ1+.06,wd,'solid','tnse');box(sc,X0,TOP,LZ0-.06,xf+.03,TOP+.08,LZ1+.06,wd,'solid','tbnse');
+   const BC=[[120,40,36],[40,70,110],[46,96,64],[150,120,60],[90,50,100],[180,160,120],[60,60,64],[140,80,40],[30,50,60],[170,60,50]];
+   let k=0;for(let y=0;y<TOP-.3;y+=.42){box(sc,X0,y,LZ0,xf,y+.04,LZ1,wd,'solid','tbe');
+    for(let z=LZ0+.02;z<LZ1-.05;){const w=.18+((k*37)%7)*.03,ht=.26+((k*13)%5)*.022,c=BC[(k*7+Math.floor(y*3))%BC.length];
+     qo(sc,[[xf-.04,y+.04,Math.min(z+w,LZ1-.02)],[xf-.04,y+.04,z],[xf-.04,y+.04+ht,z],[xf-.04,y+.04+ht,Math.min(z+w,LZ1-.02)]],c,'solid',[1,0,0],{bias:.04});z+=w+.01;k++}}
+   // scala da biblioteca appoggiata
+   for(const dz of [-.18,.18])qo(sc,[[X0+1.1,0,-.7+dz],[xf+.02,TOP-.2,-.7+dz],[xf+.05,TOP-.2,-.7+dz],[X0+1.13,0,-.7+dz]],[70,44,26],'solid',[0,0,dz<0?-1:1]);
+   for(let i=1;i<9;i++){const t=i/9;box(sc,X0+1.1-(1.1-D)*t-.02,(TOP-.2)*t,-.88,X0+1.1-(1.1-D)*t+.02,(TOP-.2)*t+.03,-.52,[70,44,26],'solid','tnse')}
+   sc.bigLib={x:xf,z0:LZ0,z1:LZ1,top:TOP}}
   // lampade a stelo
   for(const [lx,lz] of [[-6.45,-2.1],[-6.9,2.66]]){box(sc,lx-.08,0,lz-.08,lx+.08,.04,lz+.08,[40,40,40],'solid','tnsew');box(sc,lx-.015,.04,lz-.015,lx+.015,1.5,lz+.015,[50,50,50],'solid','nsew');box(sc,lx-.18,1.5,lz-.18,lx+.18,1.76,lz+.18,[[240,214,160],[255,236,190]],'lamp','nsew')}
   // quadro sulla parete sud
@@ -467,7 +474,7 @@
   // pianta
   box(sc,-4.2,0,-2.3,-3.8,.4,-1.95,[[150,90,60],[120,70,45]],'solid','tnsew');
   for(let i=0;i<6;i++){const a=i*TAU/6,lx=-4.0+Math.cos(a)*.18,lz=-2.12+Math.sin(a)*.18;quad(sc,[[-4.0,.4,-2.12],[lx,1.1+R(i+40)*.3,lz],[lx+Math.cos(a+1.4)*.08,.9,lz+Math.sin(a+1.4)*.08]],[60+i*6,120+i*5,60],'leaf')}
-  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.6,-2.25,-4.1,.49],[X0,-1.25,X0+.5,1.25],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-4.25,-2.35,-3.75,-1.9])}
+  if(!SOLID.__gal){SOLID.__gal=1;SOLID.push([-5.6,-2.25,-4.1,.49],[X0,-2.66,X0+.42,1.41],[X0+.9,-.95,X0+1.2,-.45],[-6.65,-2.3,-6.25,-1.9],[-6.65,1.85,-6.25,2.25],[-4.25,-2.35,-3.75,-1.9])}
  }
  /* ───────── v5.9 · secondo piano: scala, libreria sotto la scala, salotto, tavolo e cabinati anni '80 ─────────
     La scala sale lungo la parete sud da ovest (in basso) a est (in alto). Sotto la parte alta c'è la libreria a
@@ -1767,7 +1774,7 @@
    if(hitJuke(px,py)){tapJuke();return}
    {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
    if(S&&S.elev&&S.cam.y<ROOM.h&&S.cam.x<ROOM.x0+.2&&window.__fzHangar){const q=project(S.cam,[S.elev.x,S.elev.y,S.elev.z]);if(q&&q.z<4.5&&Math.abs(q.x-px)<Math.max(18,F/q.z*.45)&&Math.abs(q.y-py)<Math.max(24,F/q.z*.9)){window.__fzHangar();return}}
-   if(hitLibrary(px,py)){openShelf();return}
+   if(hitLibrary(px,py)||hitBigLib(px,py)){openShelf();return}
    if(hitDoor(px,py)){tapDoor();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
    for(const t of S.trophies||[]){if((S.cam.y>ROOM.h+.15)!==true)break;const q=project(S.cam,[t.x,t.y,t.z]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.25)){toast('🦌 '+t.name+' · '+S.env.planet);return}}}
@@ -2105,7 +2112,10 @@
    // davanzali scuri sotto le vetrate della casa e della galleria (da fuori)
    const DK=[78,76,72];
    for(const y of [-.02,ROOM.h])faceTo(L,[[y<0?GAL.x0:x0,y,z1+.065],[x1,y,z1+.065],[x1,y+SILL+.02,z1+.065],[y<0?GAL.x0:x0,y+SILL+.02,z1+.065]],DK,'shell',[0,0,1],{bias:.05});
-   for(const y of [-.02,ROOM.h])faceTo(L,[[x1+.065,y,z0],[x1+.065,y,z1],[x1+.065,y+SILL+.02,z1],[x1+.065,y+SILL+.02,z0]],DK,'shell',[1,0,0],{bias:.05});}
+   for(const y of [-.02,ROOM.h])faceTo(L,[[x1+.065,y,z0],[x1+.065,y,z1],[x1+.065,y+SILL+.02,z1],[x1+.065,y+SILL+.02,z0]],DK,'shell',[1,0,0],{bias:.05});
+   // v6.19 · sommità chiusa dei muretti sotto le vetrate
+   for(const y of [-.02,ROOM.h]){const yt=y+SILL+.02;faceTo(L,[[y<0?GAL.x0:x0,yt,z1-.1],[x1+.065,yt,z1-.1],[x1+.065,yt,z1+.065],[y<0?GAL.x0:x0,yt,z1+.065]],dk(DK,1.15),'shell',[0,1,0],{bias:.06});
+    faceTo(L,[[x1-.1,yt,z0],[x1+.065,yt,z0],[x1+.065,yt,z1],[x1-.1,yt,z1]],dk(DK,1.15),'shell',[0,1,0],{bias:.06})}}
   // ciminiera sopra il camino della camera da letto
   const cx0=(GAL.x0+WG.BX)/2-.5,cx1=cx0+1,cz0=ROOM.z0-.9,cz1=ROOM.z0+.1;
   boxL(cx0,RT,cz0,cx1,RT+.7,cz1,[kc(.9),Kd,kc(.92),kc(.82),kc(.95),kc(.85)],'shell','tnsew');
@@ -3125,6 +3135,8 @@
   lines.slice(0,3).forEach((l,i)=>c.fillText(l,w*.08,-h/2+h*.2+i*w*.11));
   c.restore();
  }
+ function hitBigLib(px,py){const L=S&&S.bigLib;if(!L||S.outside||S.pool)return false;
+  for(let z=L.z0+.2;z<L.z1;z+=.4)for(let y=.3;y<L.top;y+=.42){const q=project(S.cam,[L.x,y,z]);if(q&&q.z<7&&Math.hypot(q.x-px,q.y-py)<Math.max(10,F/q.z*.2))return true}return false}
  function hitLibrary(px,py){
   if(!S||S.outside||S.cam.y>ROOM.h+.15)return false;
   for(const [x0,x1,top] of LIB)for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}

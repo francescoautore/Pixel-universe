@@ -33,3 +33,19 @@
  // modalità di gioco scelta nel telefono (APK, Android 12+): 3 = risparmio energetico
  setTimeout(()=>{try{if(window.__androidGameMode===3&&L<2)apply(2,'risparmio')}catch(e){}},3000);
 })();
+
+/* v6.19 · navi da commercio (Corriere Lince e simili) con i fianchi più stretti del 15% */
+(function(){
+ if(typeof spriteForShip!=='function')return;
+ const orig=spriteForShip;
+ spriteForShip=function(ship,i){
+  const cv=orig.apply(this,arguments);
+  if(!cv||cv.__clean||!cv.getContext)return cv;cv.__clean=1;
+  try{const fam=shipTypes&&shipTypes[ship.type]&&shipTypes[ship.type].family;
+   if(fam==='Commercio'){ // fianchi più stretti del 15%
+    const c=cv.getContext('2d'),W=cv.width,H=cv.height,t=document.createElement('canvas');t.width=W;t.height=H;t.getContext('2d').drawImage(cv,0,0);
+    c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;c.drawImage(t,W*.075,0,W*.85,H);
+    if(Array.isArray(cv.exhausts))cv.exhausts=cv.exhausts.map(e=>[W/2+(e[0]-W/2)*.85,e[1]]);cv.__slim=1}
+  }catch(e){}
+  return cv};
+})();

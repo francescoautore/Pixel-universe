@@ -164,3 +164,9 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Gigante della Storia 3 (`giantPose` con `G.story`): cammina dritto fino al centro delle vetrate, si ferma e solo allora si china.
 - Feste: la conversazione si apre solo con un tocco breve sulla testa (`S.pendTalk` gestito in `endLook`, `hitPerson` solo testa), non trascinando per guardarsi intorno.
 - Piscina: bagnanti in costume (`pxPerson` opzione `swim`: pelle, bikini o boxer col colore del costume).
+
+## v6.19
+- Galleria open space sul soggiorno (`GAL.dz0/dz1` su tutta la parete, resta il camino passante con la canna); grande libreria a tutta altezza sulla parete ovest della galleria al posto delle teche (`sc.bigLib`, tocco → `openShelf` con i libri veri, `hitBigLib`), con scala da biblioteca.
+- Esterno: sommità chiuse dei muretti sotto le vetrate.
+- src/75: «✅ Missione completata · Ora: …» dentro la Fortezza quando un passo della storia si chiude, e si prosegue senza uscire.
+- src/55 `overlay`: in eclisse si scurisce solo la sagoma della nave (`darkFor`), prima si scuriva un quadrato di mappa. src/76: navi della famiglia Commercio più strette del 15% ai fianchi (wrapper di `spriteForShip`, scarichi riallineati).

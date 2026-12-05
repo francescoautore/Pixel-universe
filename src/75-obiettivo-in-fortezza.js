@@ -54,7 +54,11 @@
   const rg=document.querySelector('.rg-box');const scene=rg&&rg.style.display!=='none'&&rg.offsetParent;
   if(!ok||scene){b.classList.remove('on');idle=0;tp.style.display='none';return}
   idleBtn(host,dt);
-  const st=step(),key=state.novel.ch+':'+state.novel.step;if(key!==lastKey){lastKey=key;idle=0;nudged=false}
+  const st=step(),key=state.novel.ch+':'+state.novel.step;if(key!==lastKey){const had=!!lastKey;lastKey=key;idle=0;nudged=false;
+   // v6.19: missione finita mentre sei nella Fortezza → avviso qui dentro e si passa subito alla successiva
+   if(had){let lab='';try{lab=novelStepLabel()}catch(e){lab=st?st.label:''}const n=document.createElement('div');n.className='fz-done';n.innerHTML='✅ <b>Missione completata</b><br><span></span>';n.querySelector('span').textContent='Ora: '+lab;
+    n.style.cssText='position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;padding:10px 14px;border:2px solid #c8a070;border-radius:12px;background:rgba(20,14,8,.9);color:#ffeedd;font:13px/1.4 monospace;text-align:center;max-width:78vw;pointer-events:none;transition:opacity .6s';
+    host.appendChild(n);setTimeout(()=>n.style.opacity='0',3200);setTimeout(()=>n.remove(),4000);try{Snd&&Snd.chime&&Snd.chime()}catch(e){}}}
   const a=act();let lab='';try{lab=novelStepLabel()}catch(e){lab=st?st.label:''}
   b.querySelector('.gt').textContent='📖 '+lab;const bt=b.querySelector('button');bt.textContent=a?'▶ '+a.label:'';bt.style.display=a?'':'none';
   // sotto la barra dei pulsanti della Fortezza

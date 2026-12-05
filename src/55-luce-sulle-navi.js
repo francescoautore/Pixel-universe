@@ -59,6 +59,8 @@
   m.set(bucket,cv);return cv;
  }
  const GL={cv:document.createElement('canvas')};
+ const darkC=new WeakMap();
+ function darkFor(sp){let d=darkC.get(sp);if(d)return d;try{d=document.createElement('canvas');d.width=sp.width;d.height=sp.height;const c=d.getContext('2d');c.drawImage(sp,0,0);c.globalCompositeOperation='source-in';c.fillStyle='rgb(2,4,12)';c.fillRect(0,0,d.width,d.height);darkC.set(sp,d);return d}catch(e){return null}}
  function overlay(sprite,x,y,rot,left,top,w,h,k,seed){
   const local=Math.atan2(-y,-x)-rot; // direzione della stella nel riferimento dello sprite
   const bucket=((Math.round(local/TAU*BUCKETS)%BUCKETS)+BUCKETS)%BUCKETS;
@@ -67,7 +69,8 @@
   ctx.save();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.translate(x,y);ctx.rotate(rot);ctx.imageSmoothingEnabled=false;
   ctx.globalAlpha=Math.max(0,Math.min(1,k));ctx.drawImage(sh,left,top,w,h);
   // in eclisse lo scafo si spegne
-  if(I<.98){ctx.globalAlpha=Math.min(.75,(1-I)*.85);ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgb(2,4,12)';ctx.fillRect(left,top,w,h);ctx.globalCompositeOperation='source-over'}
+  // v6.19: si scurisce solo la sagoma (prima 'source-atop' scuriva un quadrato intero di mappa attorno alla nave)
+  if(I<.98){const ds=darkFor(sprite);if(ds){ctx.globalAlpha=Math.min(.75,(1-I)*.85);ctx.drawImage(ds,left,top,w,h)}}
   if(lit>.05){
    const rim=rimFor(sprite,bucket);if(rim){ctx.globalAlpha=.55*lit;ctx.drawImage(rim,left,top,w,h)}
    // luccichio da auto nuova: una lama di luce sottile che scorre ogni tanto sul fianco illuminato
