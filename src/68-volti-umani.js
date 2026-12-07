@@ -161,10 +161,11 @@
   c.drawImage(b.bg,0,0);c.drawImage(b.head,st.ox,st.oy);
   drawFeatures(c,s,st,st.ox,st.oy);
  }
+ const usesExileFace=m=>m.speciesKey==='esuli'&&m.gender==='f';
  const _cp=crewPortrait;
  crewPortrait=function(member){
   const race=species[member?.species];
-  if(!member||(race&&race.id!==3&&member.portrait!=='nara'))return _cp.apply(this,arguments);
+  if(!member||(race&&race.id!==3&&member.portrait!=='nara'&&!usesExileFace(member)))return _cp.apply(this,arguments);
   const s=specOf(member);const key='face:'+(member.portrait||'')+member.seed+':'+member.role+':'+(member.name||'');
   let url=urlMap.get(key);if(url)return url;
   baseCanvas(s,member);const cv=document.createElement('canvas');cv.width=W;cv.height=H;
@@ -249,7 +250,7 @@
  window.__alienPortrait=(m,size)=>{const s=alienSpec(m);let b=baseOf.get(s);if(!b){b=drawBase(s);alienExtras(b.head,s);baseOf.set(s,b)}const cv=document.createElement('canvas');cv.width=W;cv.height=H;render(cv.getContext('2d'),s,{expr:'neutral',mouth:null,blink:false,gaze:0,ox:0,oy:0});return cv};
  const headCache=new Map();
  window.__faceHead=(m,mouth,blink)=>{
-  try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
+  try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara'&&!usesExileFace(m))return null;
    const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+(mouth||'')+(blink?'b':'');let cv=headCache.get(k);if(cv)return cv;
    const b=baseCanvas(s,m),tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const t=tmp.getContext('2d');t.drawImage(b.head,0,0);
    if(s.nara){ // v6.13: il volto disegnato a mano dei menu, senza tratti generati sopra; bocca e palpebre ritoccate sul disegno
@@ -313,7 +314,7 @@
   if(s.scar)for(let i=0;i<6;i++)R('#8a4a4a',38+i,24+i,1,1);
   return cv;
  }
- window.__faceSide=(m,kind)=>{try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara')return null;
+ window.__faceSide=(m,kind)=>{try{if(!m)return null;const race=species[m.species];if(race&&race.id!==3&&m.portrait!=='nara'&&!usesExileFace(m))return null;
    const s=specOf(m),k=(m.portrait||'')+m.seed+':'+(m.name||'')+'|'+kind;let cv=sideCache.get(k);if(cv)return cv;
    const base=drawSide(s,kind==='back');
    if(kind==='left'){cv=document.createElement('canvas');cv.width=56;cv.height=58;const c=cv.getContext('2d');c.translate(56,0);c.scale(-1,1);c.drawImage(base,0,0)}else cv=base;

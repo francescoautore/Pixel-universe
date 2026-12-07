@@ -17,20 +17,16 @@ try{purgeLegacy()}catch(e){}
 const isQuota=e=>e&&(e.name==='QuotaExceededError'||e.code===22||e.code===1014||/quota|exceed/i.test(String(e.message)));
 const _save=save;
 save=function(slot=0,notify=true){
+ if(window.__menuHold)return false;
+ if(localStorage.temporary){
+  lastSaveError='Memoria temporanea: esporta la partita per conservarla';
+  if(notify)toast(lastSaveError);
+  return false;
+ }
  let ok=false;
  try{ok=_save(slot,false)}catch(e){ok=false}
  if(!ok){
   try{purgeLegacy();ok=_save(slot,false)}catch(e){ok=false}
- }
- if(!ok&&isQuotaText(lastSaveError)){
-  // Ultima risorsa: libera i salvataggi automatici delle ALTRE modalità solo se esiste anche una copia in uno slot.
-  try{
-   const mode=currentSaveMode();
-   for(const m of ['sandbox','piega','foresta']){if(m===mode)continue;
-    const hasSlot=[1,2,3,4].some(i=>localStorage.getItem('pu_'+m+'_slot'+i));
-    if(hasSlot&&localStorage.getItem('pu_auto_'+m)){localStorage.removeItem('pu_auto_'+m)}}
-   ok=_save(slot,false);
-  }catch(e){ok=false}
  }
  if(notify){
   if(ok)toast(slot?'💾 Salvato nello slot '+slot:'💾 Partita salvata');

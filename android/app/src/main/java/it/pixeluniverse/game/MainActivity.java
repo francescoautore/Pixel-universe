@@ -235,6 +235,32 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     private class Bridge {
+        private boolean manualSlot(String key) {
+            return key != null && key.matches("pu_(sandbox|piega|foresta|seme|figlio)_slot[1-4]");
+        }
+        private android.content.SharedPreferences slotPrefs(String key) {
+            return getSharedPreferences(key, MODE_PRIVATE);
+        }
+        @JavascriptInterface
+        public String readManualSlot(String key) {
+            return manualSlot(key) ? slotPrefs(key).getString("save", null) : null;
+        }
+        @JavascriptInterface
+        public boolean writeManualSlot(String key, String data) {
+            if (!manualSlot(key)) return false;
+            return slotPrefs(key).edit().putString("save", data).commit();
+        }
+        @JavascriptInterface
+        public String manualSlotKeys() {
+            JSONArray keys = new JSONArray();
+            for (String mode : new String[]{"sandbox","piega","foresta","seme","figlio"}) {
+                for (int i = 1; i <= 4; i++) {
+                    String key = "pu_" + mode + "_slot" + i;
+                    if (slotPrefs(key).contains("save")) keys.put(key);
+                }
+            }
+            return keys.toString();
+        }
         @JavascriptInterface
         public boolean hasFolder() { return prefs().getString("tree", null) != null; }
         @JavascriptInterface

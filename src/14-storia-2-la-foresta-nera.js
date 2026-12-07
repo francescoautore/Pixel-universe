@@ -500,14 +500,14 @@ const forestChapters=[
 // ── Cast della seconda storia ──
 // voice: speaker di Qwen3-TTS · lang: lingua aliena fatta di suoni (nessuna voce umana)
 const forestCast={
- mira:{name:'Mira Castellan · ingegnera di Fobos',species:3,seed:9201,role:'Ingegnere'},
- arden:{name:'Senatrice Livia Arden',species:3,seed:9302,role:'Governatore'},
+ mira:{name:'Mira Castellan · ingegnera di Fobos',species:3,seed:9201,gender:'f',style:3,role:'Ingegnere'},
+ arden:{name:'Senatrice Livia Arden',species:3,seed:9302,gender:'f',style:2,role:'Governatore'},
  renzi:{name:'Ammiraglio Corvo Renzi',species:3,seed:9403,role:'Capitano'},
  dex:{name:'Dex Halloran · mercante',species:3,seed:9504,role:'Pilota'},
  venti:{name:'La Voce dei Venti',species:3,seed:9605,role:'Governatore'},
  doran:{name:'Khar Doran · Corona di Krath',species:1,seed:9706,role:'Capitano'},
- sael:{name:'Sael · Carovane Velate',species:'esuli',seed:9807,role:'Scienziato di bordo'},
- rinne:{name:'Rinne · Velo Spezzato',species:'esuli',seed:9908,role:'Capitano'},
+ sael:{name:'Sael · Carovane Velate',species:'esuli',seed:9807,gender:'f',style:1,role:'Scienziato di bordo'},
+ rinne:{name:'Rinne · Velo Spezzato',species:'esuli',seed:9908,gender:'f',style:4,role:'Capitano'},
  clic:{name:'K’tikka · Ticchettante',species:'ticchettanti',seed:10101,role:'Pilota',lang:'click'},
  organaro:{name:'Grande Canna · Organaro di Thule',species:'organari',seed:10202,role:'Scienziato di bordo',lang:'organo'},
  balena:{name:'Madre dei Venti Solari',species:'cetacei',seed:10303,role:'Governatore',lang:'balena'},
@@ -543,6 +543,11 @@ const G=window.__globe||{};
 const esc2=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 /* ═════════ 1. Nuove razze e cast ═════════ */
+const exileSkin=['#315b71','#5a98b0','#8fd6e8','#baeafa','#e8f8ff'];
+for(const sister of [forestCast.sael,forestCast.rinne]){
+ sister.skinTone=exileSkin;
+ sister.hairTone=['#345c78','#79a9c2','#d3eff8'];
+}
 const speciesKeyId={};
 for(const sp of forestSpecies){
  const id=species.length;
@@ -1040,7 +1045,8 @@ const MODES={
  figlio:{label:'Storia 4 · Il Figlio delle Pieghe',icon:'👦',color:'#ffb36b',bg:'rgba(255,179,107,.10)'}
 };
 const SLOTS=4;
-const modeOfState=s=>s?.saveMode||(s?.novel?.campaign==='foresta'?'foresta':s?.novel?.campaign==='seme'?'seme':s?.novel?.campaign==='figlio'?'figlio':s?.novel?'piega':'sandbox');
+const modeOfState=s=>Object.prototype.hasOwnProperty.call(MODES,s?.novel?.campaign)?s.novel.campaign:
+ (Object.prototype.hasOwnProperty.call(MODES,s?.saveMode)?s.saveMode:s?.novel?'piega':'sandbox');
 const autoKey=mode=>'pu_auto_'+mode;
 const modeSlotKey=(mode,i)=>'pu_'+mode+'_slot'+i;
 window.currentSaveMode=()=>modeOfState(state);
@@ -1061,6 +1067,7 @@ save=function(slot=0,notify=true){
   ensureCrew();state.saveMode=modeOfState(state);
   const mode=state.saveMode,key=slot>0?modeSlotKey(mode,slot):autoKey(mode);
   const packed=encodeGameSave(snapshot());
+  parseGameSave(packed);
   try{localStorage.setItem(key,packed)}catch(e){
    // Memoria piena: elimina le copie del vecchio sistema di salvataggio (già migrate) e riprova.
    if(localStorage.getItem('pu_migrated')){localStorage.removeItem(autoSaveKey);for(let i=1;i<=saveSlots;i++)localStorage.removeItem(slotKey(i))}
@@ -1068,7 +1075,6 @@ save=function(slot=0,notify=true){
    localStorage.setItem(key,packed);
   }
   if(localStorage.getItem(key)!==packed)throw new Error('Verifica lettura fallita');
-  parseGameSave(packed);
   localStorage.setItem('pu_last',mode);
   lastSaveError='';
   if(notify)toast(slot?'Salvato nello slot '+slot+' · '+MODES[mode].label:'Partita salvata');
@@ -1125,11 +1131,21 @@ function story1Done(){
  return false;
 }
 function titleScreen(){
- const last=localStorage.getItem('pu_last'),hasAny=['sandbox','piega','foresta','seme','figlio'].some(m=>localStorage.getItem(autoKey(m)));
+ const last=localStorage.getItem('pu_last');
+ let meta={};
+ try{meta=JSON.parse(localStorage.getItem('pu_meta'))||{}}catch(e){}
+ let resume=null;
+ for(const mode of [last,...Object.keys(MODES)].filter((m,i,all)=>MODES[m]&&all.indexOf(m)===i)){
+  for(const key of [autoKey(mode),...Array.from({length:SLOTS},(_,i)=>modeSlotKey(mode,i+1))]){
+   if(!localStorage.getItem(key))continue;
+   const time=Number(meta[key]?.t)||0;
+   if(!resume||time>resume.time)resume={mode,key,time};
+  }
+ }
  openMenu('title',titleScreen,'<div class="title-screen"><h1>✦ PIXEL UNIVERSE</h1><p class="muted">Galassie, sbarchi, guerre e quattro storie</p>'+
   '<div class="mode-pick">'+btn('▶ Nuova partita<br><small>Scegli Sandbox o una delle quattro storie</small>',newGameMenu)+
-  btn('📂 Carica partita<br><small>'+(hasAny?'Salvataggi divisi per modalità':'Nessun salvataggio trovato')+'</small>',()=>showSaves())+'</div>'+
-  (last&&localStorage.getItem(autoKey(last))?'<div class="chips">'+btn('↻ Continua: '+esc2(MODES[last].label),()=>loadKey(autoKey(last)))+'</div>':'')+'</div>');
+  btn('📂 Carica partita<br><small>'+(resume?'Salvataggi divisi per modalità':'Nessun salvataggio trovato')+'</small>',()=>showSaves())+'</div>'+
+  (resume?'<div class="chips">'+btn('↻ Continua: '+esc2(MODES[resume.mode].label),()=>loadKey(resume.key))+'</div>':'')+'</div>');
 }
 window.titleScreen=titleScreen;
 // v6.4 · eredità: una nuova storia parte con possedimenti e rendite della partita da cui arrivi

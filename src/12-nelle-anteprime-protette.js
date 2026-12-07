@@ -8,9 +8,24 @@
 // Nelle anteprime protette (origine «null») la cronologia del browser è bloccata: il tasto Indietro resta comunque gestito dal gioco.
 function safePushState(){try{history.pushState({pixelUniverse:true},'','#gioco')}catch(e){}}
 // Memoria sicura: in anteprime e iframe protetti l’accesso a localStorage è vietato. Si usa una memoria temporanea.
-const localStorage=(()=>{try{const s=window.localStorage;const k='__pu_test';s.setItem(k,'1');s.removeItem(k);return s}catch(e){
+const localStorage=(()=>{try{const s=window.localStorage;s.getItem('pu_last');
+ const app=window.AndroidGame;
+ if(typeof app?.readManualSlot!=='function')return s;
+ const manual=k=>/^pu_(sandbox|piega|foresta|seme|figlio)_slot[1-4]$/.test(k);
+ const nativeKeys=()=>JSON.parse(app.manualSlotKeys());
+ const keys=()=>Array.from(new Set([...Object.keys(s),...nativeKeys()]));
+ return {
+  getItem(k){if(manual(k)){const raw=app.readManualSlot(k);if(raw!==null&&raw!==undefined)return raw}return s.getItem(k)},
+  setItem(k,v){
+   if(!manual(k)){s.setItem(k,v);return}
+   if(!app.writeManualSlot(k,String(v)))throw new Error('Scrittura dello slot sul telefono non riuscita');
+   try{s.setItem(k,v)}catch(e){/* La copia privata è già salvata. */}
+  },
+  removeItem(k){s.removeItem(k);if(manual(k)&&!app.writeManualSlot(k,null))throw new Error('Eliminazione slot non riuscita')},
+  key(i){return keys()[i]??null},get length(){return keys().length}
+ }}catch(e){
  const m=new Map();setTimeout(()=>{try{toast('Anteprima protetta: i salvataggi durano solo finché resta aperta. Esporta la partita per conservarla.',false)}catch(_){}},1500);
- return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}}})();
+ return {temporary:true,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}}})();
 const C=document.getElementById('game'),ctx=C.getContext('2d'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');let W=0,H=0,dpr=1;function resize(){dpr=Math.min(devicePixelRatio||1,window.__mapDprCap||2,window.__galaxyMode?1.1:9);W=Math.max(1,C.getBoundingClientRect().width);H=Math.max(1,C.getBoundingClientRect().height);C.width=Math.round(W*dpr);C.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false}addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe(C);resize();
 const SEED=918273;function hash(n){n=Math.imul(n^n>>>16,0x7feb352d);n=Math.imul(n^n>>>15,0x846ca68b);return(n^n>>>16)>>>0}function rand(n){return hash(n)/4294967296}function range(n,a,b){return a+rand(n)*(b-a)}const names=['Astra','Vega','Orion','Nexus','Helion','Drakon','Lyra','Cygnus','Epsilon','Taurus','Arkon','Selene','Zyra','Koral','Aether','Mirage','Nova','Altair','Sirius','Polaris'];const goods=['Minerali','Cibo','Tecnologia','Carburante','Medicinali','Leghe'];const civNames=['Unione Elyr','Impero Krath','Confederazione Vark','Repubblica Solare','Collettivo Nym','Dinastia Oris'];const civColors=['#61c8ff','#f17c69','#ffd166','#9ee493','#b49aff','#f4a3d1'];let civs=civNames.map((name,i)=>({name,color:civColors[i],aggression:Math.floor(range(i+80,10,95)),trade:Math.floor(range(i+180,15,95)),science:Math.floor(range(i+280,20,99)),loyalty:Math.floor(range(i+380,20,95)),wealth:400+Math.floor(range(i+480,0,800)),relations:civNames.map((_,j)=>i===j?100:Math.floor(range(i*99+j*53+99,-45,60)))}));
 // Specie procedurali persistenti, culture e governi indipendenti dalle specie.
