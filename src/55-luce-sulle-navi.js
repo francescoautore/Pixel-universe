@@ -22,6 +22,11 @@
   c.fillStyle=g;c.fillRect(0,0,w,h);
   m.set(bucket,cv);return cv;
  }
+ window.seatShipShade=(c,sp,angle,w,h)=>{
+  const bucket=(Math.round(angle/TAU*BUCKETS)%BUCKETS+BUCKETS)%BUCKETS;
+  const mask=shadeFor(sp,bucket);
+  if(mask)c.drawImage(mask,-w/2,-h/2,w,h);
+ };
  function lightOK(x,y){
   if(state.mode!=='system')return 0;
   const sys=current();if(!sys||isBlackHole(sys))return 0;

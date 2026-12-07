@@ -8,6 +8,8 @@
  if(typeof showColony!=='function')return;
  const cr=n=>(Math.round(n)).toLocaleString('it-IT')+' cr';
  const keyOf=(si,pi)=>si+':'+pi;
+ const levels=['Poco','Media','Forte'],shares=[.10,.30,.60],interval=[5,2,1];
+ function level(key){return state.colonyBudget?.[key]??1}
  function autoOn(key){state.autoColony??={};return state.autoColony[key]!==false}
  function autoLog(key,t){state.autoColonyLog??={};const l=state.autoColonyLog[key]??=[];l.unshift('G'+state.day+' · '+t);l.length=Math.min(l.length,6)}
  function spentAdd(key,v){state.autoColonySpent??={};const s=state.autoColonySpent[key]??={};s[state.day]=(s[state.day]||0)+v;for(const d in s)if(+d<state.day-7)delete s[d]}
@@ -33,9 +35,9 @@
   N(d.prosperity>=40,'✨','Prosperità',Math.round(d.prosperity)+'%',d.prosperity<40?'Cibo ed energia in pari la fanno risalire':'');
   // bilancio giornaliero
   const inc=[],out=[];
-  inc.push(['Miniere e industrie della colonia',15+(c.mine||0)*9+(c.industry||0)*14]);
+  inc.push(['Miniere e industrie della colonia',colonyRevenue(c)]);
   if(prod.income)inc.push(['Città: fabbriche, miniere, spazioporti',prod.income]);
-  if(g.enabled&&st){const policy=govPolicies[g.policy]||govPolicies[0],overload=Math.max(0,govAssignedCount(st.id)-3),eff=Math.max(.25,(.55+st.skill/130)*(1-overload*.13)),base=15+(c.mine||0)*9+(c.industry||0)*14,b=Math.round(base*(policy.income*eff-1));
+  if(g.enabled&&st){const policy=govPolicies[g.policy]||govPolicies[0],overload=Math.max(0,govAssignedCount(st.id)-3),eff=Math.max(.25,(.55+st.skill/130)*(1-overload*.13)),base=colonyRevenue(c),b=Math.round(base*(policy.income*eff-1));
    if(b>=0)inc.push(['Governo di '+st.name,b]);else out.push(['Politica del governo',-b]);
    out.push(['Stipendio del governatore (quota)',Math.round(st.wage/Math.max(1,govAssignedCount(st.id)))])}
   const auto=spentWeek(key)/7;if(auto>0)out.push(['Gestione automatica (media 7 giorni)',auto]);
@@ -50,6 +52,8 @@
   h+='<h3 style="margin:2px 0">🤖 Gestione automatica · '+(on?'<span style="color:#7fe9a8">attiva</span>':'<span style="color:#ffb08a">spenta</span>')+'</h3>';
   h+='<small class="muted">'+(on?'Ogni giorno ripara, porta in pari cibo ed energia, costruisce case e difese quando servono e investe nel reddito, tenendo sempre una riserva di crediti. Puoi comunque costruire a mano.':'Il pianeta resta com’è: costruisci tu dalle voci qui sotto.')+'</small>';
   h+='<div class="chips">'+btn(on?'⏸ Spegni gestione automatica':'▶ Attiva gestione automatica',()=>{state.autoColony??={};state.autoColony[r.key]=!on;save(0,false);showColony(si,pi)})+'</div>';
+  const lev=level(r.key);
+  h+='<label>Spesa automatica · '+levels[lev]+'<input aria-label="Spesa automatica" type="range" min="0" max="2" step="1" value="'+lev+'" onchange="setPlanetBudget('+si+','+pi+',this.value)"></label><small>Fino al '+Math.round(shares[lev]*100)+'% della cassa disponibile oltre la riserva, un intervento ogni '+interval[lev]+' giorni per pianeta.</small>';
   if(lg.length)h+='<small class="muted">'+lg.slice(0,3).join('<br>')+'</small>';
   h+='<h3 style="margin:8px 0 2px">📋 Bisogni del pianeta '+(bad.length?'<span style="color:#ffb08a">· '+bad.length+' da risolvere</span>':'<span style="color:#7fe9a8">· tutto in ordine</span>')+'</h3>';
   for(const n of r.needs)h+='<div class="line"><span>'+(n.ok?'✅':'⚠️')+' '+n.icon+' <b>'+n.title+'</b><small>'+n.detail+(n.fix?' · <b style="color:#ffd28a">Serve: '+n.fix+'</b>':'')+'</small></span></div>';
@@ -93,10 +97,24 @@
   try{return _sc.apply(this,arguments)}finally{openMenu=_om}
  };
  // ---- gestione automatica giornaliera ----
+ window.setPlanetBudget=(si,pi,v)=>{
+  const key=keyOf(si,pi),n=Number(v);
+  if(!state.owned.includes(key)||!Number.isInteger(n)||n<0||n>2)return;
+  (state.colonyBudget??={})[key]=n;save(0,false);showColony(si,pi);
+ };
+ function available(key){
+  if(!autoOn(key)||state.day-(state.autoColonyT?.[key]??-9)<interval[level(key)])return 0;
+  return Math.max(0,state.credits-Math.max(800,state.credits*.25))*shares[level(key)];
+ }
+ window.colonyAutoAllowance=available;
+ window.noteGovernorInvestment=(key,cost,kind)=>{
+  (state.autoColonyT??={})[key]=state.day;spentAdd(key,cost);
+  autoLog(key,(kind==='mine'?'Miniera':'Industria')+' migliorata dal governatore −'+cost+' cr');
+ };
  function autoStep(key){
   const [si,pi]=key.split(':').map(Number),p=systems[si]?.planets[pi];if(!p||p.gone)return;
-  state.autoColonyT??={};if((state.autoColonyT[key]??-9)>=state.day)return;
-  const r=report(si,pi),d=r.d,a=r.a,c=r.c,reserve=Math.max(800,state.credits*.25),budget=state.credits-reserve;if(budget<110)return;
+  state.autoColonyT??={};if(state.day-(state.autoColonyT[key]??-9)<interval[level(key)])return;
+  const r=report(si,pi),d=r.d,a=r.a,c=r.c,budget=available(key);if(budget<110)return;
   const doInfra=(kind,why)=>{const pr=infraPrice(d,kind);if(pr>budget)return false;state.credits-=pr;a[kind]++;d.prosperity=Math.min(100,d.prosperity+2);spentAdd(key,pr);autoLog(key,infraDefs[kind].label+' liv. '+a[kind]+' ('+why+') −'+pr+' cr');return true};
   const doCol=(type,label,why)=>{const pr=colPrice(c,type);if(pr>budget)return false;state.credits-=pr;c[type]=(c[type]||0)+1;spentAdd(key,pr);autoLog(key,label+' liv. '+c[type]+' ('+why+') −'+pr+' cr');return true};
   let done=false;
