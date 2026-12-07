@@ -3675,7 +3675,7 @@ function fleet(family=activeFleetFamily){
   btn(label+' · '+count,()=>fleet(key)).replace('type="button"','type="button" aria-pressed="'+(key===family)+'"')
  ).join('');
  let html='<h2>🚀 Gestione flotta</h2><p>📦 Stiva condivisa '+cargoTotal()+'/'+state.capacity+'</p>'+
-  fleetShipCard(state.ships[0],0)+'<div class="chips fleet-types" role="group" aria-label="Tipo di nave">'+filters+'</div>';
+  '<div class="chips fleet-types" role="group" aria-label="Tipo di nave">'+filters+'</div>'+fleetShipCard(state.ships[0],0);
  for(const [key,ships] of Object.entries(groups)){
   if(family!=='all'&&family!==key||family==='all'&&!ships.length)continue;
   html+='<h3 class="fleet-group">'+fleetTypeLabels[key]+' · '+ships.length+'</h3>';
@@ -3705,7 +3705,9 @@ function fleetShipCard(ship,index){
  const shared=index===0||ship.role==='Scorta';
  const status=index===0?'Ammiraglia':protectedShip?'Scorta assegnata a '+escapeBattleText(protectedShip.name):ship.role==='Commercio'?tradeScopeLabel(ship):ship.role;
  return `<div class="line fleet-compact${index===0?' fleet-command':''}">
-  <div class="fleet-captain">${crewPortraitImage(captain)}<img class="fleet-mini" alt="" src="${fleetThumbnail(ship,index)}"><span>${index?(fleetHasOrder(ship)?'<i class="order-on" title="Ordine assegnato">✓</i> ':'<i class="order-off" title="In formazione predefinita">✕</i> '):commandShipBadge(ship)}<b>${escapeBattleText(ship.name)}</b>
+  <div class="fleet-captain"><div class="fleet-captain-profile">
+  ${btn(crewPortraitImage(captain),()=>fleetCaptainMenu(ship.uid)).replace('type="button"','type="button" class="fleet-captain-photo" aria-label="Cambia capitano"')}
+  ${captainSkillsHtml(captain)}</div><img class="fleet-mini" alt="" src="${fleetThumbnail(ship,index)}"><span>${index?(fleetHasOrder(ship)?'<i class="order-on" title="Ordine assegnato">✓</i> ':'<i class="order-off" title="In formazione predefinita">✕</i> '):commandShipBadge(ship)}<b>${escapeBattleText(ship.name)}</b>
   <small>${model.name} · ${status} · Stiva ${shipCargoCapacity(ship)} ${shared?'(condivisa)':'(autonoma)'} · Potenza ${shipPower(ship)}</small>
   <small>${serviceRank(captain)} ${escapeBattleText(captain.name)} · ${ship.crew.members.length} membri</small>
   <small>+ ${fleetCredits(ship.receipts||0)} · − ${fleetCredits(ship.expenses||0)} · Netto ${fleetCredits((ship.earnings||0)-(ship.payroll||0))}${ship.role==='Estrazione'?' · ⛏ '+miningOrderYield(ship)+'/uscita':''}</small></span></div>
@@ -6127,10 +6129,11 @@ function crewCombatProfile(ship){
  const [captain,pilot,engineer,gunner]=ship.crew.members;
  const lead=activeGeneralFor(ship);
  const proficiency=crewSkill(captain),general=lead?crewSkill(lead.crew.members[0]):0;
+ const aptitude=captainAptitude(captain);
  return {
   accuracy:(crewSkill(gunner)+proficiency)/200,
-  agility:(.93+crewSkill(pilot)/500)*(1-(100-ship.crew.condition)/310),
-  power:.94+crewSkill(gunner)/400+general/1300,
+  agility:(.93+crewSkill(pilot)/500+(aptitude.pilot-50)/600)*(1-(100-ship.crew.condition)/310),
+  power:.94+crewSkill(gunner)/400+general/1300+(aptitude.tactics-50)/550,
   shield:Math.floor(crewSkill(engineer)/26),leaderUid:lead?.uid,
   coordination:general/480
  };
@@ -8727,18 +8730,29 @@ function hireCaptain(id,uid){
   if((n.role==='Militare'||n.role==='Pattuglia')&&(state.rep[n.faction]||0)<10){toast('Serve almeno 10 di reputazione');return}
   const {captain,fee,salary}=captainTerms(n);
   if(state.credits<fee){toast('Crediti insufficienti per l’ingaggio');return}
-  state.credits-=fee;
-  ship.captainContract={source:contactKey(n),salary,previous:ship.crew.members[0]};
-  ship.crew.members[0]={...captain};
+  assignCaptainContract(ship,captain,contactKey(n),fee,salary);
   log('Ingaggiato '+captain.name+' per '+ship.name);
   save(0,false);crewMenu(state.ships.indexOf(ship));toast(captain.name+' è al comando');
  });
+}
+function assignCaptainContract(ship,captain,source,fee,salary){
+ if(ship.captainContract)releaseCaptain(ship);
+ state.credits-=fee;
+ ship.expenses=(ship.expenses||0)+fee;
+ ship.payroll=(ship.payroll||0)+fee;
+ ship.captainContract={source,salary,previous:ship.crew.members[0]};
+ ship.crew.members[0]={...captain};
+ if(serviceRank(captain)!=='Generale'){
+  for(const other of state.ships)if(other.generalUid===ship.uid)delete other.generalUid;
+ }
 }
 function releaseCaptain(ship){
  const contract=ship.captainContract;
  if(!contract)return;
  const member=ship.crew.members[0];
- state.captainCandidates??={};state.captainCandidates[contract.source]={...member};
+ if(!String(contract.source).startsWith('fleet:')){
+  state.captainCandidates??={};state.captainCandidates[contract.source]={...member};
+ }
  ship.crew.members[0]=contract.previous;
  delete ship.captainContract;
  if(serviceRank(ship.crew.members[0])!=='Generale'){
@@ -8746,6 +8760,68 @@ function releaseCaptain(ship){
  }
  return member;
 }
+const fleetCaptainRotation=120000;
+function captainAptitude(captain){
+ if(captain.aptitude)return captain.aptitude;
+ const sp=species[captain.species]||species[3],base=crewSkill(captain);
+ return {
+  pilot:Math.round(base*.75+(sp.adaptability??50)*.25),
+  tactics:Math.round(base*.75+(sp.aggression??50)*.25)
+ };
+}
+function captainSkillsHtml(captain){
+ const {pilot,tactics}=captainAptitude(captain);
+ return '<small class="captain-skills"><span>Comando '+crewSkill(captain)+'/100</span>'+
+  '<span>Manovra '+pilot+'</span><span>Tattica '+tactics+'</span></small>';
+}
+function fleetCaptainOffers(sp,rotation){
+ return Array.from({length:10},(_,i)=>{
+  const seed=hash(sp.seed+rotation*7919+i*11731);
+  const given=crewGiven[(hash(sp.seed+rotation)+i)%crewGiven.length];
+  const family=crewFamily[hash(seed+31)%crewFamily.length];
+  const skill=(trait,salt)=>Math.round(43+(sp[trait]??50)*.29+rand(seed+salt)*28);
+  const captain={
+   seed,name:given+' '+family,role:'Capitano',species:sp.id,skill:skill('loyalty',53),xp:0,battles:0,
+   aptitude:{pilot:skill('adaptability',131),tactics:skill('aggression',277)}
+  };
+  return {captain,source:'fleet:'+sp.id+':'+rotation+':'+i,fee:90+captain.skill*4,salary:Math.round(captain.skill/15)+2};
+ });
+}
+function fleetCaptainMenu(uid){
+ ensureCrew();
+ const ship=state.ships.find(s=>s.uid===uid&&!s.escortLease);
+ if(!ship){fleet();return}
+ const sp=raceChoice()||species[3],rotation=Math.floor(Date.now()/fleetCaptainRotation);
+ const refresh=()=>{
+  if(Math.floor(Date.now()/fleetCaptainRotation)!==rotation){fleetCaptainMenu(uid);return}
+  const seconds=Math.ceil(((rotation+1)*fleetCaptainRotation-Date.now())/1000);
+  const time=$('fleetCaptainCountdown');
+  if(time)time.textContent=seconds+' s';
+ };
+ const cards=fleetCaptainOffers(sp,rotation).map(({captain,source,fee,salary})=>{
+  const hired=state.ships.some(s=>s.captainContract?.source===source);
+  return '<div class="line fleet-candidate">'+crewPortraitImage(captain)+'<span><b>'+escapeBattleText(captain.name)+'</b>'+
+   captainSkillsHtml(captain)+'<small>'+fleetCredits(fee)+' · '+salary+' cr/giorno</small></span>'+
+   (hired?'<small>Già al comando</small>':btn('Ingaggia',()=>{
+    if(rotation!==Math.floor(Date.now()/fleetCaptainRotation)||(raceChoice()||species[3])!==sp||!state.ships.includes(ship)||
+       state.ships.some(s=>s.captainContract?.source===source)){fleetCaptainMenu(uid);return}
+    if(battle&&!battle.result){toast('Il cambio di capitano è disponibile dopo lo scontro');return}
+    if(state.credits<fee){toast('Crediti insufficienti per l’ingaggio');return}
+    assignCaptainContract(ship,captain,source,fee,salary);
+    log(captain.name+' assume il comando di '+ship.name);
+    save(0,false);updateUI();fleet();toast(captain.name+' è al comando');
+   }))+'</div>';
+ }).join('');
+ const current=ship.crew.members[0];
+ openMenu('fleetCaptains:'+uid,()=>fleetCaptainMenu(uid),'<h2>Cambia capitano</h2><p>'+escapeBattleText(ship.name)+
+  ' · Al comando '+escapeBattleText(current.name)+'</p><p>'+escapeBattleText(sp.name)+' · Nuovi candidati tra <b id="fleetCaptainCountdown"></b></p>'+
+  '<p class="muted">L’ingaggio sostituisce il capitano in servizio. Il capitano di riserva torna al comando alla fine del contratto.</p>'+
+  cards+btn('Torna alla flotta',()=>fleet()));
+ fleetCaptainMenuRefresh=refresh;
+ refresh();
+}
+let fleetCaptainMenuRefresh=null;
+setInterval(()=>{if(panelRoute?.key.startsWith('fleetCaptains:'))fleetCaptainMenuRefresh?.()},1000);
 function captainPayroll(){
  for(const ship of state.ships){
   const salary=ship.captainContract?.salary;
