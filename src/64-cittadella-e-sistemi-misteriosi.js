@@ -159,7 +159,7 @@
  window.__mysteries=()=>Object.values(mysteries()).map(m=>({si:m.si,name:m.name}));
  function MS(si){state.mystery??={};return state.mystery[si]??={step:0,done:false,scan:0,mine0:null}}
  function stepPos(m,st){const sys=systems[m.si],R=sunRadiusFor(sys),a=(st.a??(m.si*.7))%TAU,r=st.r*16000+R*3;return {x:Math.cos(a)*r,y:Math.sin(a)*r}}
- function minedIn(si){let t=0;try{for(const [k,v] of Object.entries(state.asteroidDepleted||{}))if(k.startsWith(si+':'))t+=Number(v)||0}catch(e){}return t}
+ function minedIn(si){let t=0;try{for(const [k,v] of Object.entries(state.asteroidMined||state.asteroidDepleted||{}))if(k.startsWith(si+':'))t+=Number(v)||0}catch(e){}return t}
  function missionMenu(si){
   const m=mysteryOf(si),s=MS(si);
   let html='<h2>'+m.icon+' '+esc(m.name)+'</h2><p>'+esc(m.lore)+'</p>';

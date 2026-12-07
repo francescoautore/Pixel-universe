@@ -64,6 +64,7 @@
   loser.losses++;winner.fleet=Math.max(0,winner.fleet-1);loser.alert=9;
   record(winner.org+' ha preso un convoglio di '+loser.org+' ('+fmt(loot)+' cr).');
  }
+ window.dynastyPeople=()=>ledger().people;
  const priorDaily=daily;
  daily=function(){
   const result=priorDaily.apply(this,arguments),d=ledger();
@@ -125,13 +126,13 @@
   openMenu('dynasty:'+p.id,()=>profile(p),'<h2>'+p.name+'</h2><p>Casa '+p.house+' · '+p.org+' · '+systems[p.home].name+'</p>'+
    '<p>Cassa '+fmt(p.cash)+' cr · '+p.fleet+' navi · '+p.army+' soldati · '+p.assets+' impianti · '+p.sales+' unità prodotte o consegnate</p>'+
    (state.system===p.home?btn('Attacca gli interessi locali',()=>battleFor(p)):'')+
-   (p.id<50?'<h3>'+book.title+'</h3>'+book.pages.map(t=>'<p>'+t+'</p>').join(''):'')+btn('Classifiche',()=>window.dynastyMenu()));
+   (window.familyCourtButton?.(p)||'')+(p.id<50?'<h3>'+book.title+'</h3>'+book.pages.map(t=>'<p>'+t+'</p>').join(''):'')+btn('Classifiche',()=>window.dynastyMenu()));
  }
  window.dynastyMenu=function(military=false,page=0){
   const d=ledger(),score=military?strength:wealth,rank=d.people.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
   const rows=rank.slice(page*10,page*10+10).map((p,i)=>'<div class="line"><span>'+ (page*10+i+1)+'. '+p.name+'<small>'+p.org+' · '+fmt(score(p))+(military?' punti':' cr')+'</small></span>'+btn('Profilo',()=>profile(p))+'</div>').join('');
   openMenu('dynasties',()=>window.dynastyMenu(military,page),'<h2>Top 100 · '+(military?'Potenza militare':'Patrimonio')+'</h2>'+
-   btn('Più ricchi',()=>window.dynastyMenu(false))+btn('Più potenti',()=>window.dynastyMenu(true))+rows+
+   btn('La mia famiglia',()=>window.familyMenu())+btn('Più ricchi',()=>window.dynastyMenu(false))+btn('Più potenti',()=>window.dynastyMenu(true))+rows+
    (page?btn('Precedenti',()=>window.dynastyMenu(military,page-1)):'')+(page<9?btn('Successivi',()=>window.dynastyMenu(military,page+1)):'')+
    '<h3>Cronache recenti</h3>'+d.events.map(t=>'<p>'+t+'</p>').join(''));
  };

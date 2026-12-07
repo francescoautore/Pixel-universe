@@ -36,7 +36,11 @@
   // bilancio giornaliero
   const inc=[],out=[];
   inc.push(['Miniere e industrie della colonia',colonyRevenue(c)]);
-  if(prod.income)inc.push(['Città: fabbriche, miniere, spazioporti',prod.income]);
+    for(const [caption,revenue] of [['Fabbriche cittadine',prod.factoryIncome],['Miniere cittadine',prod.mineIncome],['Spazioporti',prod.portIncome]]){
+   if(revenue)inc.push([caption,revenue]);
+  }
+  const port=state.colonyPortTrade?.[key];
+  if(a.port)inc.push(['Mercantili degli spazioporti · '+a.port+' · ultimo giorno',port?.last||0]);
   if(g.enabled&&st){const policy=govPolicies[g.policy]||govPolicies[0],overload=Math.max(0,govAssignedCount(st.id)-3),eff=Math.max(.25,(.55+st.skill/130)*(1-overload*.13)),base=colonyRevenue(c),b=Math.round(base*(policy.income*eff-1));
    if(b>=0)inc.push(['Governo di '+st.name,b]);else out.push(['Politica del governo',-b]);
    out.push(['Stipendio del governatore (quota)',Math.round(st.wage/Math.max(1,govAssignedCount(st.id)))])}
@@ -138,10 +142,32 @@
   }
   if(done)state.autoColonyT[key]=state.day;
  }
+ function tradeFromPort(key){
+  const [si,pi]=key.split(':').map(Number),sys=systems[si],source=sys?.planets[pi];
+  const count=state.surfaceWorlds?.[key]?.infra?.port||0;
+  if(!count||!source||source.gone||!source.population)return;
+  const trade=(state.colonyPortTrade??={})[key]??={last:0,total:0,trips:0};
+  trade.last=0;
+  for(let i=0;i<count;i++){
+   let best=null,margin=0;
+   for(const target of activePlanets(sys)){
+    if(target===source||!target.population)continue;
+    for(let g=0;g<goods.length;g++){
+     const qty=Math.floor(Math.min(16,source.stock[g]||0,Math.max(0,200-(target.stock[g]||0))));
+     const profit=qty*(marketUnitPrice(target,g,si).sell-marketUnitPrice(source,g,si).buy);
+     if(profit>margin){best={target,g,qty};margin=profit}
+    }
+   }
+   if(!best||margin<2)break;
+   source.stock[best.g]-=best.qty;best.target.stock[best.g]+=best.qty;
+   const credited=Math.floor(margin/2);
+   state.credits+=credited;trade.last+=credited;trade.total+=credited;trade.trips++;
+  }
+ }
  const _daily=daily;
  daily=function(){
   const r=_daily.apply(this,arguments);
-  try{for(const key of state.owned||[])if(autoOn(key))autoStep(key)}catch(e){}
+  try{for(const key of state.owned||[]){tradeFromPort(key);if(autoOn(key))autoStep(key)}}catch(e){}
   try{if(panelRoute&&/^showColony:|^orbitInfra:/.test(panelRoute.key))panelRoute.show()}catch(e){}
   return r;
  };
