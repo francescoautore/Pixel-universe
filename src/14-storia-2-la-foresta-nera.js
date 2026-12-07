@@ -1194,7 +1194,7 @@ function beginNew(mode){
  if(inherit)setTimeout(()=>toast('Possedimenti e rendite ereditati da «'+MODES[inherit.mode].label+'»'),1500);
  log('Inizio viaggio nel sistema Solaria');
  close();
- if(mode==='sandbox'){state.gameMode='sandbox';save(0,false);welcomeSandbox()}
+ if(mode==='sandbox'){state.gameMode='sandbox';save(0,false);window.familyIdentity(welcomeSandbox)}
  else if(mode==='piega'){save(0,false);startNovel()}
  else if(mode==='seme'&&window.startSeme)window.startSeme();
  else if(mode==='figlio'&&window.startFiglio)window.startFiglio();

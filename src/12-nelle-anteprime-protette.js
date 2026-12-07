@@ -832,7 +832,7 @@ function tradeQuote(system,stock,g,base=commodityValues[g]){
  const pressure=g<establishedGoods?1.35-(stock[g]||0)/250
   :output?.69+.19*shortage:1.15+.49*shortage;
  // Amplifica del 10% gli scostamenti dei prezzi planetari dal valore base.
- const adjustedPressure=Math.max(0.05,1+(pressure-1)*1.10);
+ const adjustedPressure=Math.max(0.05,1+(pressure-1)*(system.id===solarSystemId?1.32:1.10));
  const buy=Math.max(2,Math.round(base*adjustedPressure));
  return {buy,sell:Math.max(1,Math.floor(buy*.9))};
 }
@@ -1252,6 +1252,15 @@ const shipCatalogue=catalogueFamilies.flatMap(([family,style,[capacity,speed,pow
 shipTypes[0].capacity=Math.ceil(shipTypes[0].capacity*1.10);
 shipCatalogue.forEach(model=>{model.capacity=Math.ceil(model.capacity*1.10)});
 shipTypes.push(...shipCatalogue);
+for(const [family] of catalogueFamilies){
+ const line=shipCatalogue.filter(model=>model.family===family);
+ for(let i=1;i<line.length;i++){
+  const lower=line[i-1],model=line[i];
+  model.price=Math.min(model.price,Math.round(lower.price*2.15));
+  if(['Commercio','Mineraria'].includes(family))model.capacity=Math.max(model.capacity,lower.capacity*2+2);
+  if(['Militare','Portaerei'].includes(family))model.power=Math.max(model.power,lower.power*2+2);
+ }
+}
 // v5.9b: più la classe è pesante, più la nave è lenta e corazzata (le corvette restano le più veloci)
 shipCatalogue.forEach(m=>{if(m.family==='Militare'){m.speed=180-m.tier*9;m.capacity=Math.round(m.capacity*(1-m.tier*.08))}});
 // v5.9b: un solo tipo di nave colonia in vendita; i vecchi modelli restano a chi li possiede già
@@ -1289,7 +1298,7 @@ function shipClassScale(type){
  if(type===terraformShipType)return 1.3;
  if(spec.starter)return .9;
  const t=spec.tier||0;
- return ({Portaerei:5,Esplorazione:.82+t*.07,Commercio:1.05+t*.14,Militare:.95+t*.13,Mineraria:1+t*.1,Coloniale:1.2+t*.12})[spec.family]||1;
+ return (({Portaerei:5,Esplorazione:.82,Commercio:1.05,Militare:.95,Mineraria:1,Coloniale:1.2})[spec.family]||1)*1.3**t;
 }
 const npcRoleScale={Mercantile:1.25,'Mercante errante':1.15,Pattuglia:.9,Pirata:.85,Militare:1.35,Portaerei:5,'Esploratore schivo':.8};
 function shipCanJump(ship){return !!ship&&(!shipTypes[ship.type]?.starter||!!state.novel?.starterJump)}
@@ -3670,7 +3679,7 @@ function fleet(family=activeFleetFamily){
  for(const [key,ships] of Object.entries(groups)){
   if(family!=='all'&&family!==key||family==='all'&&!ships.length)continue;
   html+='<h3 class="fleet-group">'+fleetTypeLabels[key]+' · '+ships.length+'</h3>';
-  html+=ships.length?ships.map(({ship,index})=>fleetShipCard(ship,index)).join(''):'<p class="muted">Nessun’altra nave di questo tipo.</p>';
+  html+=ships.length?ships.sort((a,b)=>Number(fleetHasOrder(b.ship))-Number(fleetHasOrder(a.ship))).map(({ship,index})=>fleetShipCard(ship,index)).join(''):'<p class="muted">Nessun’altra nave di questo tipo.</p>';
  }
  html+='<div class="chips">'+btn('Costruisci navi',()=>shipyard())+btn('Aggiorna flotta',()=>fleetUpgradeMenu())+
   btn('Livrea comune',()=>fleetLiveryMenu())+btn('Minidroni',droneMenu)+
@@ -3681,6 +3690,13 @@ function fleet(family=activeFleetFamily){
 function commandShipBadge(ship){
  return ship===state.ships[0]?'<span class="command-ship-badge">AL COMANDO</span>':'';
 }
+function fleetHasOrder(ship){return ship.role!=='Scorta'||!!ship.orderAssigned}
+const fleetThumbnailCache=new WeakMap();
+function fleetThumbnail(ship,index){
+ const image=spriteForShip(ship,index);
+ if(!fleetThumbnailCache.has(image))fleetThumbnailCache.set(image,image.toDataURL());
+ return fleetThumbnailCache.get(image);
+}
 function fleetShipCard(ship,index){
  const model=shipTypes[ship.type],captain=ship.crew.members[0],protectedShip=protectedShipFor(ship);
  if(ship.escortLease)return '<div class="line"><span><b>'+escapeBattleText(ship.name)+'</b><small>Scorta ingaggiata · Fino al giorno '+ship.escortLease.until+'</small></span>'+
@@ -3688,10 +3704,11 @@ function fleetShipCard(ship,index){
 
  const shared=index===0||ship.role==='Scorta';
  const status=index===0?'Ammiraglia':protectedShip?'Scorta assegnata a '+escapeBattleText(protectedShip.name):ship.role==='Commercio'?tradeScopeLabel(ship):ship.role;
- return `<div class="line${index===0?' fleet-command':''}">
-  <div class="fleet-captain">${crewPortraitImage(captain)}<span>${commandShipBadge(ship)}<b>${escapeBattleText(ship.name)}</b>
+ return `<div class="line fleet-compact${index===0?' fleet-command':''}">
+  <div class="fleet-captain">${crewPortraitImage(captain)}<img class="fleet-mini" alt="" src="${fleetThumbnail(ship,index)}"><span>${index?(fleetHasOrder(ship)?'<i class="order-on" title="Ordine assegnato">✓</i> ':'<i class="order-off" title="In formazione predefinita">✕</i> '):commandShipBadge(ship)}<b>${escapeBattleText(ship.name)}</b>
   <small>${model.name} · ${status} · Stiva ${shipCargoCapacity(ship)} ${shared?'(condivisa)':'(autonoma)'} · Potenza ${shipPower(ship)}</small>
-  <small>${serviceRank(captain)} ${escapeBattleText(captain.name)} · ${ship.crew.members.length} membri</small></span></div>
+  <small>${serviceRank(captain)} ${escapeBattleText(captain.name)} · ${ship.crew.members.length} membri</small>
+  <small>+ ${fleetCredits(ship.receipts||0)} · − ${fleetCredits(ship.expenses||0)} · Netto ${fleetCredits((ship.earnings||0)-(ship.payroll||0))}${ship.role==='Estrazione'?' · ⛏ '+miningOrderYield(ship)+'/uscita':''}</small></span></div>
   ${index&&ship.role==='Scorta'?(shipLicensed(ship.type)?btn('Pilota',()=>switchShip(index)):'<button disabled>'+serviceLicences[model.tier]+'</button>'):''}
   ${index&&ship.type!==planetWeaponType?btn('Ordini',()=>shipOrders(index)):''}
   ${btn('Interno',()=>shipInterior(index))}${btn('🧩 Moduli',()=>shipWorkshop(index))}
@@ -4349,7 +4366,7 @@ function shipModuleEffect(ship,id){
  case 'shield':return '+'+shipShields(ship)+' scudi iniziali in formazione · +12 per livello';
  case 'weapon':return shipPower(ship)+' potenza · +8 per livello';
  case 'sensor':return 'Scanner planetario '+scannerRangeLabel(ship)+' · '+shipSensorRange(ship)+' u per interagire';
- case 'drill':return '+'+shipMiningBonus(ship)+' minerali per estrazione quando piloti · +2 per livello';
+ case 'drill':return '+'+shipMiningBonus(ship)+' minerali al comando · '+miningOrderYield(ship)+' per uscita automatica prima di stiva e domanda';
  case 'drones':return droneFeature(ship);
  case 'biology':return 'Incroci di campioni · '+creatureCapacity(ship)+' celle disponibili';
  case 'hangar':return shipTroopCapacity(ship)+' posti truppa · +8 per livello';
@@ -5194,7 +5211,7 @@ if(d<=stop+Math.max(2,sp*dt)){
 }
 else{let vx=(a.x-state.x)/d,vy=(a.y-state.y)/d;state.x+=vx*Math.min(sp*dt,d-stop);state.y+=vy*Math.min(sp*dt,d-stop);state.heading=Math.atan2(vy,vx)+Math.PI/2}}
  advanceDrones(dt);
-}updateThrust(before,dt,sp);if(tick>12){tick=0;daily();if(panelRoute&&/^(shipOrders:|routeHub$|infrastructureMenu$|showColony:|charter:guard$)/.test(panelRoute.key))panelRoute.show()}if(!surfaceEl.classList.contains('active')){draw();drawEncounter()}updateContactPanel();updateFrontierPanel();updateBorderCombat();updateUI();requestAnimationFrame(loop)}window.__menuHold=true;document.body.classList.add('menu-hold');requestAnimationFrame(loop);$('mapBtn').onclick=()=>{leaveEncounter();state.mode='galaxy';state.galaxyX=current().x;state.galaxyY=current().y;updateUI()};$('nearBtn').onclick=showOwned;$('fleetBtn').onclick=()=>fleet();$('menuBtn').onclick=()=>{if(state.mode==='galaxy'){state.mode='system';updateUI()}else universe()};$('saveBtn').onclick=()=>showSaves();$('autoBtn').onclick=()=>{if(followedContact()){undock();updateContactPanel();updateUI();return}if(state.autopilot){state.autopilot=false;state.target=null;undock();toast('Pilota automatico disattivato')}else if(state.mode==='system'){let n=nearest();setTarget(n.pos,n.kind,n.p?.id??n.id??null)}else toast('Seleziona prima un sistema')};setInterval(()=>save(0,false),30000);document.addEventListener('keydown',e=>{if(e.target?.closest?.('input, select, textarea')&&e.key!=='Escape')return;if(e.key==='Escape'){e.preventDefault();escToMap()}else if(e.key==='Backspace'){e.preventDefault();goBack()}});safePushState();addEventListener('popstate',()=>{goBack();safePushState()});document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(e.target.closest('#overlay,#surfaceInfo'))return;/* v5.9.15: anche i pannelli a scorrimento (cantiere, colonie…) devono scorrere col dito */for(let el=e.target;el&&el!==document.body&&el.nodeType===1;el=el.parentElement){const cs=getComputedStyle(el);if((/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)||(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1))return}if(e.cancelable)e.preventDefault()},{passive:false});if(!readGameSave(autoSaveKey)){log('Inizio viaggio nel sistema Solaria');setTimeout(()=>{if(!panelRoute&&!surfaceEl.classList.contains('active')&&!encounter.classList.contains('show'))welcomeMenu()},350)}
+}updateThrust(before,dt,sp);if(tick>12){tick=0;daily();if(panelRoute&&/^(shipOrders:|routeHub$|infrastructureMenu$|showColony:|charter:guard$)/.test(panelRoute.key))panelRoute.show()}if(!surfaceEl.classList.contains('active')){draw();drawEncounter()}updateContactPanel();updateFrontierPanel();updateBorderCombat();updateUI();requestAnimationFrame(loop)}window.__menuHold=true;document.body.classList.add('menu-hold');requestAnimationFrame(loop);$('mapBtn').onclick=()=>{leaveEncounter();state.mode='galaxy';state.galaxyX=current().x;state.galaxyY=current().y;updateUI()};$('nearBtn').onclick=showOwned;$('fleetBtn').onclick=()=>fleet();$('menuBtn').onclick=()=>{if(state.mode==='galaxy'){state.mode='system';updateUI()}else universe()};$('saveBtn').onclick=()=>showSaves();$('autoBtn').onclick=()=>{if(followedContact()){undock();updateContactPanel();updateUI();return}if(state.autopilot){state.autopilot=false;state.target=null;undock();toast('Pilota automatico disattivato')}else quickAutoPilot()};setInterval(()=>save(0,false),30000);document.addEventListener('keydown',e=>{if(e.target?.closest?.('input, select, textarea')&&e.key!=='Escape')return;if(e.key==='Escape'){e.preventDefault();escToMap()}else if(e.key==='Backspace'){e.preventDefault();goBack()}});safePushState();addEventListener('popstate',()=>{goBack();safePushState()});document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(e.target.closest('#overlay,#surfaceInfo'))return;/* v5.9.15: anche i pannelli a scorrimento (cantiere, colonie…) devono scorrere col dito */for(let el=e.target;el&&el!==document.body&&el.nodeType===1;el=el.parentElement){const cs=getComputedStyle(el);if((/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1)||(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1))return}if(e.cancelable)e.preventDefault()},{passive:false});if(!readGameSave(autoSaveKey)){log('Inizio viaggio nel sistema Solaria');setTimeout(()=>{if(!panelRoute&&!surfaceEl.classList.contains('active')&&!encounter.classList.contains('show'))welcomeMenu()},350)}
 
 
 // Galassie vicine: generate deterministicamente, esplorabili visivamente ma non raggiungibili.
@@ -5220,18 +5237,26 @@ function drawNeighbourGalaxies(left,top,right,bottom){
 function neighbourInfo(g){openMenu('neighbour:'+g.id,()=>neighbourInfo(g),'<h2>🌌 '+g.name+'</h2><canvas data-live-galaxy="'+g.id+'" width="240" height="240" style="display:block;margin:6px auto;width:200px;height:200px;background:#040611"></canvas><p>144 sistemi rilevati · Nebulose, stelle e singolarità ancora inesplorate.</p><p>🔒 Viaggio intergalattico non ancora disponibile. Puoi osservarla dalla mappa, ma non raggiungerla.</p>')}
 function captainAffirm(){ensureCrew();speakCrew('Sì signore',state.ships[0]?.crew?.members?.[0],true)}
 function quickAutoPilot(){
- toast('🧑‍✈️ Pilota automatico: raggiungo la destinazione selezionata');
- if(state.mode==='galaxy'){state.mode='system';resetSystemCamera()}
- let point=null;
- try{const a=careerState()?.active;if(a&&typeof storyPoint==='function'){const m=storyPoint(a);if(m?.system===state.system&&m.pos)point=m.pos;else if(m?.system!==undefined){toast('Missione in '+systems[m.system].name+': seleziona il sistema sulla mappa galattica');state.mode='galaxy';state.galaxyX=systems[m.system].x;state.galaxyY=systems[m.system].y;captainAffirm();return}}}catch(e){}
- if(!point&&typeof novelActive==='function'&&novelActive()&&novel().phase==='play'&&novel().target){
-  const t=novel().target;
-  if(t.system!==state.system){toast('📖 Missione in '+systems[t.system].name+': apri la galassia e viaggia fin lì');state.mode='galaxy';state.galaxyX=systems[t.system].x;state.galaxyY=systems[t.system].y;captainAffirm();return}
-  if(t.pos){captainAffirm();setTarget(t.pos,'waypoint');return}
+ const stage=novelActive()&&novel().phase==='play'?novel().target:null;
+ const career=careerState();
+ const targets=[stage,career.active&&storyPoint(career.active),career.contract&&contractPoint(career.contract)];
+ const mission=targets.find(t=>t&&systems[t.system]);
+ captainAffirm();
+ if(mission&&mission.system!==state.system){
+  const destination=mission.system,cost=interstellarCost(destination);
+  if(!shipCanJump(state.ships[0])||state.credits<cost){
+   state.mode='galaxy';state.galaxyX=systems[destination].x;state.galaxyY=systems[destination].y;
+   toast(!shipCanJump(state.ships[0])?'Serve un motore a salto per raggiungere la missione':'Carburante per la missione · '+cost+' cr');updateUI();return;
+  }
+  jump(destination,cost);
+  if(state.system===destination&&mission.pos)setTarget(mission.pos,'waypoint');
+  return;
  }
- if(point){captainAffirm();setTarget(point,'careerSignal');return}
- if(state.target){captainAffirm();setTarget(state.target,state.target.kind||'waypoint',state.target.id??null);return}
- const n=nearest();captainAffirm();setTarget(n.pos,n.kind,n.p?.id??n.id??null);
+ if(state.mode==='galaxy'){state.mode='system';resetSystemCamera()}
+ const point=mission?.pos;
+ if(point){setTarget(point,'waypoint');return}
+ if(state.target){setTarget(state.target,state.target.kind||'waypoint',state.target.id??null);return}
+ const n=nearest();setTarget(n.pos,n.kind,n.p?.id??n.id??null);
 }
 function quickLaunchDrones(){
  if(state.mode!=='system'){toast('Apri la mappa del sistema per lanciare i minidroni');return}
@@ -5312,9 +5337,23 @@ function drillStatus(){
 function miningYield(){
  return Math.floor((4+state.drillLevel*3+shipMiningBonus(state.ships[0]))*(1+bonus('Estrazione')));
 }
-function asteroidRemaining(id){
- return Math.max(0,100-(state.asteroidDepleted[state.system+':'+id]||0));
+function oreOnAsteroid(key){
+ let used=state.asteroidDepleted[key]||0;
+ if(used<100)return 100-used;
+ const timers=state.asteroidRegeneration??={};
+ timers[key]??=state.playtime+300000;
+ if(state.playtime<timers[key])return 0;
+ delete timers[key];delete state.asteroidDepleted[key];return 100;
 }
+function consumeOre(key,amount){
+ if(!(amount>0))return;
+ const consumed=Math.min(oreOnAsteroid(key),amount);
+ state.asteroidDepleted[key]=(state.asteroidDepleted[key]||0)+consumed;
+ const total=state.asteroidMined??={...state.asteroidDepleted,[key]:state.asteroidDepleted[key]-consumed};
+ total[key]=(total[key]||0)+consumed;
+ if(state.asteroidDepleted[key]>=100)(state.asteroidRegeneration??={})[key]=state.playtime+300000;
+}
+function asteroidRemaining(id){return oreOnAsteroid(state.system+':'+id)}
 function asteroidWithinReach(a){
  return state.mode==='system'&&dist(a.pos,state)<=a.size+Math.max(65,shipSensorRange(state.ships[0]));
 }
@@ -5322,7 +5361,7 @@ function showAsteroid(a){
  if(!a)return;
  const reachable=asteroidWithinReach(a);
  openMenu('showAsteroid:'+a.id,()=>showAsteroid(asteroids()[a.id]),`
-  <h2>☄️ ${a.name}</h2><p>Minerale residuo ${asteroidRemaining(a.id)}/100 · ${drillStatus()}</p>
+  <h2>☄️ ${a.name}</h2><p>Minerale residuo ${asteroidRemaining(a.id)}/100 · ${drillStatus()}${asteroidRemaining(a.id)===0?' · Rigenerazione tra '+Math.ceil((state.asteroidRegeneration[state.system+':'+a.id]-state.playtime)/1000)+' s':''}</p>
   <div class="chips">${btn('✦ Raggiungi',()=>setTarget(a.pos,'asteroid',a.id))}
   ${hasMiningDrill()&&reachable?btn('⛏️ Estrattore · '+miningSeconds+' s',()=>startMining(a.id)):''}
   ${btn('🛠️ Estrattori',drillShop)}${btn('🔭 Vista ravvicinata',()=>enterEncounter('asteroid',a.id))}</div>
@@ -5381,7 +5420,7 @@ function finishMining(run){
  }
  const key=run.system+':'+run.id;
  state.cargo[0]+=amount;secretProgress('mining',amount);
- state.asteroidDepleted[key]=(state.asteroidDepleted[key]||0)+amount;
+ consumeOre(key,amount);
  log('Estratti '+amount+' minerali da '+a.name);
  save(0,false);updateUI();toast('⛏️ +'+amount+' minerali'+(run.drones?' · '+run.drones+' droni al lavoro':''));
 }
@@ -5439,7 +5478,7 @@ function shipOrders(i){
  if(merchant)html+='<p>🛡️ Protezione · '+escapeBattleText(shipEscortFor(sh)?.name||'Nessuna pattuglia assegnata')+'</p>';
  html+='<div class="chips">';
  for(const role of ['Scorta','Pattuglia','Pirateria','Esplorazione','Estrazione']){
-  html+=sh.role===role?'<span class="mission-active">✓ '+role+'</span>':btn(role,()=>setShipRole(i,role));
+  html+=sh.role===role&&(role!=='Scorta'||sh.orderAssigned)?'<span class="mission-active">✓ '+role+'</span>':btn(role,()=>setShipRole(i,role));
  }
  html+='</div>'+tradeScopeControls(i,merchant?(sh.tradeScope??'mixed'):null);
  if(sh.role==='Pattuglia')html+=`<div class="chips">${btn('🛡️ Affianca a mercantile',()=>escortPicker(i))}${sh.escortFor?btn('✖ Sgancia scorta',()=>{delete sh.escortFor;save(0,false);shipOrders(i)}):''}</div>`;
@@ -5467,6 +5506,7 @@ function setShipRole(i,role,scope){
  if(!shipCanJump(sh)&&(['Pattuglia','Pirateria','Esplorazione'].includes(role)||role==='Commercio'&&scope!=='local')){toast(sh.name+' non ha motore a salto: solo missioni nel sistema');return}
  if(role==='Esplorazione'&&nearestUnexplored(sh.home??state.system)===undefined){toast('Tutti i sistemi sono già mappati');return}
  if(sh.role===role){
+  if(role==='Scorta'){sh.orderAssigned=true;save(0,false);shipOrders(i);return}
   if(role!=='Commercio'||sh.tradeScope===scope)return;
   sh.tradeScope=scope;
   save(0,false);
@@ -5484,7 +5524,7 @@ function setShipRole(i,role,scope){
  ensureShipIds();
  delete sh.escortFor;
  if(sh.role==='Scorta')sh.home=state.system;
- sh.role=role;sh.progress=0;
+ sh.role=role;sh.orderAssigned=true;sh.progress=0;
  if(role==='Commercio'){
   sh.tradeScope=scope;
   sh.destination=sh.home;
@@ -5530,14 +5570,14 @@ function chooseTrade(sh){
  }
  return best;
 }
-function loadMerchant(sh){let plan=chooseTrade(sh);if(!plan){sh.tradeCargo=null;return false}let source=systems[sh.home].planets[plan.source];let qty=Math.min(plan.qty,Number(source.stock[plan.good])||0,Math.floor((Number(state.credits)||0)/plan.buy));if(!(qty>0)||!Number.isFinite(qty*plan.buy))return false;state.credits-=qty*plan.buy;source.stock[plan.good]-=qty;sh.destination=plan.destination;sh.progress=0;sh.tradeCargo={good:plan.good,qty,cost:qty*plan.buy,target:plan.target,source:plan.source};log('📦 '+sh.name+' acquista '+qty+' '+goods[plan.good]+' per '+qty*plan.buy+' cr • '+(plan.local?'commercio locale':'rotta interstellare'));return true}
+function loadMerchant(sh){let plan=chooseTrade(sh);if(!plan){sh.tradeCargo=null;return false}let source=systems[sh.home].planets[plan.source];let qty=Math.min(plan.qty,Number(source.stock[plan.good])||0,Math.floor((Number(state.credits)||0)/plan.buy));if(!(qty>0)||!Number.isFinite(qty*plan.buy))return false;state.credits-=qty*plan.buy;sh.expenses=(sh.expenses||0)+qty*plan.buy;source.stock[plan.good]-=qty;sh.destination=plan.destination;sh.progress=0;sh.tradeCargo={good:plan.good,qty,cost:qty*plan.buy,target:plan.target,source:plan.source};log('📦 '+sh.name+' acquista '+qty+' '+goods[plan.good]+' per '+qty*plan.buy+' cr • '+(plan.local?'commercio locale':'rotta interstellare'));return true}
 function advanceShipMissions(){for(let i=1;i<state.ships.length;i++){let sh=state.ships[i];shipMission(i);if(sh.role==='Scorta')continue;if(sh.role==='Pattuglia'&&sh.escortFor){let m=protectedShipFor(sh);if(m){copyProtectedRoute(sh,m);continue}else delete sh.escortFor}if(sh.role==='Commercio'&&!sh.tradeCargo){loadMerchant(sh);continue}let len=Math.max(1,Math.ceil(routeDistance(sh.home,sh.destination)/450));/* v5.9.16: i moduli motore accorciano i viaggi (più consegne = più guadagno) */sh.progress=(Number(sh.progress)||0)+Math.max(1,shipSpeed(sh)/(shipTypes[sh.type].speed||1));if(sh.progress<len)continue;sh.progress=0;sh.trips++;let from=systems[sh.home],to=systems[sh.destination],power=shipPower(sh);let reward=0;
-if(sh.role==='Commercio'){let cargo=sh.tradeCargo;if(cargo){const original=to.planets[cargo.target];let target=original?.population&&!original.gone?original:activePlanets(to).find(p=>p.population);if(!target){sh.earnings-=cargo.cost;sh.tradeCargo=null;sh.home=sh.destination;log('Il carico di '+sh.name+' non trova un porto operativo');continue}const lost=merchantPirateLoss(sh,i,cargo);if(lost>0){log('☠️ '+sh.name+' assaltata: rubate '+lost+' unità di '+goods[cargo.good]);captainReport(sh,'Convoglio attaccato. Mancano '+lost+' unità di '+goods[cargo.good]+'.')}let delivered=Math.max(0,(Number(cargo.qty)||0)-(Number(lost)||0));let salePrice=Number(marketUnitPrice(target,cargo.good,to.id).sell)||0;let revenue=delivered*salePrice;target.stock[cargo.good]=(Number(target.stock[cargo.good])||0)+delivered;cargo.cost=Number(cargo.cost)||0;if(revenue>cargo.cost)revenue=Math.round(cargo.cost+(revenue-cargo.cost)*.6);state.credits+=revenue;reward=revenue-cargo.cost;sh.tradeCargo=null;log('💱 '+sh.name+' vende '+delivered+' '+goods[cargo.good]+' a '+to.name+' • '+(reward>=0?'+':'')+reward+' cr')}}
+if(sh.role==='Commercio'){let cargo=sh.tradeCargo;if(cargo){const original=to.planets[cargo.target];let target=original?.population&&!original.gone?original:activePlanets(to).find(p=>p.population);if(!target){sh.earnings-=cargo.cost;sh.tradeCargo=null;sh.home=sh.destination;log('Il carico di '+sh.name+' non trova un porto operativo');continue}const lost=merchantPirateLoss(sh,i,cargo);if(lost>0){log('☠️ '+sh.name+' assaltata: rubate '+lost+' unità di '+goods[cargo.good]);captainReport(sh,'Convoglio attaccato. Mancano '+lost+' unità di '+goods[cargo.good]+'.')}let delivered=Math.max(0,(Number(cargo.qty)||0)-(Number(lost)||0));let salePrice=Number(marketUnitPrice(target,cargo.good,to.id).sell)||0;let revenue=delivered*salePrice;target.stock[cargo.good]=(Number(target.stock[cargo.good])||0)+delivered;cargo.cost=Number(cargo.cost)||0;if(revenue>cargo.cost)revenue=Math.round(cargo.cost+(revenue-cargo.cost)*(to.id===solarSystemId&&sh.home===to.id?.85:.6));state.credits+=revenue;sh.receipts=(sh.receipts||0)+revenue;reward=revenue-cargo.cost;sh.tradeCargo=null;log('💱 '+sh.name+' vende '+delivered+' '+goods[cargo.good]+' a '+to.name+' • '+(reward>=0?'+':'')+reward+' cr')}}
 if(sh.role==='Estrazione')miningOrder(sh);
 if(sh.role==='Pattuglia'){reward=9+Math.round(power*.3);state.wanted=Math.max(0,state.wanted-1)}
 if(sh.role==='Pirateria')reward=resolvePirateMission(sh,i,to);
 if(sh.role==='Esplorazione'){reward=12+Math.round(routeDistance(sh.home,sh.destination)/100);const found=discoverSystem(sh.destination,discoveryRadius+(typeof novelTrait==='function'?novelTrait('visione')*25:0));if(found.length){reward+=60*found.length;log('🔭 '+sh.name+' esplora '+to.name+' · '+found.length+' sistemi mappati');toast('🔭 '+sh.name+' ha mappato '+found.length+' nuovi sistemi',{system:to.id})}}
-if(sh.role==='Commercio'){let guard=shipEscortFor(sh);if(guard){guard.home=sh.destination;guard.destination=sh.destination;guard.progress=0;guard.trips=(guard.trips||0)+1}}if(sh.role!=='Commercio')state.credits=Math.max(0,state.credits+reward);sh.earnings+=reward;if(sh.role!=='Commercio'&&sh.trips%3===1)log('🚀 '+sh.name+': '+sh.role+' a '+to.name+' ('+(reward>=0?'+':'')+reward+' cr)');sh.home=sh.destination;
+if(sh.role==='Commercio'){let guard=shipEscortFor(sh);if(guard){guard.home=sh.destination;guard.destination=sh.destination;guard.progress=0;guard.trips=(guard.trips||0)+1}}if(sh.role!=='Commercio')state.credits=Math.max(0,state.credits+reward);sh.earnings+=reward;if(sh.role!=='Commercio'&&reward>0)sh.receipts=(sh.receipts||0)+reward;if(sh.role!=='Commercio'&&sh.trips%3===1)log('🚀 '+sh.name+': '+sh.role+' a '+to.name+' ('+(reward>=0?'+':'')+reward+' cr)');sh.home=sh.destination;
 if(sh.role==='Esplorazione'){const next=nearestUnexplored(sh.home);if(next===undefined){sh.role='Pattuglia';sh.destination=sh.home;log('🔭 '+sh.name+': galassia interamente mappata, la nave passa in pattuglia')}else sh.destination=next}
 }}
 function routeHub(){
@@ -6190,6 +6230,10 @@ function deployBattle(config){
    ...combatClassFrame(shipClassScale(ship.type),isCarrierType(ship.type),isCarrierType(ship.type)?carrierFighters(ship):0,shipTypes[ship.type].tier||0),
    missiles:missileLoadout(ship).map(({id,spec,count},k)=>({...spec,id,count,ready:1.2+k*.6+rand(seed+i*53+k)*1.2}))
   };
+ });
+ if(config.trainingEscort)allies.push({
+  ...combatClassFrame(1.05,false,0,0),name:'Scorta della Repubblica',accuracy:.75,hull:115,shield:45,power:25,
+  agility:.95,sprite:npcSprite(3,'#9ccfff','Pattuglia',15)
  });
  if(config.kind==='charter')allies.push({
   ...combatClassFrame(1.4,false,0,0),
@@ -7639,9 +7683,9 @@ const infraDefs={
  housing:{label:'🏠 Quartieri',cost:130,desc:'Aumenta la crescita della popolazione ogni 5 giorni'},
  farm:{label:'🌾 Fattorie',cost:110,desc:'+12 cibo e maggiore crescita con almeno un quartiere'},
  power:{label:'⚡ Centrali',cost:160,energySupply:3},
- factory:{label:'🏭 Fabbriche',cost:210,energyNeed:2,desc:'+14 cr/giorno a piena energia'},
- port:{label:'🚀 Spazioporti',cost:260,desc:'+7 cr/giorno prima dei danni'},
- mine:{label:'⛏️ Miniere',cost:180,energyNeed:1,desc:'+9 cr/giorno a piena energia'}
+ factory:{label:'🏭 Fabbriche',cost:210,energyNeed:2,desc:'+42 cr/giorno a piena energia'},
+ port:{label:'🚀 Spazioporti',cost:260,desc:'+21 cr/giorno prima dei danni · mercantile locale simulato per livello'},
+ mine:{label:'⛏️ Miniere',cost:180,energyNeed:1,desc:'+27 cr/giorno a piena energia'}
 };
 function infraData(si,pi){let d=surfaceData(si,pi);d.infra??={housing:0,farm:0,power:0,factory:0,port:0,mine:0};d.prosperity??=45;return d}
 function infraProduction(d){
@@ -7650,7 +7694,10 @@ function infraProduction(d){
  const need=a.factory*infraDefs.factory.energyNeed+a.mine*infraDefs.mine.energyNeed;
  const active=need?Math.min(1,supply/need):1;
  return {
-  income:3*Math.floor(((a.factory*14+a.mine*9)*active+a.port*7)*(1-d.damage/150)),
+  factoryIncome:Math.floor(a.factory*42*active*(1-d.damage/150)),
+  mineIncome:Math.floor(a.mine*27*active*(1-d.damage/150)),
+  portIncome:Math.floor(a.port*21*(1-d.damage/150)),
+  get income(){return this.factoryIncome+this.mineIncome+this.portIncome},
   food:a.farm*12,supply,need,energy:supply-need,active
  };
 }
@@ -8467,7 +8514,7 @@ function advanceDrones(dt){
   if(job.phase==='out'){
    const key=state.system+':'+job.asteroid;
    job.cargo=Math.min(job.capacity,asteroidRemaining(job.asteroid));
-   state.asteroidDepleted[key]=(state.asteroidDepleted[key]||0)+job.cargo;
+   consumeOre(key,job.cargo);
    job.phase='back';job.elapsed=0;
   }else{
    const delivered=Math.min(job.cargo,Math.max(0,fleetCargoCapacity()-cargoTotal()));
@@ -8703,7 +8750,7 @@ function captainPayroll(){
  for(const ship of state.ships){
   const salary=ship.captainContract?.salary;
   if(!salary)continue;
-  if(state.credits>=salary){state.credits-=salary;continue}
+  if(state.credits>=salary){state.credits-=salary;ship.expenses=(ship.expenses||0)+salary;ship.payroll=(ship.payroll||0)+salary;continue}
   const member=releaseCaptain(ship);
   log(member.name+' lascia '+ship.name+' per stipendio non pagato');
  }
@@ -9429,18 +9476,22 @@ function drawAsteroidClouds(z,left,top,right,bottom){
   ctx.fillText(cloud.name,cloud.x,cloud.y-cloud.r*.64);ctx.restore();
  }
 }
+function miningOrderYield(ship,cloud=systemCloud(systems[ship.destination??state.system])){
+ const base=shipTypes[ship.type].family==='Mineraria'?10:4,level=moduleLevel(ship,'drill');
+ return Math.floor((base+level*5+(cloud?4:0))*(1+bonus('Estrazione')));
+}
 function miningOrder(ship){
  const system=systems[ship.destination],cloud=systemCloud(system);
- const cursor=Array.from({length:asteroidCount},(_,i)=>[i,100-(state.asteroidDepleted[system.id+':'+i]||0)]).filter(([,ore])=>ore>0);
+ const cursor=Array.from({length:asteroidCount},(_,i)=>[i,oreOnAsteroid(system.id+':'+i)]).filter(([,ore])=>ore>0);
  if(!cursor.length)return;
  const selected=cursor[hash(ship.trips*333+system.id*145)%cursor.length];
  const [id,ore]=selected,key=system.id+':'+id;
- const spec=shipTypes[ship.type],qty=Math.min(ore,shipCargoCapacity(ship),Math.floor(((spec.family==='Mineraria'?10:4)+moduleLevel(ship,'drill')*3+(cloud?4:0))*(1+bonus('Estrazione'))));
+ const qty=Math.min(ore,shipCargoCapacity(ship),miningOrderYield(ship,cloud));
  const quote=marketDelivery(system,0,qty);
  if(!quote.qty)return;
  const proceeds=deliverGoods(quote,0);
- state.asteroidDepleted[key]=(state.asteroidDepleted[key]||0)+quote.qty;
- state.credits+=proceeds;ship.earnings+=proceeds;secretProgress('mining',quote.qty);
+ consumeOre(key,quote.qty);
+ state.credits+=proceeds;ship.earnings+=proceeds;ship.receipts=(ship.receipts||0)+proceeds;ship.lastOre=quote.qty;secretProgress('mining',quote.qty);
  log(ship.name+' estrae e vende '+quote.qty+' minerali in '+system.name);
 }
 const companyCatalog=[
@@ -13033,8 +13084,8 @@ function novelStepDone(){
  case 'battle':
   if(n.battleWon)return true;
   if(state.mode==='system'&&state.system===t.system&&dist(state,t.pos)<110&&!(battle&&!battle.result)&&state.playtime>=(n.retryAt||0)&&!overlay.classList.contains('show')){
-   const e=step.enemy;
-   deployBattle({kind:'novel',name:e.name,count:e.count,hull:e.hull,shield:e.shield,power:e.power,reward:120,color:e.color,shipRole:e.count>1?'Pirata':'Militare'});
+   const e=step.enemy,training=n.campaign==='figlio'&&n.ch===1&&n.step===1;
+   deployBattle({kind:'novel',training,trainingEscort:training&&!!n.trainingLoss,name:e.name,count:e.count,hull:e.hull,shield:e.shield,power:e.power,reward:120,color:e.color,shipRole:e.count>1?'Pirata':'Militare'});
   }
   return false;
  case 'ylem':return ylemState().met>b.met;
@@ -13045,7 +13096,7 @@ function novelTick(){
  if(!novelActive()||novel().phase!=='play')return;
  const el=$('novelHint');
  if(el){const p=novelProgress(),text='📖 '+novelStepLabel()+(p?' · '+Math.min(p[0],p[1])+'/'+p[1]:'');if(el.textContent!==text)el.textContent=text}
- if(overlay.classList.contains('show')&&!['deliver','system','colony','aid'].includes(novelChapters[novel().ch].steps[novel().step].type)||novelSceneRun)return;
+ if(overlay.classList.contains('show')&&!['deliver','system','colony','aid','wealth'].includes(novelChapters[novel().ch].steps[novel().step].type)||novelSceneRun)return;
  if(!novelStepDone())return;
  const n=novel(),c=novelChapters[n.ch],step=c.steps[n.step];
  playStinger(false);

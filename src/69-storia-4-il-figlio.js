@@ -42,7 +42,7 @@
    S('teo','Basta simulatori, papà. Voglio una rotta vera e un nemico vero. Sono pronto.'),
    S('diario','Non lo è. Ma a sedici anni non lo è mai nessuno, e ci siamo passati tutti.')],
   steps:[{type:'point',target:'near',label:'Insegna a Teo la navigazione: raggiungete il punto di prova a {system}'},
-   {type:'battle',target:'same',label:'Primo combattimento di Teo: fermate i predoni che assaltano un mercantile',enemy:{name:'Predoni di confine',count:2,hull:60,shield:16,power:11,color:'#f4927b'},
+   {type:'battle',target:'same',label:'Primo combattimento di Teo: ferma i predoni. Se perdi, la Repubblica manderà una scorta al prossimo tentativo',enemy:{name:'Predoni di confine',count:2,hull:38,shield:7,power:7,color:'#f4927b'},
     after:[S('teo','Si sono arresi! Però quello che sparava ai civili lo avrei finito. Se lo meritava.'),S('diario','Lo dice con una calma che mi gela.')]}],
   outro:[S('teo','Tu dici sempre che la giustizia è lenta. Ma se è lenta, chi la fa nel frattempo?')],
   choice:{prompt:'Cosa gli rispondi?',options:[
@@ -229,6 +229,28 @@
   window.novelCampaignSync();save(0,false);startChapter(0);
  };
  const _sc=startChapter;startChapter=function(){window.novelCampaignSync();return _sc.apply(this,arguments)};
+ function inTraining(n){return n?.campaign==='figlio'&&n.ch===1&&n.step===1}
+ const resolveTraining=finishBattle;
+ finishBattle=function(outcome){
+  const n=state.novel,b=battle;
+  if(inTraining(n)&&b?.training&&!b.result&&outcome!=='victory'){
+   n.trainingLoss=true;n.phase='play';n.battleWon=false;
+   toast('Teo e suo padre si ritirano. Una scorta della Repubblica vi raggiungerà al segnale.');
+  }
+  return resolveTraining.apply(this,arguments);
+ };
+ const restoreTraining=applySave;
+ applySave=function(){
+  const result=restoreTraining.apply(this,arguments),n=state.novel;
+  if(inTraining(n)&&(n.phase==='play'||n.phase==='scene')){
+   if(n.phase==='scene'){n.phase='play';n.battleWon=true}
+   if(!n.target?.pos)n.target=novelResolveTarget('near');
+   if(!n.battleWon&&(n.retryAt>state.playtime||window.__heroTest.hero().alive===false)){
+    n.trainingLoss=true;n.retryAt=0;const h=window.__heroTest.hero();h.alive=true;h.adrift=null;
+   }
+  }
+  return result;
+ };
  // legame con Teo (le scelte con «bond»): lo stesso contatore della Storia 3, per campagna
  const _pick=novelPick;
  novelPick=function(i){try{if(isF()){const n=state.novel,o=novelChapters[n.ch]?.choice?.options[i];if(o&&n.phase==='outro')n.bond=(n.bond||0)+(o.bond||0)}}catch(e){}return _pick.apply(this,arguments)};

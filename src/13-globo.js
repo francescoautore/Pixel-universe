@@ -2339,7 +2339,7 @@ finishBattle=function(outcome){
   for(const uid of dead){const k=state.ships.findIndex(s=>s.uid===uid);if(k>0){const s=state.ships[k];state.ships.splice(k,1);log('💥 '+s.name+' è stata distrutta in battaglia')}}
   if(dead.length&&typeof syncCargoCapacity==='function')syncCargoCapacity();
   if(outcome==='victory'&&(b.kind==='pirate'||b.kind==='contact')&&b.system===state.system&&traffic[b.id]){traffic[b.id].hidden=true;traffic[b.id].destroyed=true}
-  if(flag&&flag.hull<=0&&hero().alive&&!hero().adrift){markNemesis(b,flag);setTimeout(()=>heroDeath(b),300)}
+  if(!b.training&&flag&&flag.hull<=0&&hero().alive&&!hero().adrift){markNemesis(b,flag);setTimeout(()=>heroDeath(b),300)}
   if(outcome==='victory'&&b.nemesis){const N=nemesisList(),k=N.indexOf(b.nemesis);if(k>=0){N.splice(k,1);log('⚔️ Vendetta compiuta: la squadra «'+b.nemesis.tag+'» è stata annientata');toast('⚔️ Vendetta compiuta su «'+b.nemesis.tag+'»')}}
  }catch(e){console.error(e)}
 };
@@ -2397,6 +2397,9 @@ function earthScreen(){
 /* l’omino sull’ammiraglia */
 function drawHeroFigure(c,x,y,s,t){
  const R=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x+dx*s),Math.round(y+dy*s),Math.ceil(w*s),Math.ceil(h*s))};
+ const form=state.gameMode==='sandbox'?state.family?.form:null;
+ if(form==='androide'){R(-3,-10,6,4,'#819aad');R(-2,-9,4,1,'#74f2e8');R(-4,-6,8,5,'#677f95');R(-5,-5,1,5,'#b3c7d7');R(4,-5,1,5,'#b3c7d7');R(-3,-1,2,5,'#405566');R(1,-1,2,5,'#405566');return}
+ if(form==='stellare'){R(-1,-12,2,2,'#e4faff');R(-3,-10,6,4,'#95cfff');R(-2,-9,4,1,'#38437c');R(-2,-6,4,7,'#9985e8');R(-3,0,6,2,'#7164b7');R(-1,2,2,2,'#c7bdff');return}
  const leg=Math.floor(t*6)%2;
  R(-2,-9,4,3,'#f0d0a8');R(-2.5,-10,5,1.6,'#3a4a5a');R(-1,-8,1,1,'#202020');R(1,-8,1,1,'#202020');
  R(-3,-6,6,5,'#63e0b4');R(-3,-6,6,1,'#9cf5d8');R(-4,-5,1,4,'#63e0b4');R(3,-5,1,4,'#63e0b4');
@@ -2427,6 +2430,7 @@ function heroMenu(){
   '<div class="line"><label>Nome <input id="heroName" maxlength="24" value="'+esc(h.name)+'"></label>'+btn('Salva',()=>{const v=($('heroName')?.value||'').trim().slice(0,24);if(v){h.name=v;save(0,false);toast('Nome aggiornato');heroMenu()}})+'</div>'+
   '<p class="muted">Se la nave su cui ti trovi viene distrutta muori con lei, a meno che tu non usi il modulo di salvataggio.</p>';
  const here=state.ships.map((s,i)=>({s,i})).filter(({s,i})=>i>0&&s.role==='Scorta'&&!s.escortLease);
+ html+=btn('Famiglia e dinastia',()=>window.familyMenu());
  html+='<h3>Trasferisciti</h3>'+(here.length?here.map(({s,i})=>'<div class="line"><span>'+esc(s.name)+'<small>Potenza '+shipPower(s)+' · '+esc(shipTypes[s.type].name)+'</small></span>'+btn('🧍 Sali a bordo',()=>{if(!h.alive)return;heroAnim={t0:performance.now(),dx:(Math.random()<.5?-1:1)*60,dy:30};switchShip(i);close();toast('🧍 '+h.name+' si trasferisce su '+state.ships[0].name)})+'</div>').join(''):'<p class="muted">Nessun’altra nave in formazione accanto a te.</p>');
  html+='<h3>👑 Capi delle fazioni</h3>';
  civs.forEach((c,i)=>{if(c.darkKey)return;const L=civLeader(i);html+='<div class="line"><span><b style="color:'+c.color+'">'+esc(c.name)+'</b><small>'+(civVacant(i)?'⚠️ Successione in corso dopo la morte di '+esc(L.dead)+' · decisioni bloccate fino al giorno '+L.vacantUntil:'Guida: '+esc(L.name))+'</small></span></div>'});
@@ -2438,6 +2442,7 @@ const hBtn=document.createElement('button');hBtn.id='quickHero';hBtn.type='butto
 const _dailyH=daily;daily=function(){_dailyH();try{leadersDaily()}catch(e){console.error(e)}};
 if(typeof applySave==='function'){const _apH=applySave;applySave=function(data){_apH(data);try{applyLeaderNames();cloneBtn.hidden=true}catch(e){}}}
 applyLeaderNames();
+window.drawCommanderAvatar=drawHeroFigure;
 window.__heroTest={heroDeath,motherScene,heroMenu,killCivLeader,leadersDaily,hero};
 
 /* ===== Modulo di salvataggio, deriva nello spazio, nemesi ===== */
