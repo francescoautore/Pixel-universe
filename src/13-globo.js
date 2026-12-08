@@ -41,6 +41,9 @@ function terrainBenefit(type,b){
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 /* Varianti planetarie: stessi tipi di gioco (oceanico, desertico, temperato, vulcanico), aspetto e terreno diversi. */
 const VARIANTS={
+ neve:{name:'Mondo interamente innevato',ice:true,clouds:true,cap:.82,capCol:'#ffffff',atmo:[220,237,255],
+  levels:[[.38,'#e9edf3',0,'Bacino innevato'],[.56,'#f3f6fa',0,'Pianura nevosa'],[.71,'#fbfcff',0,'Ghiacci','cover'],[9,'#ffffff',0,'Picchi innevati','bombard']]},
+
  glaciale:{base:0,name:'Mondo glaciale',ice:true,clouds:true,cap:.5,capCol:'#f6fbff',atmo:[205,235,255],feature:'polynya',
   levels:[[.30,'#2a5682',0,'Mare ghiacciato profondo','advance'],[.42,'#6f9cc4',0,'Mare ghiacciato','advance'],[.52,'#a3c6e3',0,'Banchisa','advance'],[.56,'#d6e9f6',0,'Costa gelata','advance'],[.70,'#e8f0f5',0,'Pianura nevosa','advance'],[.80,'#a7b4c2',0,'Rocce gelate','cover'],[9,'#ffffff',0,'Picchi di ghiaccio','bombard']]},
  arcipelago:{base:0,name:'Arcipelago tropicale',clouds:true,cap:.9,capCol:'#e8f4f2',atmo:[120,210,255],feature:'spots',spots:{col:'#1f6a34',lv:[4,5],p:.12},
@@ -74,8 +77,12 @@ const styleCache=new Map();
 function planetStyle(si,p){
  const key=si+':'+p.id+':'+p.type+(p.world||'');let st=styleCache.get(key);if(st)return st;
  const seed=worldSeed(si,p.id),r=hash(seed+5511)%100;
- let vk=null;if(!p.solar&&!p.atmosphereOnly&&r>=28){const pool=VARIANT_POOL[p.type]||[];vk=pool[hash(seed+7717)%pool.length]||null}
- st={key,p,seed,vk,v:vk?VARIANTS[vk]:null,tint:[0,1,2].map(k=>1+(rand(seed+300+k*17)-.5)*.18),shift:(rand(seed+919)-.5)*.05,craters:null};
+ let vk=null;
+ if(!p.solar&&!p.atmosphereOnly){
+  if(!p.world&&p.type!==3&&r<14)vk='neve';
+  else if(r>=28){const pool=VARIANT_POOL[p.type]||[];vk=pool[hash(seed+7717)%pool.length]||null}
+ }
+ st={key,p,seed,vk,v:vk?VARIANTS[vk]:null,tint:vk==='neve'?[1,1,1]:[0,1,2].map(k=>1+(rand(seed+300+k*17)-.5)*.18),shift:(rand(seed+919)-.5)*.05,craters:null};
  if(st.v&&(st.v.feature==='craters'||st.v.craters))st.craters=Array.from({length:30},(_,i)=>({v:v3(Math.asin(rand(seed+i*31)*2-1),rand(seed+i*57)*TAU-PI),r:.035+rand(seed+i*91)**2*.13}));
  styleCache.set(key,st);return st;
 }

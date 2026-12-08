@@ -50,6 +50,15 @@
  function tradeSkill(m){if(!m)return 0;if(!Number.isFinite(m.trade))m.trade=25+H((m.seed|0)+5)%50;return Math.min(100,Math.round(m.trade))}
  function combatLevel(m){if(!m)return 1;const sk=typeof crewSkill==='function'?crewSkill(m):m.skill;return Math.max(1,Math.min(10,1+Math.floor((sk-40)/6)+Math.floor((m.battles||0)/8)))}
  window.captainCombatLevel=combatLevel;window.captainTradeSkill=tradeSkill;
+ const arbitrageHtml=m=>'<span>Arbitraggio economico '+tradeSkill(m)+'/100</span>';
+ const baseCaptainSkills=captainSkillsHtml;
+ captainSkillsHtml=m=>baseCaptainSkills(m).replace('</small>',arbitrageHtml(m)+'</small>');
+ const baseCrewCard=crewCard;
+ crewCard=function(member,actions){
+  const html=baseCrewCard(member,actions);
+  return member.role==='Capitano'?html.replace('</small></span>','</small><small>'+arbitrageHtml(member)+'</small></span>'):html;
+ };
+
  function staffAll(role){const out=[];for(const k in store()){const st=store()[k];if(!st.destroyed&&st.staff[role])out.push(st.staff[role])}return out}
  // bonus di mercanteggio della flotta (frazione): capitano dell'ammiraglia + tesorieri (max +15%)
  function fleetTradeBonus(){
@@ -175,6 +184,11 @@
  }
  const _flag=paintMapPlanetFlag;
  paintMapPlanetFlag=function(c,p,x,y,r){
+  if(p.population<=0){
+   c.fillStyle='#ff4f59';
+   c.beginPath();c.arc(x,y+r+5/state.zoom,2/state.zoom,0,Math.PI*2);c.fill();
+   return;
+  }
   const res=_flag.apply(this,arguments);
   try{if(state.mode==='system'&&ownedPlanet(state.system,p))paintStation(c,p,x,y,r)}catch(e){console.error(e)}
   return res;
@@ -278,7 +292,7 @@
  };
  // capitano: livello di combattimento e mercanteggio anche negli ordini della nave
  if(typeof shipOrders==='function'){const _so=shipOrders;shipOrders=function(i){const r=_so.apply(this,arguments);
-  try{const c=captainOf(state.ships[i]);if(c){const box=document.createElement('p');box.className='muted';box.innerHTML='⚓ Capitano '+esc(c.name)+' · ⚔️ combattimento Lv '+combatLevel(c)+' · 💰 mercanteggio '+tradeSkill(c)+'/100';panel.querySelector('h2')?.after(box)}}catch(e){}
+  try{const c=captainOf(state.ships[i]);if(c){const box=document.createElement('p');box.className='muted';box.innerHTML='⚓ Capitano '+esc(c.name)+' · ⚔️ combattimento Lv '+combatLevel(c)+' · 💰 Arbitraggio economico '+tradeSkill(c)+'/100';panel.querySelector('h2')?.after(box)}}catch(e){}
   return r}}
  // le stazioni compaiono subito anche nelle partite già avviate
  setTimeout(()=>{try{if(state?.owned)for(const k of state.owned)station(k)}catch(e){}},1500);
