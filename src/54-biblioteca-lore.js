@@ -163,7 +163,12 @@
    let b=null;
    try{b=g==='misteri'?mystery(r,D):g==='creature'?creature(r,D):g==='avvenimenti'?events(r,D):g==='regole'?rules(r,D,k):g==='leggi'?laws(r,D,k):(k%2===0&&window.dynastyBook?window.dynastyBook((Math.abs(seed|0)+k/2)%50):story(r,D))}catch(e){b=null}
    if(!b||seen.has(b.title))continue;seen.add(b.title);
-   b.author=b.author||pick(r,AUTH[b.g]);b.col=pick(r,COLS[b.g]);b.lore=1;out.push(b);
+   b.author=b.author||pick(r,AUTH[b.g]);b.col=pick(r,COLS[b.g]);b.lore=1;
+   // v6.21 · alcuni misteri e bestiari dicono il vero: a matita, l'ultima pagina indica dove cercare
+   if(g==='misteri'||g==='creature'){let h=7;for(let j=0;j<b.title.length;j++)h=(h*31+b.title.charCodeAt(j))>>>0;
+    const SY=safe(()=>systems,[]);if(h%3===0&&SY.length>2){let si=h%SY.length;if(si===safe(()=>state.system,-1))si=(si+1)%SY.length;const sn=SY[si]&&SY[si].name;
+     if(sn){b.pages=b.pages.concat(['Sull’ultima pagina, a matita, una mano diversa: «È tutto vero. Cercate in '+sn+'.»']);b.secret={si}}}}
+   out.push(b);
   }
   return out;
  };

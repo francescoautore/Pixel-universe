@@ -104,6 +104,7 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Grotta (v6.12): sperone di roccia attorno alla stanza (facce `room:2`), sentiero più aderente alla roccia (`rAt*1.07`), dentro la stanza movimento libero `caveFree` (dopo `sc.caveSin`), poltrona su cui sedersi; `#fzboom` con posizione forzata (prima finiva sotto il titolo)
 - Abbordaggio (v6.12, src/57): niente joystick destro, si gira la visuale trascinando sullo schermo e si spara toccando (`shoot(dir,tx,ty)`, `G.shotTo`); pareti e interfaccia blu scuro; minimappa in alto a destra (`minimap`, nebbia `G.seen`)
 - Regia Storia 3 (src/72 `STAGES.seme`): ogni scena nel luogo del testo (cap.1 galleria → hangar, crepa nell'hangar, a bordo con Nara dopo le discese, Lira/madre/Corvin via radio dove non sono presenti)
+- `src/79-sorprese.js` — v6.21: Micu devia di rado un salto (`jump` avvolto, 2%), diplomazia del ping pong (`diplomacy` avvolto: se l'accordo commerciale sarebbe rifiutato parte una partita a 7 con `__fzArcadeMatch`), cache dei libri veri e delle lettere (`state.bookCaches`, premio all'arrivo nel sistema), navi perse in battaglia (`state.lostShips`, osservando `battle`) che diventano relitti col loro nome e diario nel baule, generatore delle lettere in bottiglia (`__bottleLetter`), `state.modelBroken` se perdi l'ammiraglia
 - `src/70-voci-storia-4.js` — voci della Storia 4 (stessa pipeline di src/67; effetti: Teo bambino più acuto, Teo dell’Altrove più grave con eco, Velato distorto)
 
 ## Fortezza della solitudine (src/49-…)
@@ -177,3 +178,8 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Lucernario della stanza dei cabinati largo 2 m (`WG.NW`=2).
 - Camera: parete ovest piena con la libreria (`sc.bedLib`, tocco in `hitBigLib`), poltrona davanti al camino; da fuori niente vetrata ovest.
 - Hangar: un set di scena rimasto aperto senza scena diventa l'hangar vero dopo 2,5 s (src/65); il passo `hangar` vale anche se sei già giù (src/66 `inHangar`).
+
+## v6.21
+- src/49: dono del gigante (`state.giantVisits`, `state.giantGift` sul davanzale profondo, `drawGift`/`hitGift`/`takeGift`; dalla 5ª visita rivela 3 sistemi), visite più frequenti di notte; jukebox (`jukeOmen`): per pianeta un brano chiama la balena (`Snd.call`) e uno fa arrivare il gigante; bottiglia all'approdo sul mare (`bottle`, una al giorno al massimo, lettera aperta nel lettore dei libri, `b.letter`); modellino legato alla nave (`modelLook`: usura motori → crepe, ala scheggiata, ugelli spenti; nave perduta → spezzato per 3 giorni; si ricostruisce dal vivo con `f.model`).
+- src/54: un terzo dei misteri e bestiari ha l'ultima pagina a matita con un sistema (`b.secret`), letto → `__bookSecret`.
+- src/60: `__fzArcadeMatch({name,short},cb)` partita secca a 7 contro un avversario; uscire = sconfitta.

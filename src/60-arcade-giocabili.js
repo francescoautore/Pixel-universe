@@ -171,7 +171,10 @@ const pong={
   for(let k=0;k<12;k++){vv=(tv-b.v)/T;vu=(tu-u)/T;vh=(-h+.5*GR*T*T)/T;const tn=(.5-b.v)/vv,hn=h+vh*tn-.5*GR*tn*tn;if(hn>.14)break;T+=.06}
   b.vv=vv;b.vu=vu;b.vh=vh;G.ball=b;beep(who==='p'?720:560,.05,'square',.05);G.msg=''},
  point(G,toP){if(toP){G.ps++;G.score+=10;beep(880,.2,'triangle',.06,300)}else{G.as++;beep(220,.3,'triangle',.06,-100)}
-  G.ball=null;G.wait=1.1;const tot=G.ps+G.as;if(tot===7&&!G.counted){G.counted=1;played(3)}G.serve=(tot>=20?tot%2:Math.floor(tot/2)%2)?'a':'p';
+  G.ball=null;G.wait=1.1;const tot=G.ps+G.as;
+  // v6.21 · partita secca contro un avversario vero (trattative): si gioca a 7, poi l'esito torna a chi l'ha chiesta
+  if(G.match&&(G.ps>=7||G.as>=7)&&Math.abs(G.ps-G.as)>=2){const won=G.ps>G.as,m=G.match,ps=G.ps,as=G.as;played(3);G.mode='over';G.ot=-99;G.why=(won?'HAI VINTO ':'HAI PERSO ')+ps+'-'+as;G.newHi=false;
+   beep(won?520:220,.6,'triangle',.07,won?520:-100);m.done=1;setTimeout(()=>{if(G&&G.match===m)close();try{m.cb(won,ps,as)}catch(e){}},2400);return}if(tot===7&&!G.counted){G.counted=1;played(3)}G.serve=(tot>=20?tot%2:Math.floor(tot/2)%2)?'a':'p';
   if((G.ps>=11||G.as>=11)&&Math.abs(G.ps-G.as)>=2){if(G.ps>G.as){G.won++;G.counted=0;G.score+=100;G.msg='PARTITA VINTA '+G.ps+'-'+G.as;G.lvl++;G.ps=G.as=0;G.wait=2.4;beep(520,.6,'triangle',.07,520)}
    else{G.final=G.ps+'-'+G.as;over(G,'HAI PERSO '+G.ps+'-'+G.as)}}},
  step(G,dt){const k=steerKey();if(inp.down)G.pu+=(clamp((inp.x-W/2)/100,-1.3,1.3)-G.pu)*Math.min(1,dt*12);else G.pu=clamp(G.pu+k*2.6*dt,-1.3,1.3);
@@ -197,7 +200,7 @@ const pong={
   const n0=P(-1.08,.5,0),n1=P(1.08,.5,0),n2=P(1.08,.5,.1),n3=P(-1.08,.5,.1);c.fillStyle='rgba(230,230,230,.55)';c.beginPath();c.moveTo(n0[0],n0[1]);c.lineTo(n1[0],n1[1]);c.lineTo(n2[0],n2[1]);c.lineTo(n3[0],n3[1]);c.fill();c.fillStyle='#fff';c.fillRect(n3[0],n3[1]-1,n2[0]-n3[0],2);
   if(!b||b.v<=.5)dball();
   const pp=P(G.pu,PV,.18);c.fillStyle='#c02828';c.beginPath();c.ellipse(pp[0],pp[1],14*pp[2],15*pp[2],0,0,7);c.fill();c.fillStyle='#8a5a30';c.fillRect(pp[0]-2,pp[1]+12*pp[2],4,12);
-  txt('TU '+G.ps,40,14,'#ff8080',12);txt(G.as+' CPU',W-40,14,'#80a0ff',12);txt('PARTITA '+G.lvl,W/2,14,'#888',8);
+  txt('TU '+G.ps,40,14,'#ff8080',12);txt(G.as+' '+(G.match?G.match.short:'CPU'),W-40,14,'#80a0ff',12);txt('PARTITA '+G.lvl,W/2,14,'#888',8);
   if(!b&&G.serve==='p'&&G.wait<=0)txt('TOCCA PER SERVIRE',W/2,H-14,'#7dffa0',9);if(G.msg)txt(G.msg,W/2,H/2-60,'#ffe060',11)}
 };
 
@@ -240,6 +243,7 @@ function build(){
 function open(g){if(!el)build();g=clamp(g|0,0,3);G={g,mode:'title',t:0,score:0,parts:[]};inp.k={};inp.down=false;
  el.querySelector('.fa-top b').textContent=(g===3?'🏓 ':'🕹️ ')+NAMES[g];el.querySelector('.fa-help').textContent=HELP[g];el.style.setProperty('--acc',ACC[g]);
  el.classList.add('on');fit();last=0;if(!raf)raf=requestAnimationFrame(frame);beep(330,.1,'square',.04,330)}
-function close(){if(!el)return;el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;G=null;inp.down=false;inp.k={}}
+function close(){if(!el)return;const m=G&&G.match;if(m&&!m.done){m.done=1;const ps=G.ps||0,as=Math.max(7,G.as||0);setTimeout(()=>{try{m.cb(false,ps,as)}catch(e){}},0)}el.classList.remove('on');if(raf)cancelAnimationFrame(raf);raf=0;G=null;inp.down=false;inp.k={}}
 window.__fzArcade=open;window.__fzArcadeClose=close;
+window.__fzArcadeMatch=(o,cb)=>{open(3);G.match={cb,short:String(o.short||'CPU').slice(0,8).toUpperCase()};el.querySelector('.fa-top b').textContent='🏓 '+(o.name||'');};
 })();

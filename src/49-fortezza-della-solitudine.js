@@ -547,20 +547,43 @@ const bands=9;for(let i=0;i<bands;i++){const ya=U+(BT-U)*i/bands,yb=U+(BT-U)*(i+
   return [150,160,175];
  }
  const MODEL={x:.62,y:LIB[2][2],z:ROOM.z0+.19}; // sopra il ripiano più capiente sotto la scala
+ // v6.21 · il modellino è legato alla nave vera: usura dei motori = crepe e un'ala scheggiata; nave perduta = modellino spezzato
+ function modelLook(){const sh=state.ships&&state.ships[0],cond=sh&&sh.crew&&sh.crew.condition!=null?sh.crew.condition:100,mb=state.modelBroken,broken=!!(mb&&(state.day-mb.day)<3);
+  return {wear:clamp((100-cond)/100,0,1),broken,sig:(sh&&sh.uid)+'|'+Math.floor((100-cond)/20)+'|'+broken}}
  function buildFlagshipModel(sc,P){
-  const {x,y:Y,z}=MODEL,hull=flagshipTint(),lt=dk(hull,1.18),dark=dk(hull,.62),warm=[255,206,140];
+  const a0=sc.faces.length,L=modelLook();sc.modelSig=L.sig;
+  const {x,y:Y,z}=MODEL,hull0=flagshipTint(),hull=L.broken?dk(hull0,.55):dk(hull0,1-L.wear*.35),lt=dk(hull,1.18),dark=dk(hull,.62),warm=[255,206,140],crack=[22,18,16];
   const B=(x0,y0,z0,x1,y1,z1,col,kind,sides)=>box(sc,x+x0,Y+y0,z+z0,x+x1,Y+y1,z+z1,col,kind,sides);
   B(-.22,0,-.11,.22,.04,.09,dk(P.frame,.7),'solid','tnsew');          // base di legno
-  B(-.19,.04,-.09,.19,.052,.07,warm,'lamp','tnsew');                   // piastra luminosa
-  B(-.015,.052,-.02,.015,.12,0,[60,58,54],'solid','nsew');              // asta
-  B(-.2,.12,-.035,.18,.17,.035,[lt,dark,hull,hull,lt,dark],'solid');   // fusoliera
-  B(.18,.13,-.025,.24,.16,.025,[lt,dark,lt,lt,lt,lt],'solid');         // prua
-  B(.08,.17,-.02,.15,.19,.02,[[150,200,235],[90,130,170]],'solid','tnsew'); // cabina
-  B(-.1,.135,-.14,.04,.15,.14,[hull,dark,dark,dark,hull,dark],'solid'); // ali
-  B(-.2,.17,-.006,-.14,.23,.006,[lt,dark,hull,hull,lt,dark],'solid','tnsew'); // deriva
-  B(-.215,.125,-.03,-.2,.165,.03,[255,170,90],'lamp','tnsew');         // ugelli accesi
-  for(let i=sc.faces.length-12;i<sc.faces.length;i++)if(sc.faces[i])sc.faces[i].bias=.02;
+  B(-.19,.04,-.09,.19,.052,.07,L.broken?[90,70,50]:warm,L.broken?'solid':'lamp','tnsew'); // piastra luminosa (spenta se la nave è perduta)
+  if(L.broken){
+   // spezzato in due: la prua resta sull'asta inclinata, la poppa è caduta sulla base
+   B(-.015,.052,-.02,.015,.1,0,[60,58,54],'solid','nsew');
+   B(-.02,.1,-.035,.18,.15,.035,[lt,dark,hull,hull,lt,dark],'solid');
+   B(.18,.11,-.025,.24,.14,.025,[lt,dark,lt,lt,lt,lt],'solid');
+   B(.08,.15,-.02,.15,.17,.02,[[90,110,130],[60,80,100]],'solid','tnsew');
+   B(-.03,.1,-.036,-.018,.15,.036,crack,'solid','ewns');
+   B(-.2,.052,-.05,-.04,.09,.03,[dark,dark,hull,hull,lt,dark],'solid','tnsew');
+   B(-.2,.09,-.006,-.15,.13,.006,[lt,dark,hull,hull,lt,dark],'solid','tnsew');
+   B(-.12,.052,.04,-.02,.062,.12,[hull,dark,dark,dark,hull,dark],'solid','tnsew');
+  }else{
+   B(-.015,.052,-.02,.015,.12,0,[60,58,54],'solid','nsew');              // asta
+   B(-.2,.12,-.035,.18,.17,.035,[lt,dark,hull,hull,lt,dark],'solid');   // fusoliera
+   B(.18,.13,-.025,.24,.16,.025,[lt,dark,lt,lt,lt,lt],'solid');         // prua
+   B(.08,.17,-.02,.15,.19,.02,[[150,200,235],[90,130,170]],'solid','tnsew'); // cabina
+   if(L.wear>.45){B(-.1,.135,-.14,.04,.15,0,[hull,dark,dark,dark,hull,dark],'solid');B(-.06,.135,0,.04,.15,.09,[hull,dark,dark,dark,hull,dark],'solid')} // ala scheggiata
+   else B(-.1,.135,-.14,.04,.15,.14,[hull,dark,dark,dark,hull,dark],'solid'); // ali
+   B(-.2,.17,-.006,-.14,.23,.006,[lt,dark,hull,hull,lt,dark],'solid','tnsew'); // deriva
+   B(-.215,.125,-.03,-.2,.165,.03,L.wear>.7?[120,80,60]:[255,170,90],L.wear>.7?'solid':'lamp','tnsew'); // ugelli
+   if(L.wear>.2){const n=Math.ceil(L.wear*4);for(let i=0;i<n;i++){const cx=-.15+i*.08,y0=.125+((i*7)%3)*.01;
+    for(const o of [-1,1])qo(sc,[[x+cx,Y+y0,z+o*.0365],[x+cx+.012,Y+y0,z+o*.0365],[x+cx+.03,Y+y0+.045,z+o*.0365],[x+cx+.018,Y+y0+.045,z+o*.0365]],crack,'solid',[0,0,o],{bias:.03});
+    qo(sc,[[x+cx-.01,Y+.1705,z-.02],[x+cx+.03,Y+.1705,z-.02],[x+cx+.03,Y+.1705,z+.02],[x+cx-.01,Y+.1705,z+.02]],crack,'solid',[0,1,0],{bias:.03})}}
+  }
+  for(let i=a0;i<sc.faces.length;i++){sc.faces[i].model=1;if(sc.faces[i].bias==null)sc.faces[i].bias=.02}
  }
+ // se mentre sei nella Fortezza la nave cambia (usura, perdita, nuova ammiraglia) il modellino si aggiorna, con uno schiocco
+ setInterval(()=>{try{if(!S||S.modules||!S.faces)return;const L=modelLook();if(S.modelSig==null||L.sig===S.modelSig)return;
+  S.faces=S.faces.filter(f=>!f.model);buildFlagshipModel(S,S.P);try{Snd.crash&&Snd.crash(.3,0,6)}catch(e){}}catch(e){}},2000);
  function buildUpper(sc){
   const P=sc.P,{x0,x1,z0,z1,h}=ROOM,H2=ROOM.h2,U=h,wood=sc.env.style==='wood',lv=(from,v)=>{for(let i=from;i<sc.faces.length;i++)sc.faces[i].lvl=v};
   // scala a giorno: dodici pedate, cosciale e corrimano verso la stanza
@@ -1157,6 +1180,7 @@ quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil
   try{if(!view&&(wz==='g'||(wz==='h'&&up)))drawBulbs(c,sc,wz==='g'?['void']:['arch'],CL||(CL=wingClips(cam)))}catch(e){}
   {const cy=catPt(sc)[1],cl=cy>ROOM.h-.1?1:cy>1.3?2:0;if(cl===2||(cl===1)===up)drawCat(c,sc,sun);else sc.catScreen=null}
   if(!up)drawSteam(c,sc);
+  if(!up&&!view)drawGift(c,sc);
   if(!up&&!view&&sc.blown&&sc.doorOpen){ // raffiche di pioggia e foglie che entrano dalla porta spalancata
    const st=sc.weather.storm,n=Math.round(18+st*60);c.save();c.lineWidth=1;
    for(let i=0;i<n;i++){const ph=(sc.time*(.9+(i%5)*.13)+i*.618)%1,x=1.35+((i*37)%100)/100*.9+Math.sin(sc.time*3+i)*.15,y=.1+((i*53)%100)/100*2.0-ph*.6,z=ROOM.z0+.05+ph*2.6;
@@ -1881,6 +1905,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
    if(p&&S.modules.roomAt(p.x,p.z)===at&&Math.hypot(p.x-S.cam.x,p.z-S.cam.z)<3){openTalk(p);return}
   }
   if(!S.outside&&!S.modules){const hp=hitPerson(px,py);S.pendTalk=hp?{p:hp,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}:null; // v6.18: si parla solo con un tocco sulla testa, non mentre ti guardi intorno
+   if(hitGift(px,py)){takeGift();return}
    if(hitJuke(px,py)){tapJuke();return}
    {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
    if(S&&S.elev&&S.cam.y<ROOM.h&&S.cam.x<ROOM.x0+.2&&window.__fzHangar){const q=project(S.cam,[S.elev.x,S.elev.y,S.elev.z]);if(q&&q.z<4.5&&Math.abs(q.x-px)<Math.max(18,F/q.z*.45)&&Math.abs(q.y-py)<Math.max(24,F/q.z*.9)){window.__fzHangar();return}}
@@ -2566,7 +2591,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   if(Math.abs(jy)>.15){w.s+=-jy*Math.abs(jy)*dt*3.2;if(Math.abs(jy)>.3)w.ly*=Math.pow(.25,dt)}
   if(Math.abs(jx)>.15)w.ly+=jx*dt*1.4;
   if(w.s<-.15){setOutside(false);return}
-  if(w.s>=tot){w.s=tot;if(!w.arrived){w.arrived=true;toast(sc.walkEnd&&sc.walkEnd.kind==='sea'?'🌊 Sei sull’approdo, a pelo d’acqua':'🛋️ La stanza nella roccia: la poltrona guarda la tempesta');w.ly=0}}
+  if(w.s>=tot){w.s=tot;if(!w.arrived){w.arrived=true;toast(sc.walkEnd&&sc.walkEnd.kind==='sea'?'🌊 Sei sull’approdo, a pelo d’acqua':'🛋️ La stanza nella roccia: la poltrona guarda la tempesta');w.ly=0;if(sc.walkEnd&&sc.walkEnd.kind==='sea')setTimeout(bottle,2600)}}
   else if(w.s<tot-1)w.arrived=false;
   walkCam(sc);
  }
@@ -3137,7 +3162,8 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   if(b.gen){c.fillStyle='#fff6c0';c.beginPath();c.arc(13,14,3,0,TAU);c.fill()}
   return spineCache[k]=cv.toDataURL();}
  function markRead(b){
-  if(!b||b.title.startsWith('Taccuino senza titolo'))return;const R=state.booksRead=state.booksRead||[];if(R.includes(b.title))return;R.push(b.title);if(R.length>140)R.splice(0,R.length-140);
+  if(b&&b.secret)try{window.__bookSecret&&window.__bookSecret(b)}catch(e){}
+  if(!b||b.letter||b.title.startsWith('Taccuino senza titolo'))return;const R=state.booksRead=state.booksRead||[];if(R.includes(b.title))return;R.push(b.title);if(R.length>140)R.splice(0,R.length-140);
   const g=b.g||genreOf(b.title),all=(BOOKS||buildBooks()).filter(x=>x.g===g&&!x.title.startsWith('Taccuino senza titolo'));
   const done=all.filter(x=>R.includes(x.title)).length;
   if(done<all.length){toast('📖 Letto: '+b.title+' · '+GEN_NAME[g]+' '+done+'/'+all.length);return}
@@ -3223,6 +3249,11 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
  const carryBtn=document.createElement('button');carryBtn.id='fzcarry';carryBtn.style.cssText='position:absolute;right:16px;bottom:100px;display:none;z-index:5;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';root.appendChild(carryBtn);
  carryBtn.addEventListener('pointerdown',e=>e.stopPropagation());
  carryBtn.addEventListener('click',e=>{e.stopPropagation();if(carried)showBook(carried)});
+ // v6.21 · a volte tra gli scogli dell'approdo c'è una bottiglia con una lettera scritta da te, da un'altra piega
+ function bottle(){try{if(!S||!S.walk||!S.walk.arrived)return;if(state.bottleDay===state.day||Math.random()>.45)return;state.bottleDay=state.day;
+  const b=window.__bottleLetter&&window.__bottleLetter();if(!b)return;b.g=b.g||'racconti';b.m=b.m||'quill';
+  toast('🍾 Una bottiglia incastrata tra gli scogli');try{Snd.page()}catch(e){}
+  setTimeout(()=>{if(!S)return;carried={b,pages:paginate(b),at:0,asked:1};showBook(carried)},1200)}catch(e){}}
  function openBook(i){shelfEl.classList.remove('on');const b=BOOKS[i];carried={b,pages:paginate(b),at:0};showBook(carried)}
  function showBook(cb){
   open=cb;root.classList.add('reading');carryBtn.style.display='none';
@@ -3340,8 +3371,11 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   if(J.seq){clearInterval(J.seq.timer);J.seq=null}
   J.cur=-1;if(!keepList){J.list=null;J.loop=false;if(!S)muteGame(false)}refreshJ();
  }
+ function jukeOmen(i){if(!S||S.modules)return;const n=JT.length,sd=(S.env.seed|0)>>>0,wh=sd%n,g0=(sd*7+5)%n,gi=g0===wh?(wh+5)%n:g0,now=performance.now();S.omen=S.omen||{};
+  if(i===wh&&!S.env.gas&&now>(S.omen.w||0)){S.omen.w=now+90000;setTimeout(()=>{try{if(S&&J.cur===i)Snd.call()}catch(e){}},5000+Math.random()*4000)}
+  if(i===gi&&!S.env.seaStack&&!S.env.gas&&now>(S.omen.g||0)){S.omen.g=now+150000;setTimeout(()=>{try{if(S&&J.cur===i&&!S.giant)S.giantNext=S.time}catch(e){}},14000+Math.random()*8000)}}
  function playJ(i){
-  Snd.start();const bus=jBus(),t=JT[i];if(!t)return;stopJ(true);J.cur=i;muteGame(true);
+  Snd.start();const bus=jBus(),t=JT[i];if(!t)return;stopJ(true);J.cur=i;muteGame(true);try{jukeOmen(i)}catch(e){}
   if(t.rec||t.seg){const b64=t.seg?segB64(t.seg.src):t.rec();if(!b64){nextJ();return}
    let el=J.els[t.id];if(!el){el=new Audio('data:audio/ogg;base64,'+b64);el.preload='auto';J.els[t.id]=el;
     try{if(bus){const src=Snd.ctxRef().createMediaElementSource(el);src.connect(bus);J.nodes[t.id]=src}}catch(e){}
@@ -3526,12 +3560,26 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   const fl=Math.hypot(face[0],face[1])||1;face=[face[0]/fl,face[1]/fl];
   return {P,c,face,moving,look,T2};
  }
+ // il dono del gigante: un cristallo appoggiato sul davanzale profondo, fuori dal vetro
+ function giftQ(){const g=state.giantGift;if(!g||!S||S.outside||S.modules||S.pool||S.cam.y>ROOM.h)return null;const q=project(S.cam,g.p);return q&&q.z>.3&&q.z<12?q:null}
+ function drawGift(c,sc){const q=giftQ();if(!q)return;const r=Math.max(2,F/q.z*.09),t=sc.time,k=.75+.25*Math.sin(t*2.3);
+  c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(q.x,q.y-r*.6,0,q.x,q.y-r*.6,r*4);g.addColorStop(0,'rgba(150,230,255,'+(.45*k).toFixed(3)+')');g.addColorStop(1,'rgba(120,200,255,0)');c.fillStyle=g;c.fillRect(q.x-r*4,q.y-r*4.6,r*8,r*8);c.restore();
+  c.fillStyle='rgba(190,240,255,.92)';c.beginPath();c.moveTo(q.x,q.y-r*1.9);c.lineTo(q.x+r*.55,q.y-r*.7);c.lineTo(q.x+r*.3,q.y);c.lineTo(q.x-r*.3,q.y);c.lineTo(q.x-r*.55,q.y-r*.7);c.closePath();c.fill();
+  c.fillStyle='rgba(90,160,210,.9)';c.beginPath();c.moveTo(q.x,q.y-r*1.9);c.lineTo(q.x+r*.55,q.y-r*.7);c.lineTo(q.x+r*.3,q.y);c.lineTo(q.x,q.y-r*.6);c.closePath();c.fill()}
+ function hitGift(px,py){const q=giftQ();if(!q)return false;const near=Math.hypot(S.cam.x-state.giantGift.p[0],S.cam.z-state.giantGift.p[2])<3.2;return near&&Math.hypot(q.x-px,q.y+F/q.z*.06-py)<Math.max(16,F/q.z*.2)}
+ function takeGift(){const g=state.giantGift;if(!g)return;state.giantGift=null;const out=[];
+  try{out.push(window.relicLootRaw('ignota',[30,45,25],Math.random()<.5?'art':'tech'))}catch(e){}
+  const cr=500+Math.floor(Math.random()*900);state.credits+=cr;out.push('+'+cr+' cr');
+  if((state.giantVisits||0)>=5&&!state.giantMap){state.giantMap=1;try{const here=systems[state.system],ids=systems.map((s,i)=>i).filter(i=>!state.discovered.includes(i)&&systems[i].planets).sort((a,b)=>Math.hypot(systems[a].x-here.x,systems[a].y-here.y)-Math.hypot(systems[b].x-here.x,systems[b].y-here.y)).slice(0,3);for(const i of ids)discoverSystem(i);if(ids.length)out.push('🗺️ '+ids.map(i=>systems[i].name).join(', '))}catch(e){}}
+  try{Snd.page()}catch(e){}toast('💎 Il dono del gigante: '+out.join(' · '));try{log('💎 Dono del gigante: '+out.join(' · '));save(0,false)}catch(e){}}
  function drawGiant(c,sc,sun){
   if(sc.env.seaStack||sc.env.gas)return;
   sc.giantNext??=sc.time+90+Math.random()*120;
   if(!sc.giant){if(sc.time>=sc.giantNext&&!sc.outside)giantStart(sc);else return}
   const G=sc.giant;{const nw=performance.now();G.t+=G.story?Math.min(.1,(nw-(G.lt||nw))/1000):1/60;G.lt=nw}
-  const pose=giantPose(sc,G);if(!pose){sc.giant=null;sc.giantNext=sc.time+240+Math.random()*240;return}
+  const pose=giantPose(sc,G);if(!pose){if(G.gift&&!state.giantGift){const north=G.out[1]>0;state.giantGift={n:state.giantVisits||0,p:north?[-.9-Math.random()*1.5,WG.SILL+.02,ROOM.z1+.5]:[ROOM.x1+.5,WG.SILL+.02,-.8+Math.random()*1.4]}}
+   sc.giant=null;const fond=Math.min(.6,(state.giantVisits||0)*.12)*(sc.day%1<.25||sc.day%1>.8?1:.4);sc.giantNext=sc.time+(240+Math.random()*240)*(1-fond);return}
+  if(!G.story&&pose.look>.5&&!G.counted){G.counted=1;state.giantVisits=(state.giantVisits||0)+1;if(state.giantVisits>=2&&!state.giantGift)G.gift=1}
   const Y0=-30,{P,c:cr,face,moving,look}=pose,a=cr*1.747,side=[face[1],-face[0]];
   const ph=(G.t*1.1)%TAU,sw=Math.sin(ph)*moving;
   // passi: un tonfo cupo quando un piede tocca terra
