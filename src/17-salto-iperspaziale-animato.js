@@ -65,7 +65,7 @@ shipyard=function(...a){
  if(!inJumpStep())return _yard(...a);
  const t=missionType(),m=shipTypes[t],price=shipBuildPrice(t),ok=state.credits>=price;
  openMenu('shipyard',()=>shipyard(),'<h2>🚀 Cantiere navale · missione</h2><p>Per questa missione il cantiere prepara una sola nave: il <b>'+m.name+'</b>, la nave interstellare più economica. Appena è pronta ne prendi il comando automaticamente.</p>'+
-  shipyardQueueHtml()+'<div class="line ship-model"><span><b>'+m.name+'</b><small>'+fleetCredits(price)+' · Motore a salto · Velocità '+m.speed+' · Stiva '+m.capacity+'</small>'+(ok?'':'<small>Servono '+fleetCredits(price)+': estrai minerali e vendili al mercato del sistema.</small>')+'</span>'+
+  shipyardQueueHtml()+'<div class="line ship-model"><span><b>'+m.name+'</b><small>'+fleetCredits(price)+' · Motore a salto · Velocità '+m.speed+' · Stiva '+Math.floor(m.capacity*cargoCapacityFactor(m.family))+'</small>'+(ok?'':'<small>Servono '+fleetCredits(price)+': estrai minerali e vendili al mercato del sistema.</small>')+'</span>'+
   (ok?btn('Costruisci',()=>{buyShip(t,1);shipyard()}):'<button disabled>Crediti insufficienti</button>')+'</div>'+
   '<p class="muted">Il catalogo completo torna disponibile appena la missione è completata.</p>');
 };

@@ -1311,7 +1311,7 @@ function shipyard(selected=1,quantity=1,family=shipTypes[selected]?.family||'Com
   if(model.family!==family||i===planetWeaponType||model.starter||model.retired)return '';
   const licensed=shipLicensed(i),affordable=state.credits>=shipBuildPrice(i);
   return '<div class="line ship-model '+(licensed&&affordable?'':'career-locked')+'"><canvas width="48" height="56" data-hull="'+i+'" aria-label="'+model.name+'"></canvas>'+
-   '<span><b>'+model.name+'</b><small>'+fleetCredits(shipBuildPrice(i))+' · '+serviceLicences[model.tier]+'</small><small>Stiva '+model.capacity+' · Velocità '+model.speed+' · Potenza '+model.power+(model.family==='Portaerei'?' · Fino a '+(10+2*model.tier)+' caccia · '+(4+2*model.tier)+' postazioni di difesa':'')+'</small>'+
+   '<span><b>'+model.name+'</b><small>'+fleetCredits(shipBuildPrice(i))+' · '+serviceLicences[model.tier]+'</small><small>Stiva '+Math.floor(model.capacity*cargoCapacityFactor(model.family))+' · Velocità '+model.speed+' · Potenza '+model.power+(model.family==='Portaerei'?' · Fino a '+(10+2*model.tier)+' caccia · '+(4+2*model.tier)+' postazioni di difesa':'')+'</small>'+
    (!licensed?'<small>Licenza richiesta</small>':!affordable?'<small>Crediti insufficienti</small>':'')+'</span>'+
    (licensed&&affordable?btn(choice===i?'✓ Selezionata':'Seleziona',()=>shipyard(i,1,family)):'<button disabled>Bloccata</button>')+'</div>';
  }).join('');
@@ -3814,7 +3814,7 @@ function universe(){
  section('Flotta','🚀',[
  ['Le mie navi',()=>fleet()],['Rotte e ordini',routeHub],['Cantieri navali',()=>shipyard()],['Moduli ammiraglia',()=>shipWorkshop(0)],['Comunicazioni equipaggi',()=>crewComms()],['Minidroni',droneMenu],['Relitti',showWrecks]])+
  section('Commercio','📦',[
- ['Mercato del sistema',()=>systemTradeAtlas()],['Mercato galattico',()=>tradeAtlas(current().production)],['Società e proprietari',companiesMenu],['Estrattori',drillShop]])+
+ ['Mercato del sistema',()=>systemTradeAtlas()],['Mercato galattico',()=>tradeAtlas(current().production)],['Società e proprietari',companiesMenu],['Top 100 NPG più ricchi',()=>window.dynastyMenu()],['Estrattori',drillShop]])+
  section('Colonie','🪐',[
  ['I miei pianeti',showOwned],['Governo e IA',governanceMenu],['Settori imperiali',sectorsMenu],['Popolazioni e migrazioni',populationMenu]])+
  section('Diplomazia e guerra','🛡️',[
@@ -4364,7 +4364,7 @@ function formation(){return state.ships.filter(inPlayerFormation)}
 function shipModuleEffect(ship,id){
  switch(id){
  case 'engine':return shipSpeed(ship)+' u/s · +10% della velocità base per livello';
- case 'cargo':return shipCargoCapacity(ship)+' unità · +12 per livello';
+ case 'cargo':return shipCargoCapacity(ship)+' unità · +'+(12*cargoCapacityFactor(shipTypes[ship.type].family))+' per livello, prima dei bonus';
  case 'shield':return '+'+shipShields(ship)+' scudi iniziali in formazione · +12 per livello';
  case 'weapon':return shipPower(ship)+' potenza · +8 per livello';
  case 'sensor':return 'Scanner planetario '+scannerRangeLabel(ship)+' · '+shipSensorRange(ship)+' u per interagire';
@@ -4377,7 +4377,16 @@ function shipModuleEffect(ship,id){
  const missile=missileClasses[id];
  if(missile)return 'Classe '+missile.cls+' · '+missile.damage+' danni · gittata '+missile.range+' · ricarica '+missile.reload+' s · salve da '+missile.salvo+(missile.tier>playerLicence()?' · Serve '+serviceLicences[missile.tier]:'');
 }
-function shipCargoCapacity(ship){if(!ship)return 0;return Math.floor((shipTypes[ship.type].capacity+12*moduleLevel(ship,'cargo'))*(1+bonus('Stiva')))}function fleetCargoCapacity(){return state.ships.reduce((sum,ship,i)=>sum+((i===0||ship.role==='Scorta')?shipCargoCapacity(ship):0),0)}function syncCargoCapacity(){state.capacity=fleetCargoCapacity();return state.capacity}
+function cargoCapacityFactor(family){
+ if(family==='Commercio')return .5;
+ return ['Mineraria','Militare','Portaerei','Esplorazione'].includes(family)?.75:1;
+}
+function shipCargoCapacity(ship){
+ if(!ship)return 0;
+ const model=shipTypes[ship.type];
+ return Math.floor((model.capacity+12*moduleLevel(ship,'cargo'))*(1+bonus('Stiva'))*cargoCapacityFactor(model.family));
+}
+function fleetCargoCapacity(){return state.ships.reduce((sum,ship,i)=>sum+((i===0||ship.role==='Scorta')?shipCargoCapacity(ship):0),0)}function syncCargoCapacity(){state.capacity=fleetCargoCapacity();return state.capacity}
 const moduleKinds=[['Motori','engine',240],['Stiva','cargo',180],['Scudi','shield',300],['Cannoni','weapon',340],['Sensori','sensor',210],['Estrattore','drill',260],['Hangar','hangar',440],['Baia minidroni','drones',580],['Laboratorio biologico','biology',560],
  ['Motore di curvatura','warp',900],['Missili Dardo · Classe I','msl1',320],['Missili Vespa · Classe II','msl2',540],['Missili Falco · Classe III','msl3',860],['Missili Tempesta · Classe IV','msl4',1280],['Missili Nova · Classe V','msl5',1950]];
 // Cinque classi di missili a guida attiva: inseguono il bersaglio fino all’impatto.
@@ -4717,6 +4726,18 @@ function spriteForShip(ship,i=0){
  if(carrier&&ship.type!==planetWeaponType)paintCarrierDeck(c,bp,color);
  // Finitura realistica: colori desaturati, luce direzionale, giunture delle piastre e usura.
  deCartoonCanvas(cv,{sat:.45,seams:true,seed:bp.seed});
+ if(sp&&!mark?.color&&ship.type!==planetWeaponType){
+  const hue=Number.isFinite(sp.hue)?sp.hue:hash(sp.id*821)%360;
+  const gradient=c.createLinearGradient(0,0,cv.width,cv.height);
+  gradient.addColorStop(0,'hsla('+hue+', 74%, 67%, .42)');
+  gradient.addColorStop(.55,'hsla('+hue+', 66%, 48%, .25)');
+  gradient.addColorStop(1,'hsla('+((hue+28)%360)+', 70%, 35%, .34)');
+  c.save();
+  c.globalCompositeOperation='source-atop';
+  c.fillStyle=gradient;
+  c.fillRect(0,0,cv.width,cv.height);
+  c.restore();
+ }
  shipCache.set(key,cv);
  return cv;
 }

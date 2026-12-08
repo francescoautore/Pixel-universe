@@ -153,7 +153,7 @@
    for(const target of activePlanets(sys)){
     if(target===source||!target.population)continue;
     for(let g=0;g<goods.length;g++){
-     const qty=Math.floor(Math.min(16,source.stock[g]||0,Math.max(0,200-(target.stock[g]||0))));
+     const qty=Math.floor(Math.min(16*cargoCapacityFactor('Commercio'),source.stock[g]||0,Math.max(0,200-(target.stock[g]||0))));
      const profit=qty*(marketUnitPrice(target,g,si).sell-marketUnitPrice(source,g,si).buy);
      if(profit>margin){best={target,g,qty};margin=profit}
     }
