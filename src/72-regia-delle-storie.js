@@ -80,7 +80,7 @@
   if(kind==='hangar'&&hgOn()&&!window.__hangarStage.isVenue()){setTimeout(cb,50);return}
   if(kind==='hangar'||kind==='citadel'){if(!(V&&V.kind===kind&&window.__hangarStage.isVenue()&&window.__hangarStage.theme()===(kind==='citadel'?'citadel':'home'))){try{window.__hangarStage.venue(kind==='citadel'?'citadel':'home')}catch(e){}V={kind}}setTimeout(cb,250);return}
   if(kind==='fortress'){try{if(window.__hangarStage&&(window.__hangarStage.isVenue()||hgOn()))window.__hangarStage.closeAny()}catch(e){}
-   if(fzOpen()){ST().enter();if(!V||V.kind!=='fortress')V={kind,opened:false};cb();return}
+   if(fzOpen()&&!window.fortressScene()?.modules){ST().enter();if(!V||V.kind!=='fortress')V={kind,opened:false};cb();return}
    try{window.openHomeFortress&&window.openHomeFortress()}catch(e){}V={kind,opened:true};setTimeout(()=>{try{ST().enter()}catch(e){}cb()},700);return}
   cb();
  }
@@ -149,6 +149,7 @@
  window.__fzArcade=function(g){
   const st=curStep();
   if(st&&st.type==='arcade'&&(st.g??3)===g&&partnerOf(st)&&fzOpen()&&ST()){
+   if(window.fortressScene()?.modules&&!window.openHomeFortress?.())return _arc?.apply(this,arguments);
    ST().enter();const who=partnerOf(st);
    if(g===3){
     const go=()=>{try{const p=cast(who);ST().talk(who,2.5,camp()==='seme'?'Al tavolo, comandante!':'Andiamo!')}catch(e){}

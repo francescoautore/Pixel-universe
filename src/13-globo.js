@@ -1399,6 +1399,7 @@ function globePanel(){
    (li?'<br><small>'+approachText[li.approach]+'<br>Difese della città: '+siegeDefenseSummary(li.city.tiles)+' · Difensori '+groundGarrison().reduce((a,b)=>a+b,0)+' · Tua artiglieria '+cannonTypes.reduce((a,t)=>a+cannonInit()[t.id],0)+'</small>':'')+
    '<div class="gw-row"><button type="button" data-gw="suggest">Suggerisci sbarco</button>'+(li?'<button type="button" data-gw="focusLz">Centra LZ</button>':'')+'</div></div>';
  }else if((surfaceBattle||surfaceAftermath)?.siege){const S=(surfaceBattle||surfaceAftermath).siege;html+='<div class="gw-landing"><small>🎯 Obiettivo '+esc(S.info.city.name)+' · '+esc(S.info.terrain)+'<br>Difese: '+siegeDefenseSummary(S.tiles)+'<br>Tocca una difesa sul globo per concentrare il fuoco</small></div>'}
+ if(!surfaceBattle&&!surfaceAftermath)html+='<div class="gw-row"><button type="button" data-gw="fortress">🏔️ Visita la fortezza</button></div>';
  const city=plan.cities[G.selCity];
  if(city){
   const mods=MOD_ORDER.filter(t=>city.mods[t]).map(t=>'<span class="gw-mod" title="'+MOD_DESC[t]+'">'+MOD[t].icon+' '+MOD[t].label+' '+city.mods[t]+'</span>').join('');
@@ -1435,6 +1436,7 @@ function globePanel(){
   else if(a==='cleanse'){const t=$('gwSqType')?.value;if(t==='')return;G.tool='cleanse';G.toolArg={type:Number(t),count:Number($('gwSqN')?.value||5)};toast('Tocca dove schierare la squadra')}
   else if(a==='recall'&&rec){for(const sq of rec.squads)returnSquad(sq);rec.squads=[];save(0,false);toast('Squadre rientrate')}
   else if(a==='lab'){bioLabMenu();return}
+  else if(a==='fortress'){window.visitSurfaceFortress?.();return}
   globePanel();
  });
 }
