@@ -1926,6 +1926,7 @@ function drawWalkerRaw(c,x,y,h,t,alpha=1,opts={}){
 // v6.1 · versione «Velo»: la figura è sfumata nella sua luce, appena riconoscibile; l'occhio resta un punto azzurro
 const walkerOff=document.createElement('canvas'),walkerOffC=walkerOff.getContext('2d');const walkerBlur={cv:document.createElement('canvas'),at:0};
 function drawWalkerFigure(c,x,y,h,t,alpha=1,opts={}){
+ alpha*=.8; // v6.23 · camminatori tra le stelle: opacità −20%
  const bl=h*.0185*.7; // v6.6 · sfocatura ridotta del 30%
  if(!('filter' in c)||bl<.6)return drawWalkerRaw(c,x,y,h,t,alpha,{...opts,noFilter:true});
  if(opts.cone!==false)drawWalkerRaw(c,x,y,h,t,alpha,{...opts,figure:false});

@@ -156,13 +156,22 @@
  }
  // v6.22 · i leviatani esistono davvero nei sistemi (src/80): il bestiario dice dove stanno e come si comportano
  function leviathanBook(r,k){
-  const L=safe(()=>window.__leviathans(),[]);if(!L.length)return null;const l=L[k%L.length];
-  const title=pick(r,['Il leviatano di ','Diario di una caccia mancata a ','Chi nuota ai margini di ','Il canto che viene da '])+l.system;
-  return {g:'creature',m:'eye',lev:1,title,author:pick(r,['Bestiario del Cartografo Cieco','Diari di un cacciatore di eco','Guardiacaccia della Frontiera']),pages:[
-   'Ai margini di '+l.system+', oltre l’ultimo pianeta, nuota una '+l.kind.toLowerCase()+'. I piloti la chiamano «'+l.name+'». Si muove piano, sempre nello stesso giro largo attorno alla stella, e le sonde la scambiano per un asteroide finché non si gira a guardarle.',
-   'Non è cattiva. Ha fame di ghiaccio e di metallo, e segue le battaglie come i gabbiani seguono i pescherecci: quando due flotte si scontrano nel suo sistema, spesso passa in mezzo, lenta, come se non ci fossero.',
-   'La regola è una sola: non colpirla. Un leviatano ferito si volta contro chi gli ha sparato e lo insegue, morso dopo morso, finché la rabbia non gli passa. Non distingue le bandiere: sa solo da quale parte arrivava il dolore.',
-   'I vecchi capitani lo sanno e lo usano. Si mettono in modo che sia il nemico ad avere il leviatano sulla linea di tiro, poi aspettano. '+pick(r,['«È l’unica alleata che non chiede la paga», diceva uno di loro.','Chi ci ha provato racconta di non aver mai visto una flotta ritirarsi così in fretta.','Ma attenzione: dopo un po’ si calma, e torna a nuotare dove le pare.'])]};
+  const SPS=safe(()=>window.__levSpecies,[]),L=safe(()=>window.__leviathans(),[]);if(!SPS.length)return null;
+  const au=pick(r,['Bestiario del Cartografo Cieco','Diari di un cacciatore di eco','Guardiacaccia della Frontiera','Naturalisti di Kesh']);
+  const warn='Sono pacifici finché nessuno li molesta. Un leviatano colpito si volta contro chi gli ha sparato e lo insegue, morso dopo morso; se a colpirlo sei stato tu, se ne ricorda per giorni. In battaglia i vecchi capitani fanno in modo che sia il nemico ad averlo sulla linea di tiro.';
+  if(k%2===0||!L.length){const s=SPS[Math.floor(k/2)%SPS.length],where=L.filter(l=>l.kind===s.n).slice(0,3).map(l=>l.system);
+   return {g:'creature',m:'eye',lev:1,title:'Bestiario dei leviatani: '+s.n,author:au,pages:[
+    s.n+'. Carattere: '+s.char+'. Si nutre di '+s.diet+'. Vive fino a '+s.life.toLocaleString('it-IT')+' anni, e non smette mai di crescere: i più giovani sono grandi come una nave, i più vecchi, di rado, più di un pianeta.',
+    'Comportamento: '+s.beh+'.',
+    'Amore: '+s.mate+'. Prole: '+s.prole+'.',
+    (where.length?'Avvistamenti certi: '+where.join(', ')+'. ':'Non ne è stato ancora avvistato nessuno da queste parti. ')+warn]}}
+  const l=L[k%L.length],s=SPS.find(x=>x.n===l.kind)||SPS[0];
+  const title=pick(r,['Il leviatano di ','Diario di una caccia mancata a ','Chi nuota a ','Il canto che viene da '])+l.system;
+  return {g:'creature',m:'eye',lev:1,title,author:au,pages:[
+   (l.attach==='star'?'Attorno alla stella di '+l.system+' è avvolta':l.attach==='planet'?'Attorno a un pianeta di '+l.system+' è avvolto':'A '+l.system+' nuota')+' un esemplare di '+s.n.toLowerCase()+' che i piloti chiamano «'+l.name+'». Ha circa '+l.age.toLocaleString('it-IT')+' anni.',
+   'Mangia '+s.diet+' ed è '+s.char+'. '+s.beh[0].toUpperCase()+s.beh.slice(1)+'.',
+   'Nella stagione degli amori '+s.mate+'. Poi, '+s.prole+'.',
+   warn+' '+pick(r,['«È l’unica alleata che non chiede la paga», diceva uno di loro.','Chi ci ha provato racconta di non aver mai visto una flotta ritirarsi così in fretta.','Ma attenzione: dopo un po’ si calma, e torna a nuotare dove le pare.'])]};
  }
  const GEN=['misteri','creature','avvenimenti','regole','leggi','racconti'];
  // libri deterministici per seme e indice: lo stesso scaffale resta uguale finché non butti un libro

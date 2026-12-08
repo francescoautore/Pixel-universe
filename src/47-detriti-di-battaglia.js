@@ -133,7 +133,7 @@
  const sysBattle=b=>b&&b.view==='system'&&b.anchor;
  const toWorld=(b,u)=>({x:b.anchor.x-combatWidth/2+u.x,y:b.anchor.y-combatHeight/2+u.y});
  function spawn(b,at,kind,n,o={}){
-  if(live.length>260)live.splice(0,live.length-260);
+  if(live.length>420)live.splice(0,live.length-420);
   for(let i=0;i<n;i++){
    const a=Math.random()*TAU,sp=(o.speed||40)*(.4+Math.random());
    const jk=!o.tag&&o.species==null,spr=jk?28:8,sp2=jk?sp*(.6+Math.random()*1.4):sp,vk=jk?.25:1;
@@ -184,7 +184,7 @@
     const lost=(b.enemies||[]).filter(u=>u.hull<=0).length+(b.allies||[]).filter(u=>u.hull<=0&&!u.drone).length;
     if(lost>0){addCloud(sys,centre.x,centre.y,lost,b.color);save(0,false)}
     // v5.9.1: i rottami sciolti dello scontro confluiscono nella nube (niente «cappello» rotondo sopra la fascia)
-    const nowF=performance.now();for(const p of live)if(p.sys===sys&&!p.tag&&!p.fade)p.fade=nowF+1500+Math.random()*2500;
+    // v6.23: i rottami sciolti non spariscono più: vanno dove li porta l'inerzia e dopo ~10 minuti confluiscono nella nube
    }
   }catch(e){console.error(e)}
   return r;
@@ -206,9 +206,10 @@
   // v5.9: il 30% di particelle in più viene aspirato (frammenti gemelli staccati dai pezzi già presenti)
   const extra=Math.ceil(have.length*.3);
   for(let i=0;i<extra;i++){const src=have[i%have.length];spawn(null,{x:src.x,y:src.y},src.kind,1,{tag:src.tag,cx:src.cx,cy:src.cy,speed:20,zone:src.zone,s:(src.s||1)/(src.tag?.3:1)*.8,species:src.species})}
-  have=live.filter(p=>p.sys===sys&&tags.has(p.tag)&&!p.pull);
-  have.forEach((p,i)=>{p.pull=performance.now()+i*180});
-  tractor={until:performance.now()+10400,tags,sys};
+  // v6.23: il raggio parte in ogni direzione: prende anche i rottami sciolti tutt'attorno (entro ~2000)
+  const hh=hatch();have=live.filter(p=>p.sys===sys&&!p.pull&&(tags.has(p.tag)||(!p.tag&&Math.hypot(p.x-hh.x,p.y-hh.y)<2000)));
+  have.sort((a,b)=>Math.hypot(a.x-hh.x,a.y-hh.y)-Math.hypot(b.x-hh.x,b.y-hh.y)).forEach((p,i)=>{p.pull=performance.now()+Math.min(i*70,6000)});
+  tractor={until:performance.now()+10400,tags,sys,t0:performance.now()};
   if(typeof playSfx==='function')try{playSfx('chime')}catch(e){}
  }
  window.debrisTractor=tags=>startTractor(new Set(tags));
@@ -222,6 +223,17 @@
   return r;
  };
  if(typeof window.relicSearch==='function'){const _rs=window.relicSearch;window.relicSearch=function(src){const r=_rs.apply(this,arguments);try{if(src==='wreck')startTractor(new Set(['relic']))}catch(e){}return r}}
+ /* ── v6.23 · dove confluiscono i rottami vecchi: la nube più vicina, oppure se ne forma una nuova dove si radunano ── */
+ let gatherAt=0,gatherCache=null;
+ function gatherTarget(p){const nowP=performance.now();if(!gatherCache||nowP-gatherAt>2000){gatherAt=nowP;gatherCache={}}
+  const key=p.sys;if(gatherCache[key]!==undefined)return nearestOf(gatherCache[key],p);
+  const list=(clouds()[p.sys]||[]).map(c=>({x:c.x,y:c.y,c}));
+  if(!list.length){const old=live.filter(q=>q.sys===p.sys&&!q.tag&&(nowP-q.born)>600000);
+   if(old.length>=8){let x=0,y=0;for(const q of old){x+=q.x;y+=q.y}const c=addCloud(p.sys,x/old.length,y/old.length,0,old[0].color);list.push({x:c.x,y:c.y,c})}
+   else if(old.length){let x=0,y=0;for(const q of old){x+=q.x;y+=q.y}list.push({x:x/old.length,y:y/old.length,c:null})}}
+  gatherCache[key]=list;return nearestOf(list,p)}
+ function nearestOf(list,p){let b=null,bd=1e18;for(const t of list){const d=Math.hypot(t.x-p.x,t.y-p.y);if(d<bd){bd=d;b=t}}return b}
+ function absorb(c,p){c.acc=(c.acc||0)+.35;if(c.acc>=1){c.n=Math.min(260,c.n+Math.floor(c.acc));c.acc%=1;if(p.kind==='body')c.c=Math.min(18,(c.c||0)+1);bandCache.delete('dc'+p.sys+':'+c.seed)}}
  /* ── fisica e disegno ── */
  function step(dt){
   const nowP=performance.now(),h=hatch();
@@ -235,6 +247,14 @@
     p.x=m.x0+dx*e-dy/L*off;p.y=m.y0+dy*e+dx/L*off;p.rot+=dt*(3+k*16);p.shrink=1-.65*e;
     if(k>=1){live.splice(i,1);sparks.push({x:h.x,y:h.y,t:nowP});if(tractor)tractor.until=Math.max(tractor.until,nowP+800);continue}
     continue;
+   }else if(!p.tag){
+    // v6.23 · rottami sciolti: inerzia vera (attrito minimo), poi dopo ~10 minuti si radunano nella nube orbitale
+    const age=(nowP-p.born)/1000;
+    if(tractor&&tractor.sys===p.sys&&p.sys===state.system&&!p.pull&&Math.hypot(p.x-h.x,p.y-h.y)<2000)p.pull=nowP+Math.random()*600;
+    if(age<600){const d=Math.pow(.98,dt);p.vx*=d;p.vy*=d}
+    else{const tg=gatherTarget(p);if(tg){const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy)||1,ramp=Math.min(1,(age-600)/120);
+      if(tg.c&&d<200){live.splice(i,1);absorb(tg.c,p);continue}
+      p.vx+=dx/d*10*ramp*dt;p.vy+=dy/d*10*ramp*dt;const R=Math.hypot(p.x,p.y)||1;p.vx+=(-p.y/R)*5*ramp*dt;p.vy+=(p.x/R)*5*ramp*dt;const dd=Math.pow(.6,dt*ramp);p.vx*=dd;p.vy*=dd}}
    }else{
     // zona contenuta: attrito e richiamo dolce verso il centro dello scontro
     const dx=p.x-p.cx,dy=p.y-p.cy,d=Math.hypot(dx,dy);
@@ -283,6 +303,8 @@
    c.fillStyle=g;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(p.x+Math.cos(a+1.57)*w,p.y+Math.sin(a+1.57)*w);c.lineTo(p.x+Math.cos(a-1.57)*w,p.y+Math.sin(a-1.57)*w);c.closePath();c.fill();
   }
   for(const sp of sparks){const k2=(nowP-sp.t)/350;c.fillStyle='rgba(190,255,240,'+(.4*(1-k2)).toFixed(2)+')';c.beginPath();c.arc(sp.x,sp.y,(2+k2*7)/Math.max(.5,z),0,TAU);c.fill()}
+  // v6.23: impulso del raggio traente che si allarga in tutte le direzioni
+  if(tractor&&tractor.t0&&tractor.sys===state.system){const kk=((nowP-tractor.t0)/1600)%1;c.strokeStyle='rgba(140,255,235,'+(.22*(1-kk)).toFixed(3)+')';c.lineWidth=2/z;c.beginPath();c.arc(h.x,h.y,40+kk*1960,0,TAU);c.stroke()}
   // portellone aperto e anelli di risucchio
   const k=(nowP/400)%1;c.strokeStyle='rgba(150,255,235,'+(.175*(1-k)).toFixed(2)+')';c.lineWidth=1.4/z;c.beginPath();c.arc(h.x,h.y,(4+k*16)/z*Math.max(1,z*.8),0,TAU);c.stroke();
   c.restore();
