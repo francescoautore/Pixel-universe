@@ -13172,7 +13172,10 @@ function novelTick(){
  if(!novelActive()||novel().phase!=='play')return;
  const el=$('novelHint');
  if(el){const p=novelProgress(),text='📖 '+novelStepLabel()+(p?' · '+Math.min(p[0],p[1])+'/'+p[1]:'');if(el.textContent!==text)el.textContent=text}
- if(overlay.classList.contains('show')&&!['deliver','system','colony','aid','wealth'].includes(novelChapters[novel().ch].steps[novel().step].type)||novelSceneRun)return;
+ const forest=novel().campaign==='foresta';
+ if(forest&&novelSceneRun&&panelRoute?.key!=='novelScene')novelSceneRun=null;
+ if(novelSceneRun)return;
+ if(!forest&&overlay.classList.contains('show')&&!['deliver','system','colony','aid','wealth'].includes(novelChapters[novel().ch].steps[novel().step].type))return;
  if(!novelStepDone())return;
  const n=novel(),c=novelChapters[n.ch],step=c.steps[n.step];
  playStinger(false);
