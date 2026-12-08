@@ -170,3 +170,10 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 - Esterno: sommità chiuse dei muretti sotto le vetrate.
 - src/75: «✅ Missione completata · Ora: …» dentro la Fortezza quando un passo della storia si chiude, e si prosegue senza uscire.
 - src/55 `overlay`: in eclisse si scurisce solo la sagoma della nave (`darkFor`), prima si scuriva un quadrato di mappa. src/76: navi della famiglia Commercio più strette del 15% ai fianchi (wrapper di `spriteForShip`, scarichi riallineati).
+
+## v6.20
+- Muri spessi 1 m (src/49 `buildReveals`, costanti `REV`/`LAMA`): dietro ogni vetrata (galleria, soggiorno, piano di sopra, camera) davanzale, architrave e spalle profondi 1 m e lame di cemento da 10 cm allineate ai montanti; facce `rev` (luce del giorno, escluse dal ridisegno dell'interno visto da fuori). Esterno coerente: `XN`/`ZN` a 1 m dal vetro, muri pieni sotto le vetrate al posto di terrazzino e parapetto, lame da 10 cm (anche alla camera), spalla sud della vetrata est.
+- Tolto il muro dietro i cabinati (niente più `archWall` a `ROOM.x0`): ringhiere sul bordo del solaio, lungo la scala dell'ala e sul pianerottolo; clip `arch` = tutta la parete x0 da U a `WG.BT`; passaggio verso il terrazzino `WG.PZ0..PZ1`. Filo di lampadine appeso sotto il lucernario.
+- Lucernario della stanza dei cabinati largo 2 m (`WG.NW`=2).
+- Camera: parete ovest piena con la libreria (`sc.bedLib`, tocco in `hitBigLib`), poltrona davanti al camino; da fuori niente vetrata ovest.
+- Hangar: un set di scena rimasto aperto senza scena diventa l'hangar vero dopo 2,5 s (src/65); il passo `hangar` vale anche se sei già giù (src/66 `inHangar`).

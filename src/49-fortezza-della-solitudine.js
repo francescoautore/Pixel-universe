@@ -137,7 +137,7 @@ body:has(#fortress.on) #toast{z-index:96}
  const LIFT=9,GY=-6-LIFT;
  const GAL={x0:-7.25,dz0:-2.85,dz1:2.85,dh:2.33}; // v6.19: galleria aperta sul soggiorno (open space), resta solo il camino passante
  // v6.14 · ala alta sopra la galleria: arco al piano di sopra, terrazzino sul vuoto, scala, camera da letto
- const WG={NW:1,BX:-4.55,AZ0:-.52,AZ1:.38,AY:1.85,AR:.45,BZ0:-1.4,BZ1:.45,LZ:2.25,BF:4.6,BT:7.3,SILL:1}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
+ const WG={NW:2,PZ0:-.48,PZ1:.38,BX:-4.55,AZ0:-.52,AZ1:.38,AY:1.85,AR:.45,BZ0:-1.4,BZ1:.45,LZ:2.25,BF:4.6,BT:7.3,SILL:1}; // v5.9.13: galleria ricavata nell'ala ovest del monolite, porta in fondo alla parete ovest // v5.9.5: quota del pianoro (prima -3): la fortezza è sollevata di 3 m su un basamento monolitico
  function makeScene(site){
   const e=site.env,sd=e.seed;
   const wood=e.style==='wood';
@@ -250,11 +250,7 @@ body:has(#fortress.on) #toast{z-index:96}
   quad(sc,[[x1,SL,z0],[x1,SL,z1],[x1,h,z1],[x1,h,z0]],[170,200,215],'glass',{wall:'e'});
   // palafitte esterne e terrazzino (visibili guardando in basso)
   box(sc,x0-.3,GY-.05,z0-.3,x1-.6,-.7,z1-.6,[[112,110,104],[96,94,90]],'outside','nsew'); /* v5.9.5: basamento del monolite (visibile guardando in basso) */
-  const nT0=sc.faces.length;
-  box(sc,x0,-.25,z1+.05,x1+.5,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tnew');
-  box(sc,x1+.05,-.25,z0,x1+.7,-.02,z1+.7,wood?[[110,76,46],[80,54,32]]:[[110,108,104],[90,88,84]],'outside','tns');
-  for(let i=nT0;i<sc.faces.length;i++)sc.faces[i].terrace=true;
-  buildGallery(sc);buildUpper(sc);buildWing(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
+  buildGallery(sc);buildUpper(sc);buildWing(sc);buildReveals(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
   box(sc,-2.7,0,1.92,-2.4,.07,2.18,[[200,60,60],[160,40,40]],'solid','tnsew');box(sc,-2.67,.07,1.95,-2.43,.075,2.15,[150,100,60],'solid','t'); // ciotola di Micu
  }
  /* v5.9.13 · galleria nell'ala ovest: stessa altezza del piano terra, vetrata a nord sul panorama,
@@ -296,6 +292,40 @@ body:has(#fortress.on) #toast{z-index:96}
  function railX(sc,z,xa,xb,y,col){for(let x=xa+.04;x<=xb-.02;x+=.42)box(sc,x-.02,y,z-.02,x+.02,y+1,z+.02,col,'solid','nsew');box(sc,xa,y+.96,z-.035,xb,y+1.02,z+.035,dk(col,1.25),'solid','tbns');box(sc,xa,y+.48,z-.012,xb,y+.5,z+.012,col,'solid','tbns')}
  function railZ(sc,x,za,zb,y,col){for(let z=za+.04;z<=zb-.02;z+=.42)box(sc,x-.02,y,z-.02,x+.02,y+1,z+.02,col,'solid','nsew');box(sc,x-.035,y+.96,za,x+.035,y+1.02,zb,dk(col,1.25),'solid','tbew');box(sc,x-.012,y+.48,za,x+.012,y+.5,zb,col,'solid','tbew')}
  const SOLIDW=[];
+ /* v6.20 · muri spessi 1 m: dietro ogni vetrata si vedono gli sguinci (spalle, davanzale e architrave profondi 1 m)
+    e le lame di cemento da 10 cm allineate ai montanti. Facce 'rev': luce del giorno, non ridisegnate dall'esterno */
+ const REV=1,LAMA=.1,REVC=[[96,96,99],[88,88,91]];
+ function buildReveals(sc){
+  const {x0,x1,z0,z1,h}=ROOM,U=h,H2=ROOM.h2,SL=WG.SILL,{BX,BF,BT}=WG,GX=GAL.x0;
+  const rv=(pts,out,col,zone,lvl)=>{const a=sc.faces.length;qo(sc,pts,col,'wall',out,{nosub:1,back:1,rev:1,tex:'concrete'});for(let i=a;i<sc.faces.length;i++){if(zone)sc.faces[i].zone=zone;sc.faces[i].lvl=lvl}};
+  const C0=REVC[0],C1=REVC[1],up=dk(C0,1.08),dn=dk(C1,.8);
+  // vetrata nord (z=z1) da xa a xb: davanzale, architrave, spalle dove c'è muro, lame sui montanti
+  const north=(xa,xb,ya,yb,jw,je,fins,zone,lvl,cornerE)=>{const xe=cornerE?xb+REV:xb;
+   rv([[xa,ya,z1],[xa,ya,z1+REV],[xe,ya,z1+REV],[xe,ya,z1]],[0,1,0],up,zone,lvl);
+   rv([[xa,yb,z1],[xe,yb,z1],[xe,yb,z1+REV],[xa,yb,z1+REV]],[0,-1,0],dn,zone,lvl);
+   if(jw)rv([[xa,ya,z1],[xa,yb,z1],[xa,yb,z1+REV],[xa,ya,z1+REV]],[1,0,0],C1,zone,lvl);
+   if(je)rv([[xb,ya,z1],[xb,yb,z1],[xb,yb,z1+REV],[xb,ya,z1+REV]],[-1,0,0],C1,zone,lvl);
+   for(const x of fins){const a=x-LAMA/2,b=x+LAMA/2;
+    rv([[a,ya,z1],[a,yb,z1],[a,yb,z1+REV],[a,ya,z1+REV]],[-1,0,0],C0,zone,lvl);
+    rv([[b,ya,z1],[b,yb,z1],[b,yb,z1+REV],[b,ya,z1+REV]],[1,0,0],C0,zone,lvl);
+    rv([[a,ya,z1+REV],[b,ya,z1+REV],[b,yb,z1+REV],[a,yb,z1+REV]],[0,0,1],C1,zone,lvl)}};
+  // vetrata est (x=x1) da z0 a z1, spalla sul muro sud
+  const east=(ya,yb,fins,lvl)=>{
+   rv([[x1,ya,z0],[x1,ya,z1],[x1+REV,ya,z1],[x1+REV,ya,z0]],[0,1,0],up,null,lvl);
+   rv([[x1,yb,z0],[x1+REV,yb,z0],[x1+REV,yb,z1],[x1,yb,z1]],[0,-1,0],dn,null,lvl);
+   rv([[x1,ya,z0],[x1+REV,ya,z0],[x1+REV,yb,z0],[x1,yb,z0]],[0,0,1],C1,null,lvl);
+   for(const z of fins){const a=z-LAMA/2,b=z+LAMA/2;
+    rv([[x1,ya,a],[x1+REV,ya,a],[x1+REV,yb,a],[x1,yb,a]],[0,0,-1],C0,null,lvl);
+    rv([[x1,ya,b],[x1+REV,ya,b],[x1+REV,yb,b],[x1,yb,b]],[0,0,1],C0,null,lvl);
+    rv([[x1+REV,ya,a],[x1+REV,ya,b],[x1+REV,yb,b],[x1+REV,yb,a]],[1,0,0],C1,null,lvl)}};
+  const mx=[1,2,3].map(i=>x0+(x1-x0)*i/4),mz=[1,2,3].map(i=>z0+(z1-z0)*i/4),mg=[1,2].map(i=>GX+(x0-GX)*i/3);
+  north(GX,x0,SL,h,true,false,mg,'g',0,false);                 // galleria
+  north(x0,x1,SL,h,false,false,[x0,...mx],null,0,true);        // soggiorno (angolo nord-est tutto vetro)
+  east(SL,h,mz,0);
+  north(x0,x1,U+SL,U+H2,true,false,mx,null,1,true);            // piano di sopra
+  east(U+SL,U+H2,mz,1);
+  north(GX,BX,BF+SL,BT,true,true,[1,2].map(i=>GX+(BX-GX)*i/3),'b',1,false); // camera da letto
+ }
  function buildWing(sc){
   const P=sc.P,{z0,z1}=ROOM,U=ROOM.h,X0=ROOM.x0,GX=GAL.x0,{BX,BZ0,BZ1,LZ,BF,BT}=WG,SL=WG.SILL,wood=sc.env.style==='wood';
   const tag=(from,zn)=>{for(let i=from;i<sc.faces.length;i++){sc.faces[i].zone=zn;sc.faces[i].lvl=1}};
@@ -309,11 +339,16 @@ body:has(#fortress.on) #toast{z-index:96}
   railX(sc,BZ0+.03,BX,X0,U,iron);
   const N=8,rise=(BF-U)/N,run=(LZ-BZ1)/N;
   for(let i=0;i<N;i++){const za=BZ1+i*run,yt=U+(i+1)*rise;box(sc,BX+.02,Math.max(U-.4,yt-rise-.22),za,X0-.02,yt,za+run+.03,[P.floor,dk(P.floor,.6),dk(P.floor,.85),dk(P.floor,.8),P.floor2,P.floor2],'solid','tbnsew')}
-  qo(sc,[[X0-.06,U+.9,BZ1],[X0-.06,BF+.9,LZ],[X0-.06,BF+.95,LZ],[X0-.06,U+.95,BZ1]],dk(P.frame,1.2),'solid',[-1,0,0]); // corrimano lungo il muro
   quad(sc,[[BX,BF,LZ],[BX,BF,z1],[X0,BF,z1],[X0,BF,LZ]],P.floor2,'floor');
-  box(sc,BX,BF-.25,LZ,X0,BF,z1,[P.floor,dk(P.beam,.85),dk(P.beam,.9),dk(P.beam,.9),P.floor,P.floor],'solid','bs');
-  archWall(sc,X0,[-1,0,0],U,BT,z0,z1,P.wall,P.wall2,9);
-  const bands=9;for(let i=0;i<bands;i++){const ya=U+(BT-U)*i/bands,yb=U+(BT-U)*(i+1)/bands,c1=i%2?P.wall:P.wall2;
+  box(sc,BX,BF-.25,LZ,X0,BF,z1,[P.floor,dk(P.beam,.85),dk(P.beam,.9),dk(P.beam,.9),dk(P.beam,.88),P.floor],'solid','bse');
+  // v6.20 · tolto il muro tra i cabinati e il vano scala: ringhiere sul bordo del solaio, lungo la scala e sul pianerottolo
+  qo(sc,[[X0,U-.12,z0],[X0,U-.12,BZ0],[X0,U,BZ0],[X0,U,z0]],dk(P.beam,.9),'solid',[-1,0,0]);   // bordo del solaio sul vuoto della galleria
+  railZ(sc,X0-.03,z0,BZ0,U,iron);
+  for(let i=0;i<=N;i+=2){const z=BZ1+i*run+.1,y=U+i*rise;box(sc,X0-.05,y,z-.02,X0-.01,y+1,z+.02,iron,'solid','nsew')}
+  for(const o of [1,-1])qo(sc,[[X0-.03,U+.96,BZ1],[X0-.03,BF+.96,LZ],[X0-.03,BF+1.02,LZ],[X0-.03,U+1.02,BZ1]],dk(iron,1.25),'solid',[o,0,0]);
+  for(const o of [1,-1])qo(sc,[[X0-.03,U+.48,BZ1],[X0-.03,BF+.48,LZ],[X0-.03,BF+.5,LZ],[X0-.03,U+.5,BZ1]],iron,'solid',[o,0,0]);
+  railZ(sc,X0-.03,LZ,z1-.02,BF,iron);
+const bands=9;for(let i=0;i<bands;i++){const ya=U+(BT-U)*i/bands,yb=U+(BT-U)*(i+1)/bands,c1=i%2?P.wall:P.wall2;
    qo(sc,[[BX,ya,z1],[X0,ya,z1],[X0,yb,z1],[BX,yb,z1]],c1,'wall',[0,0,-1]);
    qo(sc,[[BX,ya,z0],[X0,ya,z0],[X0,yb,z0],[BX,yb,z0]],c1,'wall',[0,0,1]);
 }
@@ -326,17 +361,16 @@ body:has(#fortress.on) #toast{z-index:96}
   for(const bz of [z0+.05,-1.4,0,1.4,z1-.05])box(sc,BX,BT-.12,bz-.05,X0,BT,bz+.05,P.frame,'solid','bnsew');
   box(sc,BX-.02,BT-.12,z0,BX+.08,BT,z1,P.frame,'solid','be');box(sc,X0-.05,BT-.12,z0,X0+.05,BT,z1,P.frame,'solid','bew');
   // filo di lampadine a incandescenza sul muro della scala: ganci e campate che si incurvano
-  {const fy=z=>z<=BZ1?U:z>=LZ?BF:U+(z-BZ1)/(LZ-BZ1)*(BF-U),hooks=[-1.25,-.2,.75,1.55,2.3,2.8],wire=[],bulbs=[];
-   for(let h=0;h<hooks.length-1;h++){const za=hooks[h],zb=hooks[h+1];if(za<WG.AZ1&&zb>WG.AZ0&&false)continue;
-    for(let k=0;k<=12;k++){const t=k/12,z=za+(zb-za)*t,y=fy(z)+2.05-Math.sin(t*PI)*.16;wire.push([X0-.035,y,z])}}
-   for(let i=0;i<wire.length-1;i+=2){const p=wire[i];if((p[2]>WG.AZ0-.05&&p[2]<WG.AZ1+.05&&p[1]<U+archY(p[2])+.1))continue;bulbs.push([p[0]-.02,p[1]-.05,p[2]])}
+  {const hooks=[z0+.05,-1.4,0,1.4,z1-.05],wire=[],bulbs=[],xm=(BX+X0)/2;
+   for(let h=0;h<hooks.length-1;h++){const za=hooks[h],zb=hooks[h+1];
+    for(let k=0;k<=12;k++){const t=k/12,z=za+(zb-za)*t,y=BT-.14-Math.sin(t*PI)*.55;wire.push([xm+Math.sin(t*PI)*.12*(h%2?1:-1),y,z])}}
+   for(let i=1;i<wire.length-1;i+=2)bulbs.push([wire[i][0],wire[i][1]-.05,wire[i][2]]);
    sc.wire=wire;sc.bulbs=bulbs}
   tag(a,'s');
   // v6.16 · il lucernario si allarga di 1 m sopra la stanza del jukebox: nicchia nel soffitto fino al vetro
   {const NX=X0+WG.NW,TOP=ROOM.h+ROOM.h2;a=sc.faces.length;
    for(let i=0;i<3;i++){const ya=TOP+(BT-TOP)*i/3,yb=TOP+(BT-TOP)*(i+1)/3,col=i%2?P.wall:P.wall2;
-    qo(sc,[[X0,ya,z0],[X0,ya,z1],[X0,yb,z1],[X0,yb,z0]],col,'wall',[1,0,0]);
-    qo(sc,[[NX,ya,z0],[NX,ya,z1],[NX,yb,z1],[NX,yb,z0]],col,'wall',[-1,0,0]);
+     qo(sc,[[NX,ya,z0],[NX,ya,z1],[NX,yb,z1],[NX,yb,z0]],col,'wall',[-1,0,0]);
     qo(sc,[[X0,ya,z0],[NX,ya,z0],[NX,yb,z0],[X0,yb,z0]],col,'wall',[0,0,1]);
     qo(sc,[[X0,ya,z1],[NX,ya,z1],[NX,yb,z1],[X0,yb,z1]],col,'wall',[0,0,-1]);}
    qo(sc,[[NX-.002,TOP-.2,z0],[NX-.002,TOP-.2,z1],[NX-.002,TOP,z1],[NX-.002,TOP,z0]],dk(P.beam,.9),'solid',[-1,0,0]); // spigolo del solaio
@@ -376,14 +410,22 @@ body:has(#fortress.on) #toast{z-index:96}
   // vetrata alle spalle del letto (nord) e vetrata di lato (ovest), da 1 m in su; sotto cemento scuro
   const fr=P.frame,nF=sc.faces.length;
   for(let i=0;i<=3;i++){const x=GX+(BX-GX)*i/3;box(sc,x-.05,BF+SL,z1-.05,x+.05,BT,z1+.05,fr,'solid','nsew')}
-  for(const z of [-.4,.7,1.8,z1])box(sc,GX-.05,BF+SL,z-.05,GX+.05,BT,z+.05,fr,'solid','nsew');
-  box(sc,GX,BF+SL-.04,z1-.06,BX,BF+SL+.04,z1+.06,fr,'solid','tbns');box(sc,GX-.06,BF+SL-.04,-.4,GX+.06,BF+SL+.04,z1,fr,'solid','tbew');
+  box(sc,GX,BF+SL-.04,z1-.06,BX,BF+SL+.04,z1+.06,fr,'solid','tbns');
   for(let i=nF;i<sc.faces.length;i++)sc.faces[i].shell=true;
   qo(sc,[[GX,BF,z1-.002],[BX,BF,z1-.002],[BX,BF+SL,z1-.002],[GX,BF+SL,z1-.002]],K,'wall',[0,0,-1],{tex:'concrete'});
-  qo(sc,[[GX+.002,BF,-.4],[GX+.002,BF,z1],[GX+.002,BF+SL,z1],[GX+.002,BF+SL,-.4]],K,'wall',[1,0,0],{tex:'concrete'});
-  for(let i=0;i<6;i++){const ya=BF+(BT-BF)*i/6,yb=BF+(BT-BF)*(i+1)/6;qo(sc,[[GX,ya,z0],[GX,ya,-.4],[GX,yb,-.4],[GX,yb,z0]],i%2?P.wall:P.wall2,'wall',[1,0,0])}
+  for(let i=0;i<6;i++){const ya=BF+(BT-BF)*i/6,yb=BF+(BT-BF)*(i+1)/6;qo(sc,[[GX,ya,z0],[GX,ya,z1],[GX,yb,z1],[GX,yb,z0]],i%2?P.wall:P.wall2,'wall',[1,0,0])} // v6.20: parete ovest piena
   quad(sc,[[BX,BF+SL,z1],[GX,BF+SL,z1],[GX,BT,z1],[BX,BT,z1]],[170,200,215],'glass',{wall:'bn'});
-  quad(sc,[[GX,BF+SL,-.4],[GX,BF+SL,z1],[GX,BT,z1],[GX,BT,-.4]],[170,200,215],'glass',{wall:'bw'});
+  // v6.20 · la grande libreria della galleria continua nella camera, sulla parete ovest di fronte alla scala che sale
+  {const LZ0=-1.82,LZ1=2.12,TOP=BT-.3,D=.34,xf=GX+D,wd2=wood?[[92,60,36],[70,46,28],[84,54,32],[80,52,30],[88,58,34],[76,50,30]]:[[62,60,58],[48,46,44],[56,54,52],[52,50,48],[58,56,54],[50,48,46]];
+   box(sc,GX,BF,LZ0-.06,xf,TOP,LZ0,wd2,'solid','tnse');box(sc,GX,BF,LZ1,xf,TOP,LZ1+.06,wd2,'solid','tnse');box(sc,GX,TOP,LZ0-.06,xf+.03,TOP+.08,LZ1+.06,wd2,'solid','tbnse');
+   const BC=[[120,40,36],[40,70,110],[46,96,64],[150,120,60],[90,50,100],[180,160,120],[60,60,64],[140,80,40],[30,50,60],[170,60,50]];
+   let k=11;for(let y=BF;y<TOP-.3;y+=.42){box(sc,GX,y,LZ0,xf,y+.04,LZ1,wd2,'solid','tbe');
+    for(let z=LZ0+.02;z<LZ1-.05;){const w=.18+((k*37)%7)*.03,ht=.26+((k*13)%5)*.022,c=BC[(k*7+Math.floor(y*3))%BC.length];
+     qo(sc,[[xf-.04,y+.04,Math.min(z+w,LZ1-.02)],[xf-.04,y+.04,z],[xf-.04,y+.04+ht,z],[xf-.04,y+.04+ht,Math.min(z+w,LZ1-.02)]],c,'solid',[1,0,0],{bias:.04});z+=w+.01;k++}}
+   // scala da biblioteca appoggiata
+   const lz=-.55;for(const dz of [-.18,.18])qo(sc,[[GX+.95,BF,lz+dz],[xf+.02,TOP-.15,lz+dz],[xf+.05,TOP-.15,lz+dz],[GX+.98,BF,lz+dz]],[70,44,26],'solid',[0,0,dz<0?-1:1]);
+   for(let i=1;i<6;i++){const t=i/6;box(sc,GX+.95-(.95-D)*t-.02,BF+(TOP-.15-BF)*t,lz-.18,GX+.95-(.95-D)*t+.02,BF+(TOP-.15-BF)*t+.03,lz+.18,[70,44,26],'solid','tnse')}
+   sc.bedLib={x:xf,z0:LZ0,z1:LZ1,y0:BF,top:TOP}}
   // ringhiera al posto del muro, sul vano scala (affaccio sui piani di sotto)
   railZ(sc,BX+.03,z0,LZ,BF,iron);
   // letto matrimoniale con la testata contro la vetrata
@@ -398,9 +440,9 @@ body:has(#fortress.on) #toast{z-index:96}
   box(sc,-7.1,BF+.56,2.33,-6.8,BF+.8,2.6,[[250,224,170],[255,236,196]],'lamp','tnsew');
   quad(sc,[[-6.9,BF+.012,-.7],[-6.9,BF+.012,.55],[-4.9,BF+.012,.55],[-4.9,BF+.012,-.7]],dk(P.rug,1.05),'rug');
   // poltrona davanti al camino
-  box(sc,-7.1,BF,-1.4,-6.5,BF+.42,-.8,[[150,120,90],[120,94,70]],'solid','tnsew');box(sc,-7.1,BF+.42,-1.4,-6.95,BF+.95,-.8,[[150,120,90],[120,94,70]],'solid','tnsew');
+  box(sc,-6.6,BF,-1.55,-6.0,BF+.42,-.95,[[150,120,90],[120,94,70]],'solid','tnsew');box(sc,-6.6,BF+.42,-.95,-6.0,BF+.95,-.8,[[150,120,90],[120,94,70]],'solid','tnsew');
   tag(a,'b');
-  SOLIDW.length=0;SOLIDW.push([bx0-.05,bz0,bx1+.05,bz1+.1],[-7.2,2.15,-6.7,2.75],[cx-1.3,z0,cx+1.3,z0+.98],[-7.15,-1.45,-6.45,-.75]);
+  SOLIDW.length=0;SOLIDW.push([bx0-.05,bz0,bx1+.05,bz1+.1],[-7.2,2.15,-6.7,2.75],[cx-1.3,z0,cx+1.3,z0+.98],[-6.65,-1.6,-5.95,-.75],[GX,-1.9,GX+.42,2.2],[GX+.75,-.8,GX+1.05,-.3]);
  }
  function buildGallery(sc){
   const gF0=sc.faces.length;try{buildGallery0(sc)}finally{for(let i=gF0;i<sc.faces.length;i++)if(!sc.faces[i].zone)sc.faces[i].zone='g'}
@@ -554,9 +596,8 @@ body:has(#fortress.on) #toast{z-index:96}
   const bands=6;
   for(let i=0;i<bands;i++){const ya=U+H2*i/bands,yb=U+H2*(i+1)/bands;
    quad(sc,[[x0,ya,z0],[x1,ya,z0],[x1,yb,z0],[x0,yb,z0]],i%2?P.wall2:P.wall,'wall');}
-  archWall(sc,x0,[1,0,0],U,U+H2,z0,z1,P.wall,P.wall2,bands); // v6.14: arco senza porta tra il jukebox e i cabinati
-  archReveal(sc,x0,U,dk(P.wall,.92));
-  quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil,'ceil'); // v6.16: nicchia verso il lucernario lungo il muro ovest
+  // v6.20: niente più muro dietro i cabinati: la stanza si apre sul vano scala dell'ala, con una ringhiera (in buildWing)
+quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil,'ceil'); // v6.16: nicchia verso il lucernario lungo il muro ovest
   for(const bz of [-1.2,1.2])box(sc,x0+WG.NW,U+H2-.2,bz-.1,x1,U+H2,bz+.1,[P.beam,P.beam,dk(P.beam,.9),dk(P.beam,.8),P.beam,P.beam],'solid','bnsew');
   // canna fumaria che attraversa il piano
   // v6.14: la canna fumaria corre nel muro, al suo posto c'è l'arco verso l'ala alta
@@ -1028,7 +1069,7 @@ body:has(#fortress.on) #toast{z-index:96}
  // v6.14 · zone dell'ala alta: chi sta dove vede le altre zone solo attraverso le aperture (arco, vuoto sulla galleria, ringhiera)
  function wingZone(sc){const c=sc.cam;if(sc.outside)return 'o';if(c.x<ROOM.x0){if(c.y<ROOM.h+.15)return 'g';return c.x<WG.BX&&c.y>WG.BF+.8?'b':'s'}return 'h'}
  function wingClips(cam){const U=ROOM.h,{x0,z0,z1}=ROOM,{BX,BZ0,BZ1,BF,BT,AZ0,AZ1}=WG,P=pts=>{const q=clipNear(pts.map(p=>toCam(cam,p)));return q.length>=3?q.map(scr):null};
-  const arc=[[x0,U,AZ0]];for(let k=0;k<=10;k++){const z=AZ0+(AZ1-AZ0)*k/10;arc.push([x0,U+archY(z),z])}arc.push([x0,U,AZ1]);
+  const arc=[[x0,U-.12,z0],[x0,U-.12,z1],[x0,BT,z1],[x0,BT,z0]]; // v6.20: parete aperta (ringhiera) tra i cabinati e il vano scala
   const pos=pp=>{if(!pp)return pp;let a=0;for(let i=0;i<pp.length;i++){const p=pp[i],q=pp[(i+1)%pp.length];a+=p[0]*q[1]-q[0]*p[1]}return a<0?pp.slice().reverse():pp};
   const v=[P([[BX,U,z0],[x0,U,z0],[x0,U,BZ0],[BX,U,BZ0]]),P([[BX,U,BZ1],[x0,U,BZ1],[x0,U,z1],[BX,U,z1]]),P([[BX,U,z0],[BX,U,z1],[BX,BF,z1],[BX,BF,z0]])].filter(Boolean).map(pos);
   return {arch:P(arc),void:v.length?v:null,rail:P([[BX,BF,z0],[BX,BF,z1],[BX,BT+.3,z1],[BX,BT+.3,z0]])}}
@@ -1046,7 +1087,7 @@ body:has(#fortress.on) #toast{z-index:96}
     else if(zone==='b')clips=wz==='s'?['rail']:null;
     else if(zone==='k')clips=wz==='b'?['rail']:null;
     else if(zone==='g')clips=wz==='s'?['void']:['rail','void'];
-    else{if(lvl!==1||wz==='b')continue;clips=['arch']}
+    else{if(lvl!==1)continue;clips=wz==='b'?['rail','arch']:['arch']}
    }else if(zone==='k'){if(view)continue;if(wz==='h'&&up)clips=null;else if(wz==='g')clips=['void'];else continue;
    }else if(zone==='s'||zone==='b'){
     if(view)continue;
@@ -1054,6 +1095,7 @@ body:has(#fortress.on) #toast{z-index:96}
     else if(wz==='g')clips=zone==='s'?['void']:['void','rail'];
     else continue;
    }else if(zone==='g'&&wz==='h'&&up){clips=['arch','void']}
+   else if(!zone&&lvl===1&&wz==='g'&&!view){clips=['void','arch']}
    else{
     if(lvl===1&&!up&&strict)continue;
     if(lvl===0&&up&&(strict||f.kind==='outside'||f.terrace))continue;
@@ -1099,7 +1141,7 @@ body:has(#fortress.on) #toast{z-index:96}
    if(f.kind==='firebox'){c.fillStyle='#120a06';c.fill();c.save();c.clip();drawFlames(c,sc,pts,f);c.restore();return}
    if(f.kind==='doorgap'){if(!sc.doorOpen)return;const sk=skyColors(sc,sun),ys=pts.map(p=>p[1]),g=c.createLinearGradient(0,Math.min(...ys),0,Math.max(...ys));g.addColorStop(0,rgb(sk.top));g.addColorStop(.75,rgb(sk.hor));g.addColorStop(1,rgb(dk(sc.fogC||sk.hor,.55)));c.fillStyle=g;c.fill();return}
    let L=(f.zone==='s'||f.zone==='b'||f.zone==='k')?lightWing(sc,sun,f,it.cen):(f.lvl===1)?lightUp(sc,sun,f,it.cen):lightAt(sc,sun,f,it.cen);
-   if(f.kind==='outside'){const d=sun.dayL*(1-sc.weather.storm*.5);L=[.15+d*.7+sc.weather.flash,.15+d*.7+sc.weather.flash,.18+d*.75+sc.weather.flash]}
+   if(f.kind==='outside'||f.rev){const d=sun.dayL*(1-sc.weather.storm*.5);L=[.15+d*.7+sc.weather.flash,.15+d*.7+sc.weather.flash,.18+d*.75+sc.weather.flash]}
    const col=[f.col[0]*Math.min(1.35,L[0]),f.col[1]*Math.min(1.35,L[1]),f.col[2]*Math.min(1.35,L[2])];
    if(f.alpha!=null&&f.alpha<1){c.globalAlpha=f.alpha;c.fillStyle=rgb(col);c.fill();c.globalAlpha=1;return}
    c.fillStyle=rgb(col);c.fill();
@@ -1372,13 +1414,13 @@ body:has(#fortress.on) #toast{z-index:96}
  function wingFloor(x,z){const {BX,BZ1,LZ,BF}=WG,U=ROOM.h;if(x<BX-.02)return BF;if(z<=BZ1)return U;if(z>=LZ)return BF;return U+(z-BZ1)/(LZ-BZ1)*(BF-U)}
  function wingOk(x,z){const {BX,BZ0,BZ1,LZ,AZ0,AZ1}=WG,X0=ROOM.x0,GX=GAL.x0,{z0,z1}=ROOM,m=.22;
   const inR=(a,b,c2,d)=>x>=a&&x<=c2&&z>=b&&z<=d;
-  const ok=inR(X0-.3,AZ0+.14,X0+.35,AZ1-.14)||inR(BX+m,BZ0+m,X0-m,BZ1+.02)||inR(BX+m,BZ1-.02,X0-m,LZ+.02)||inR(BX-.4,LZ-.02,X0-m,z1-m)||inR(GX+m,z0+m,BX-m,z1-m);
+const ok=inR(X0-.3,WG.PZ0,X0+.35,WG.PZ1)||inR(BX+m,BZ0+m,X0-m,BZ1+.02)||inR(BX+m,BZ1-.02,X0-m,LZ+.02)||inR(BX-.4,LZ-.02,X0-m,z1-m)||inR(GX+m,z0+m,BX-m,z1-m);
   if(!ok)return false;
   if(x<BX)for(const [a,b,c2,d] of SOLIDW){const p=.14;if(x>a-p&&x<c2+p&&z>b-p&&z<d+p)return false}
   return true}
  function stepWing(sc,vx,vz,dt){
   const cam=sc.cam;let nx=cam.x+vx*dt,nz=cam.z+vz*dt;
-  if(nx>ROOM.x0+.3&&nz>WG.AZ0+.1&&nz<WG.AZ1-.1){sc.wing=false;sc.level=1;cam.x=Math.min(nx,ROOM.x1-.3);cam.z=nz;cam.y=ROOM.h+1.62;return}
+if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=Math.min(nx,ROOM.x1-.3);cam.z=nz;cam.y=ROOM.h+1.62;return}
   if(!wingOk(nx,nz)){if(wingOk(nx,cam.z))nz=cam.z;else if(wingOk(cam.x,nz))nx=cam.x;else{nx=cam.x;nz=cam.z}}
   const moving=Math.hypot(nx-cam.x,nz-cam.z)>1e-4;cam.x=nx;cam.z=nz;
   sc.bob=(sc.bob||0)+(moving?dt*7:0);cam.y=wingFloor(cam.x,cam.z)+1.62+(moving?Math.sin(sc.bob)*.02:0);
@@ -1391,7 +1433,7 @@ body:has(#fortress.on) #toast{z-index:96}
   sc.level=sc.level||0;
   if(sc.wing){stepWing(sc,vx,vz,dt);return}
   // v6.14: dal piano di sopra, attraverso l'arco, si passa all'ala alta
-  if(sc.level===1&&!sc.onSt&&!sc.sit){const tx=cam.x+vx*dt,tz=cam.z+vz*dt;if(tx<ROOM.x0+.32&&tz>WG.AZ0+.14&&tz<WG.AZ1-.14&&vx<0){sc.wing=true;stepWing(sc,vx,vz,dt);return}}
+  if(sc.level===1&&!sc.onSt&&!sc.sit){const tx=cam.x+vx*dt,tz=cam.z+vz*dt;if(tx<ROOM.x0+.32&&tz>WG.PZ0&&tz<WG.PZ1&&vx<0){sc.wing=true;stepWing(sc,vx,vz,dt);return}}
   let nx=clamp(cam.x+vx*dt,ROOM.x0+.3,ROOM.x1-.3),nz=clamp(cam.z+vz*dt,ROOM.z0+.3,ROOM.z1-.3);
   // v5.9.13: galleria a ovest, raggiungibile dal varco in fondo alla parete ovest
   if(sc.level===0&&!sc.onSt){const tx=cam.x+vx*dt,tz=cam.z+vz*dt,inGal=cam.x<ROOM.x0+.25,door=tz>GAL.dz0+.1&&tz<GAL.dz1-.1;
@@ -2134,11 +2176,11 @@ body:has(#fortress.on) #toast{z-index:96}
  function buildBrutal(sc,L,boxL){
   // v6.15 · cemento grigio scuro brutalista per tutti gli esterni
   const e=sc.env,{x0,x1,z0,z1}=ROOM,h=ROOM.h+ROOM.h2,K=sc.variant?[[...modularPlans[sc.variant].wall],dk(modularPlans[sc.variant].wall,.86)]:[[92,92,94],[85,85,88]],Kd=sc.variant?dk(K[0],.67):[62,62,65],kc=f=>dk(K[0],f);
-  const W=x0-.32,S=z0-1.32,XN=x1+.72,ZN=z1+.72; // filo esterno di pareti e lastra (v6.15: muro sud spesso 1 m in più verso fuori)
+  const W=x0-.32,S=z0-1.32,XN=x1+1,ZN=z1+1; // v6.20: muri spessi 1 m anche davanti alle vetrate (sguinci profondi 1 m) // filo esterno di pareti e lastra (v6.15: muro sud spesso 1 m in più verso fuori)
   // v5.9.5 · monolite: un unico blocco di cemento, più largo del 50% verso ovest, sollevato di 3 m, con un tetto alto;
   // la casa è ricavata all'interno e si affaccia a nord e a est
   // v5.9.13: il monolite cresce in larghezza e in profondità (pianta quasi quadrata), non solo in lunghezza
-  const MW=W-(XN-W)*.55-1,MS=z0-.32-2.7,RT=sc.variant==='mare'?h+2.35:h+3.3+4,NX0=1.0,NX1=2.3,NY=2.6;sc.nicheZ=MS;
+  const MW=W-(x1+.72-W)*.55-1,MS=z0-.32-2.7,RT=sc.variant==='mare'?h+2.35:h+3.3+4,NX0=1.0,NX1=2.3,NY=2.6;sc.nicheZ=MS;
   const KS=[kc(.93),Kd,kc(.9),kc(.82),kc(.88),kc(.84)];
   // ala ovest: basamento pieno, pilastro all'angolo, e la galleria interna che si affaccia a nord (vetrata a z1, come la casa)
   boxL(MW,GY-.1,S,W,-.02,ZN,KS,'shell','tnw');
@@ -2165,18 +2207,24 @@ body:has(#fortress.on) #toast{z-index:96}
   const strips=11;
   for(let i=0;i<strips;i++){const ya=GY-.1+(h+.2-GY)*i/strips,yb=GY-.1+(h+.2-GY)*(i+1)/strips,col=dk(K[i%2],.84+.16*Math.min(1,i/5));
    for(const [a2,b2] of [[MW,NX0],[NX1,XN]])faceTo(L,[[a2,ya,MS-.01],[b2,ya,MS-.01],[b2,yb,MS-.01],[a2,yb,MS-.01]],dk(col,.97),'shell',[0,0,-1],{bias:.02});}
-  faceTo(L,[[W,-.02,z1+.06],[x0,-.02,z1+.06],[x0,h+.08,z1+.06],[W,h+.08,z1+.06]],kc(.88),'shell',[0,0,1]);
-  faceTo(L,[[W,-.02,ZN],[W,-.02,z1+.06],[W,h+.1,z1+.06],[W,h+.1,ZN]],kc(.8),'shell',[1,0,0]); // spalla dell'incavo
+  boxL(W,ROOM.h-.06,z1+.06,x0,h+.1,ZN,[kc(.95),kc(.7),kc(.92),kc(.86),kc(.8),kc(.84)],'shell','nbe'); // spalla della vetrata del piano di sopra
+  faceTo(L,[[W,-.02,z1+.06],[x0,-.02,z1+.06],[x0,ROOM.h-.06,z1+.06],[W,ROOM.h-.06,z1+.06]],kc(.88),'shell',[0,0,1]);
   faceTo(L,[[x1+.06,-.02,S],[x1+.06,-.02,z0],[x1+.06,h+.08,z0],[x1+.06,h+.08,S]],kc(.9),'shell',[1,0,0]);
   // setti verticali profondi davanti alle vetrate (allineati ai montanti); l'angolo nord-est resta libero
-  for(const x of [-1.5,1.5])boxL(x-.1,-.02,z1+.06,x+.1,h+.1,ZN,[kc(.95),kc(.7),kc(.92),kc(.86),kc(.9),kc(.84)],'shell','nsew');
-  for(const z of [-1.25,1.25])boxL(x1+.06,-.02,z-.1,XN,h+.1,z+.1,[kc(.95),kc(.7),kc(.92),kc(.86),kc(.9),kc(.84)],'shell','nsew');
+  // v6.20: lame da 10 cm allineate ai montanti, profonde 1 m (si vedono anche da dentro)
+  {const LC=[kc(.95),kc(.7),kc(.92),kc(.86),kc(.9),kc(.84)];
+   for(let i=1;i<4;i++){const x=x0+(x1-x0)*i/4;boxL(x-.05,-.02,z1+.06,x+.05,h+.1,ZN,LC,'shell','nsew')}
+   boxL(x0-.05,-.02,z1+.06,x0+.05,ROOM.h,ZN,LC,'shell','nsew');
+   for(let i=1;i<3;i++){const x=GAL.x0+(x0-GAL.x0)*i/3;boxL(x-.05,-.02,z1+.06,x+.05,ROOM.h,ZN,LC,'shell','nsew')}
+   for(let i=1;i<4;i++){const z=z0+(z1-z0)*i/4;boxL(x1+.06,-.02,z-.05,XN,h+.1,z+.05,LC,'shell','nsew')}
+   boxL(x1+.06,-.02,S,XN,h+.1,z0,LC,'shell','nse');}   // spalla sud della vetrata est
   // fascia del solaio intermedio, a sbalzo come un balcone
   boxL(W,ROOM.h-.06,z1+.06,XN,ROOM.h+.22,ZN,[kc(.98),kc(.72),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tbnsew');
   boxL(x1+.06,ROOM.h-.06,S,XN,ROOM.h+.22,z1+.06,[kc(.98),kc(.72),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tbnsew');
-  // parapetto pieno al posto della ringhiera
-  boxL(W,-.02,ZN-.16,XN,.62,ZN,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
-  boxL(XN-.16,-.02,S,XN,.62,ZN-.16,[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],'shell','tnsew');
+  // v6.20: sotto le vetrate il muro è pieno e profondo 1 m (al posto del terrazzino col parapetto)
+  {const SC=[kc(1),kc(.8),kc(.93),kc(.86),kc(.92),kc(.86)],SL=WG.SILL;
+   for(const [y0,xa] of [[-.02,GAL.x0],[ROOM.h+.22,x0]]){const yt=(y0<0?0:ROOM.h)+SL;
+    boxL(xa,y0,z1+.06,XN,yt,ZN,SC,'shell','tnsew');boxL(x1+.06,y0,z0,XN,yt,z1+.06,SC,'shell','tse')}}
   // lastra del tetto: spessa, piatta, molto sporgente sopra le vetrate
   // v6.14 · tetto alto ricavato attorno alla camera da letto e al vano scala: vetrate rientranti a nord e a ovest, lucernario
   {const RC=[e.cold?[226,232,242]:kc(.92),dk(Kd,.68),kc(.95),kc(.86),kc(.93),kc(.84)],Y0=h+.1,{BX,BF,BT,SILL}=WG,GX=GAL.x0,YS=BF+SILL,ZE=ZN+.35,XE=XN+.35;
@@ -2185,15 +2233,11 @@ body:has(#fortress.on) #toast{z-index:96}
    R(NX,Y0,MS,XE,BT,ZE);R(x0,Y0,MS,NX,BT,z0);R(x0,Y0,z1,NX,BT,ZE);R(MW,Y0,MS,x0,BT,z0);R(BX,Y0,z1,x0,BT,ZE);R(MW,Y0,z0,GX,BT,-.4);         // fasce piene
    R(GX,Y0,z1,BX,YS,ZE);R(MW,Y0,-.4,GX,YS,ZE);                                                    // davanzali in cemento sotto le vetrate
    faceTo(L,[[GX,YS,z1+.01],[BX,YS,z1+.01],[BX,BT,z1+.01],[GX,BT,z1+.01]],[170,200,215],'win',[0,0,1],{bias:.3});
-   faceTo(L,[[GX-.01,YS,-.4],[GX-.01,YS,z1],[GX-.01,BT,z1],[GX-.01,BT,-.4]],[170,200,215],'win',[-1,0,0],{bias:.3});
+   R(MW,YS,-.4,GX,BT,ZE); // v6.20: parete ovest della camera piena (dentro c'è la libreria)
+   for(let i=1;i<3;i++){const x=GX+(BX-GX)*i/3;boxL(x-.05,YS,z1+.02,x+.05,BT,z1+1,RC,'shell','nsew')} // lame della camera
    faceTo(L,[[BX,BT+.01,z0],[NX,BT+.01,z0],[NX,BT+.01,z1],[BX,BT+.01,z1]],[170,200,215],'win',[0,1,0],{bias:.3});
-   // davanzali scuri sotto le vetrate della casa e della galleria (da fuori)
-   const DK=[78,76,72];
-   for(const y of [-.02,ROOM.h])faceTo(L,[[y<0?GAL.x0:x0,y,z1+.065],[x1,y,z1+.065],[x1,y+SILL+.02,z1+.065],[y<0?GAL.x0:x0,y+SILL+.02,z1+.065]],DK,'shell',[0,0,1],{bias:.05});
-   for(const y of [-.02,ROOM.h])faceTo(L,[[x1+.065,y,z0],[x1+.065,y,z1],[x1+.065,y+SILL+.02,z1],[x1+.065,y+SILL+.02,z0]],DK,'shell',[1,0,0],{bias:.05});
-   // v6.19 · sommità chiusa dei muretti sotto le vetrate
-   for(const y of [-.02,ROOM.h]){const yt=y+SILL+.02;faceTo(L,[[y<0?GAL.x0:x0,yt,z1-.1],[x1+.065,yt,z1-.1],[x1+.065,yt,z1+.065],[y<0?GAL.x0:x0,yt,z1+.065]],dk(DK,1.15),'shell',[0,1,0],{bias:.06});
-    faceTo(L,[[x1-.1,yt,z0],[x1+.065,yt,z0],[x1+.065,yt,z1],[x1-.1,yt,z1]],dk(DK,1.15),'shell',[0,1,0],{bias:.06})}}
+  // v6.20: i davanzali sottili sono diventati muri pieni profondi 1 m (vedi sopra)
+  }
   // ciminiera sopra il camino della camera da letto
   const cx0=(GAL.x0+WG.BX)/2-.5,cx1=cx0+1,cz0=ROOM.z0-.9,cz1=ROOM.z0+.1;
   boxL(cx0,RT,cz0,cx1,RT+.7,cz1,[kc(.9),Kd,kc(.92),kc(.82),kc(.95),kc(.85)],'shell','tnsew');
@@ -2396,7 +2440,7 @@ body:has(#fortress.on) #toast{z-index:96}
   for(const it of back)drawFace(c,sc,sun,it,fogC);
   if(!(sc.boom&&sc.boom.det))for(const [view,walls] of [['g',['n','e']],['u',['n2','e2']]]){const gl=glass.filter(it=>walls.includes(it.f.wall));if(!gl.length)continue;
    c.save();c.beginPath();for(const it of gl){const p=it.cp.map(scr);c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()}c.clip();
-   drawInterior(c,sc,sun,f=>f.kind!=='outside'&&!f.shell&&f.kind!=='glass',view);c.restore()}
+   drawInterior(c,sc,sun,f=>f.kind!=='outside'&&!f.shell&&!f.rev&&f.kind!=='glass',view);c.restore()}
   for(const it of front){if(it.glass)glassOut(c,sc,sun,it,top,hor);else if(it.f.kind==='win'){pathPts(c,it.cp.map(scr));c.fillStyle='#1e1812';c.fill();glassOut(c,sc,sun,it,top,hor);if(day<.7){pathPts(c,it.cp.map(scr));c.fillStyle='rgba(255,170,90,'+((.7-day)*.8).toFixed(3)+')';c.fill()}}else drawFace(c,sc,sun,it,fogC)}
   // v5.9c · a piedi sotto il bordo del pianoro: la parete di roccia davanti a te nasconde casa, alberi e massi lassù
   if(sc.walk&&cam.y<GY-.4){for(const it of ground)if(it.f.kind==='rock'||it.f.kind==='cave')drawFace(c,sc,sun,it,fogC);drawSteps(c,sc,sun,steps,fogC)}
@@ -3226,8 +3270,9 @@ body:has(#fortress.on) #toast{z-index:96}
   lines.slice(0,3).forEach((l,i)=>c.fillText(l,w*.08,-h/2+h*.2+i*w*.11));
   c.restore();
  }
- function hitBigLib(px,py){const L=S&&S.bigLib;if(!L||S.outside||S.pool)return false;
-  for(let z=L.z0+.2;z<L.z1;z+=.4)for(let y=.3;y<L.top;y+=.42){const q=project(S.cam,[L.x,y,z]);if(q&&q.z<7&&Math.hypot(q.x-px,q.y-py)<Math.max(10,F/q.z*.2))return true}return false}
+ function hitBigLib(px,py){if(!S||S.outside||S.pool)return false;
+  for(const L of [S.cam.y<WG.BF?S.bigLib:null,S.cam.y>WG.BF-.2?S.bedLib:null]){if(!L)continue;
+   for(let z=L.z0+.2;z<L.z1;z+=.4)for(let y=(L.y0||0)+.3;y<L.top;y+=.42){const q=project(S.cam,[L.x,y,z]);if(q&&q.z<7&&Math.hypot(q.x-px,q.y-py)<Math.max(10,F/q.z*.2))return true}}return false}
  function hitLibrary(px,py){
   if(!S||S.outside||S.cam.y>ROOM.h+.15)return false;
   for(const [x0,x1,top] of LIB)for(let x=x0+.1;x<x1;x+=.2)for(let y=.15;y<top;y+=.25){const q=project(S.cam,[x,y,ROOM.z0+.36]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(12,F/q.z*.14))return true}

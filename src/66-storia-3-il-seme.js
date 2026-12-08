@@ -262,6 +262,8 @@
   return false;
  }
  window.openHomeFortress=openHomeFortress;
+ // sei nell'hangar vero (non nel set di una scena) e non c'è una scena in corso
+ const inHangar=()=>{try{const d=window.__fzHangarDbg&&window.__fzHangarDbg();return !!d&&['arrive','hangar','open','launch','out'].includes(d.ph)&&!(window.__hangarStage&&window.__hangarStage.isVenue())&&!novelSceneRun}catch(e){return false}};
  const _done=novelStepDone;
  novelStepDone=function(){
   if(isCustom()){const n=state.novel,st=cur(),b=n.base||{};
@@ -269,7 +271,7 @@
     case 'fortress':return !!fz();
     case 'party':return !!(fz()&&fz().party);
     case 'arcade':return ((state.arcadePlays||{})[st.g??3]||0)>(b.arc||0);
-    case 'hangar':return (state.hangarVisits||0)>(b.hv||0);
+    case 'hangar':return (state.hangarVisits||0)>(b.hv||0)||inHangar(); // v6.20: vale anche se sei già giù quando il passo comincia
     case 'launch':return (state.hangarLaunches||0)>(b.hl||0);
     case 'board':return (state.derelictOpened||0)>(b.der||0);
     case 'deep':return !!n.deepDone;

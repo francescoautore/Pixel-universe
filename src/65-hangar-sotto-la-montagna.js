@@ -80,6 +80,10 @@
   if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.to>H.from);
    if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='pool'&&window.__fzPool3D){snd('door');close();window.__fzPool3D.enter();return}else if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
   else{
+   // v6.20 · il set di una scena resta aperto senza scena in corso (la regia non l'ha richiuso): diventa l'hangar vero,
+   // così si può toccare la nave o tornare su invece di restare bloccati
+   if(H.venue){const busy=(()=>{try{return !!novelSceneRun}catch(e){return false}})();H.idle=busy?0:(H.idle||0)+dt;
+    if(H.idle>2.5&&(H.theme||'home')==='home'){H.venue=false;H.ph='hangar';H.t=0;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}ui();msg('Tocca la nave per decollare')}}
    drawHangar(dt);
    if(H.ph==='arrive'){if(!H.counted){H.counted=1;try{state.hangarVisits=(state.hangarVisits||0)+1}catch(e){}}if(H.t>1){H.ph='hangar';H.t=0;ui();msg('Tocca la nave per decollare')}}
    else if(H.ph==='open'){H.hatch=Math.min(1,H.t/2.4);if(H.t>2.6){H.ph='launch';H.t=0;msg('');snd('launch')}}
