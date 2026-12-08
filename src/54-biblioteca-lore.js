@@ -154,6 +154,16 @@
   const title=pick(r,['Diario di rotta: '+sys.name,'Una notte a '+pl,'Il viaggio di '+hero.split(' ')[0],'Ciò che portava la stiva','L’ultima rotta per '+sys.name,'Il molo di '+pl]);
   return {g:'racconti',m:'quill',title,pages:[cap(hero)+', '+role+', voleva soltanto '+pick(r,wants)+'.','Ma c’era '+pick(r,obst)+'. Per giorni non successe niente, ed è proprio quando non succede niente che succedono le cose.',pick(r,twists),pick(r,ends)]};
  }
+ // v6.22 · i leviatani esistono davvero nei sistemi (src/80): il bestiario dice dove stanno e come si comportano
+ function leviathanBook(r,k){
+  const L=safe(()=>window.__leviathans(),[]);if(!L.length)return null;const l=L[k%L.length];
+  const title=pick(r,['Il leviatano di ','Diario di una caccia mancata a ','Chi nuota ai margini di ','Il canto che viene da '])+l.system;
+  return {g:'creature',m:'eye',lev:1,title,author:pick(r,['Bestiario del Cartografo Cieco','Diari di un cacciatore di eco','Guardiacaccia della Frontiera']),pages:[
+   'Ai margini di '+l.system+', oltre l’ultimo pianeta, nuota una '+l.kind.toLowerCase()+'. I piloti la chiamano «'+l.name+'». Si muove piano, sempre nello stesso giro largo attorno alla stella, e le sonde la scambiano per un asteroide finché non si gira a guardarle.',
+   'Non è cattiva. Ha fame di ghiaccio e di metallo, e segue le battaglie come i gabbiani seguono i pescherecci: quando due flotte si scontrano nel suo sistema, spesso passa in mezzo, lenta, come se non ci fossero.',
+   'La regola è una sola: non colpirla. Un leviatano ferito si volta contro chi gli ha sparato e lo insegue, morso dopo morso, finché la rabbia non gli passa. Non distingue le bandiere: sa solo da quale parte arrivava il dolore.',
+   'I vecchi capitani lo sanno e lo usano. Si mettono in modo che sia il nemico ad avere il leviatano sulla linea di tiro, poi aspettano. '+pick(r,['«È l’unica alleata che non chiede la paga», diceva uno di loro.','Chi ci ha provato racconta di non aver mai visto una flotta ritirarsi così in fretta.','Ma attenzione: dopo un po’ si calma, e torna a nuotare dove le pare.'])]};
+ }
  const GEN=['misteri','creature','avvenimenti','regole','leggi','racconti'];
  // libri deterministici per seme e indice: lo stesso scaffale resta uguale finché non butti un libro
  window.fortressLoreBooks=function(seed,count,skip){
@@ -161,11 +171,11 @@
   while(out.length<count&&i<count*6){
    const g=GEN[i%GEN.length],k=Math.floor(i/GEN.length),r=rng((seed|0)*7919+i*104729+13);i++;
    let b=null;
-   try{b=g==='misteri'?mystery(r,D):g==='creature'?creature(r,D):g==='avvenimenti'?events(r,D):g==='regole'?rules(r,D,k):g==='leggi'?laws(r,D,k):(k%2===0&&window.dynastyBook?window.dynastyBook((Math.abs(seed|0)+k/2)%50):story(r,D))}catch(e){b=null}
+   try{b=g==='misteri'?mystery(r,D):g==='creature'?((k%3===1&&leviathanBook(r,k))||creature(r,D)):g==='avvenimenti'?events(r,D):g==='regole'?rules(r,D,k):g==='leggi'?laws(r,D,k):(k%2===0&&window.dynastyBook?window.dynastyBook((Math.abs(seed|0)+k/2)%50):story(r,D))}catch(e){b=null}
    if(!b||seen.has(b.title))continue;seen.add(b.title);
    b.author=b.author||pick(r,AUTH[b.g]);b.col=pick(r,COLS[b.g]);b.lore=1;
    // v6.21 · alcuni misteri e bestiari dicono il vero: a matita, l'ultima pagina indica dove cercare
-   if(g==='misteri'||g==='creature'){let h=7;for(let j=0;j<b.title.length;j++)h=(h*31+b.title.charCodeAt(j))>>>0;
+   if((g==='misteri'||g==='creature')&&!b.lev){let h=7;for(let j=0;j<b.title.length;j++)h=(h*31+b.title.charCodeAt(j))>>>0;
     const SY=safe(()=>systems,[]);if(h%3===0&&SY.length>2){let si=h%SY.length;if(si===safe(()=>state.system,-1))si=(si+1)%SY.length;const sn=SY[si]&&SY[si].name;
      if(sn){b.pages=b.pages.concat(['Sull’ultima pagina, a matita, una mano diversa: «È tutto vero. Cercate in '+sn+'.»']);b.secret={si}}}}
    out.push(b);
