@@ -1947,8 +1947,10 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   if(on){S.icam=S.icam||S.cam;S.cam=S.ocam;orbitCam(S)}else{S.cam=S.icam}
   root.classList.toggle('out',on);try{talkEl.classList.remove('on')}catch(e){}viewBtn.textContent=on?'🛋️ Entra':'🏡 Fuori';
   hintEl.textContent=on?'Trascina per girarle intorno · joystick: ruota e avvicina · 📷 foto':'Trascina per guardarti intorno · joystick per camminare · tocca Micu, il gatto';
-  hintEl.style.opacity='1';clearTimeout(setOutside.t);setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},5000);
+  clearTimeout(setOutside.t);if(hintOnce(on?'out':'in')){hintEl.style.opacity='1';setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},5000)}else hintEl.style.opacity='0';
  }
+ // v6.26: le scritte d'aiuto ricorrenti compaiono solo la prima volta
+ function hintOnce(k){const H=state.hintSeen??={};if(H[k])return false;H[k]=1;return true}
  viewBtn.addEventListener('click',()=>setOutside(!(S&&S.outside)));
  root.querySelector('#fzphoto').addEventListener('click',e=>{e.stopPropagation();root.classList.add('photo')});
  root.querySelector('#fztime').addEventListener('click',e=>{if(!S)return;S.fast=!S.fast;e.currentTarget.textContent=S.fast?'⏸ Tempo reale':'⏩ Tempo'});
@@ -2561,7 +2563,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   S.icam=S.icam||S.cam;S.outside=true;S.cam=S.ocam;S.walk={s:0,ly:0,lp:-.12,yaw:null,arrived:false};walkCam(S,1);
   root.classList.add('out','walking');viewBtn.textContent='🚪 Rientra';
   hintEl.textContent='Joystick avanti per scendere '+(S.env.seaStack?'fino al mare':'fino alla grotta')+' · indietro per tornare alla porta · trascina per guardarti intorno';
-  hintEl.style.opacity='1';clearTimeout(setOutside.t);setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},6000);
+  clearTimeout(setOutside.t);if(hintOnce('walk')){hintEl.style.opacity='1';setOutside.t=setTimeout(()=>{hintEl.style.opacity='0'},6000)}else hintEl.style.opacity='0';
  }
  function leaveWalk(){
   S.walk=null;root.classList.remove('walking');

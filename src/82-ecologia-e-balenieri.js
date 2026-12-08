@@ -22,6 +22,9 @@
  /* ── nave baleniera ── */
  const WHALER=shipTypes.length;
  shipTypes.push({name:'Baleniera cosmica',family:'Militare',style:'Industriale',tier:1,price:16000,capacity:45,speed:150,power:26,troops:8,variety:77,whaler:true});
+ // v6.26 · forza di trazione: ogni nave in formazione tira in base alla stazza (le baleniere di più); i leviatani grandi ne chiedono molta
+ const pullOf=()=>{try{return formation().reduce((a,s)=>{const t=shipTypes[s.type]||{};return a+Math.max(.5,Math.min(3,(t.capacity||40)/45))*(t.whaler?1.5:1)},0)}catch(e){return 0}};
+ const pullNeed=size=>Math.max(1,Math.pow(size/70,1.75));
  const whalers=()=>{try{return formation().filter(s=>shipTypes[s.type]&&shipTypes[s.type].whaler).length}catch(e){return 0}};
  // la fuocina sulla prua e il tamburo del cavo, disegnati sopra lo sprite
  if(typeof spriteForShip==='function'){const _sp=spriteForShip,cache=new WeakMap();spriteForShip=function(ship,i){const cv=_sp.apply(this,arguments);
@@ -109,7 +112,7 @@
   const grudgeAll=()=>{state.levGrudge??={};for(const x of alive(P))state.levGrudge[x.id]=day()};
   const owner=systems[state.system].owner;try{if(owner>=0)improvePlayerStanding(owner,-5)}catch(e){}
   if(P.attach){if(sp.k==='corona')rage(state.system,'La corona vivente ferita fa eruttare la stella');grudgeAll();toast('🪢 Il cavo si spezza: '+sp.n+' è troppo grande');return}
-  const age=m.age+day(),p=Math.max(.12,Math.min(.9,.8-age/sp.life*.7+(whalers()-1)*.1));
+  const need=pullNeed(pm.size),pull=pullOf(),p=pull<need?0:Math.min(.9,.55+(pull/need-1)*.35);
   if(Math.random()<p){const calves=[];try{for(const P2 of [P]){const moms=alive(P2).filter(x=>x.sex==='f');if(moms.includes(m)&&sp.calves)calves.push(1)}}catch(e){}
    (state.levDead??={})[m.id]={day:day(),si:state.system,k:sp.k,name:m.name||sp.n,x:pm.x,y:pm.y,a:pm.a,size:pm.size,by:'player'};
    const amber=Math.max(1,Math.round(pm.size/70));state.levAmber=(state.levAmber||0)+amber;grudgeAll();
@@ -124,7 +127,7 @@
   if(!(colony||canHunt))return false;if(!near){toast('🐋 '+(m.name||sp.n)+' · avvicinati'+(colony?' per attraccare alla colonia':' per la fuocina'));return true}
   let html='<h2>🐋 '+(m.name||sp.n)+'</h2><p>'+sp.n+' · '+fmt(m.age+day())+' anni.</p><div class="actions">';
   if(colony){const last=(state.geodeShop||{})[m.id]??-99;html+='<button id="lvCol1">🏙️ Vendi minerali alla colonia (+40%)</button>'+(day()-last>=10&&state.credits>=2500?'<button id="lvCol2">💎 Compra un cristallo vivo · 2.500 cr</button>':'')}
-  if(canHunt)html+='<button id="lvHarp">🎯 Lancia la fuocina</button>';
+  if(canHunt){const need=pullNeed(pm.size),pull=pullOf(),ok=pull>=need;html+='<p>Trazione della flotta '+pull.toFixed(1)+' / '+need.toFixed(1)+(ok?'':' · servono navi più grandi o più navi (circa '+Math.ceil(need/Math.max(.5,pull/Math.max(1,formation().length)))+')')+'</p>'+(ok?'<button id="lvHarp">🎯 Lancia la fuocina</button>':'<button disabled>🎯 Trazione insufficiente</button>')}
   html+='</div>';openMenu('lev:'+m.id,()=>window.__levTapHook(q),html);const g=s=>document.getElementById(s);
   g('lvCol1')&&(g('lvCol1').onclick=()=>{const n=state.cargo[0]||0;if(!n){toast('Niente minerali in stiva');return}const cr=Math.round(n*42);state.cargo[0]=0;state.credits+=cr;toast('🏙️ La colonia compra '+n+' minerali · +'+fmt(cr)+' cr');save(0,false);close()});
   g('lvCol2')&&(g('lvCol2').onclick=()=>{state.credits-=2500;(state.geodeShop??={})[m.id]=day();let r='';try{r=window.relicLootRaw('ignota',[30,45,25],'art')}catch(e){}toast('💎 Cristallo vivo: '+r);save(0,false);close()});
@@ -183,19 +186,16 @@
     toast('🎵 Il cantore ha sentito dei pirati '+dir);break}}}catch(e){}},6000);
  window.__whaler={type:WHALER,hunt:()=>hunt,carcasses,raging};
 
- /* ── v6.25 · il leviatano allevato in battaglia: non muore mai; cresce, combatte con te e un giorno torna dai suoi ── */
- const PET_LEAVE=180; // giorni: poi è adulto e se ne va
+ /* ── il leviatano allevato in battaglia: non muore mai, cresce e combatte con te ── */
+ // v6.26: il leviatano allevato resta con te per sempre; in battaglia, dopo 8 colpi presi, si allontana dallo scontro
  const petAge=()=>state.levPet?Math.max(0,day()-state.levPet.born):0;
  const petStage=()=>{const a=petAge();return a<30?'piccolo':a<120?'giovane':'adulto'};
  window.__levPetStage=petStage;
- // se ne va quando è cresciuto (o se lo ferisci troppe volte per sbaglio)
- function petLeave(why){const p=state.levPet;if(!p)return;(state.levPetGone??=[]).push({name:p.name,k:p.k,day:day(),why});state.levPet=null;
-  toast(why==='hurt'?'🐋 '+p.name+' non si fida più di te: è tornato dai suoi':'🐋 '+p.name+' è cresciuto: ti saluta e torna a nuotare con i suoi');try{log('🐋 '+p.name+(why==='hurt'?' se n’è andato, ferito troppe volte':' è adulto ed è tornato libero'));save(0,false)}catch(e){}}
- setInterval(()=>{try{if(state&&state.levPet&&petAge()>=PET_LEAVE&&!(battle&&!battle.result))petLeave('grown')}catch(e){}},4000);
+ const PET_HITS=8;
  if(typeof deployBattle==='function'){const _d=deployBattle;deployBattle=function(){const r=_d.apply(this,arguments);
   try{const b=battle;if(!b||b.result||b.boarding||!state.levPet)return r;const sp=LD().SP[state.levPet.k];if(!sp)return r;const f=b.allies[0];if(!f)return r;
    const big=combatWidth>1000,sz=LD().sizeAt(sp,Math.max(1,petAge()))*.6;
-   b.pet={sp,name:state.levPet.name,stage:petStage(),x:f.x-60,y:f.y+60,ang:0,size:big?Math.max(14,Math.min(160,sz)):Math.max(8,Math.min(50,sz*.25)),biteAt:0,lt:b.time,sulk:false,rage:0,dead:new Set()};
+   b.pet={sp,name:state.levPet.name,stage:petStage(),x:f.x-60,y:f.y+60,ang:0,size:big?Math.max(14,Math.min(160,sz)):Math.max(8,Math.min(50,sz*.25)),biteAt:0,lt:b.time,rage:0,hits:0,dead:new Set()};
    combatLog(b,'🐋 '+state.levPet.name+(b.pet.stage==='piccolo'?' si nasconde dietro l’ammiraglia':' entra in battaglia al tuo fianco'))}catch(e){}return r}}
  // i colpi: niente può ucciderlo. I nemici che lo colpiscono fanno infuriare la flotta; i tuoi colpi lo offendono
  if(typeof advanceCombatShot==='function'){const _s=advanceCombatShot;advanceCombatShot=function(b,shot,dt){
@@ -203,15 +203,18 @@
   if(shot.hostile&&P.stage==='adulto'&&P.sp.k==='cantore'&&!shot._pc){shot._pc=1;if(Math.random()<.25){try{combatEffect(b,shot.x,shot.y,P.sp.glow,'hit')}catch(e){}return false}}
   const d=Math.hypot(shot.x-P.x,shot.y-P.y),R=P.size*(P.stage==='adulto'&&P.sp.k==='balena'?2.6:1.05);if(d>R)return alive;
   try{combatEffect(b,shot.x,shot.y,P.sp.glow,'hit')}catch(e){}
-  if(shot.hostile){if(P.stage==='piccolo'&&b.time>P.rage){P.rage=b.time+6;combatLog(b,'🐋 Hanno colpito '+P.name+': la flotta si infuria')}}
-  else if(!P.sulk){P.sulk=true;state.levPet&&(state.levPet.hurt=(state.levPet.hurt||0)+1);combatLog(b,'🐋 Un tuo colpo ha preso '+P.name+': per oggi non combatte più');if(state.levPet&&state.levPet.hurt>=5)P.leave=true}
+  if(P.out)return alive;
+  P.hits=(P.hits||0)+1;
+  if(shot.hostile&&P.stage==='piccolo'&&b.time>P.rage){P.rage=b.time+6;combatLog(b,'🐋 Hanno colpito '+P.name+': la flotta si infuria')}
+  if(P.hits>=PET_HITS){P.out=true;combatLog(b,'🐋 '+P.name+' è stato colpito troppe volte e si allontana dalla battaglia')}
   return false}}
  // furia della flotta quando colpiscono il piccolo
  if(typeof damageCombatShip==='function'){const _dm=damageCombatShip;damageCombatShip=function(b,ship,shot){
   try{if(b&&b.pet&&b.time<b.pet.rage&&shot&&shot.hostile===false&&shot.damage)shot={...shot,damage:shot.damage*1.3}}catch(e){}return _dm.call(this,b,ship,shot)}}
  function stepPet(b){const P=b.pet,dt=Math.max(0,Math.min(.1,b.time-P.lt));P.lt=b.time;if(!dt)return;
   const f=b.allies.find(u=>u.hull>0&&!u.fled)||b.allies[0];let tx=f.x-Math.cos(f.angle||0)*P.size*2,ty=f.y-Math.sin(f.angle||0)*P.size*2,spd=P.size*2.5;
-  if(P.stage!=='piccolo'&&!P.sulk){const foes=b.enemies.filter(u=>u.hull>0&&!u.fled&&Math.hypot(u.x-f.x,u.y-f.y)<(combatWidth>1000?900:260));
+  if(P.out){const a=Math.atan2(P.y-f.y,P.x-f.x);tx=P.x+Math.cos(a)*2000;ty=P.y+Math.sin(a)*2000;spd=P.size*3}
+  else if(P.stage!=='piccolo'){const foes=b.enemies.filter(u=>u.hull>0&&!u.fled&&Math.hypot(u.x-f.x,u.y-f.y)<(combatWidth>1000?900:260));
    if(foes.length){const t=foes.sort((u,v)=>Math.hypot(u.x-P.x,u.y-P.y)-Math.hypot(v.x-P.x,v.y-P.y))[0];tx=t.x;ty=t.y;spd=P.size*3.2;
     if(Math.hypot(t.x-P.x,t.y-P.y)<P.size+(t.radius||12)+6&&b.time>P.biteAt){P.biteAt=b.time+(P.stage==='adulto'?1.6:2.2);
      try{damageCombatShip(b,t,{damage:Math.round((t.maxHull||100)*(P.stage==='adulto'?.14:.08)),torpedo:true,x:t.x,y:t.y,tint:P.sp.glow,shooter:null,angle:Math.atan2(t.y-P.y,t.x-P.x)})}catch(e){}}}}
@@ -220,7 +223,6 @@
   const want=Math.atan2(ty-P.y,tx-P.x);let d=want-P.ang;d=Math.atan2(Math.sin(d),Math.cos(d));P.ang+=Math.max(-dt*2,Math.min(dt*2,d));
   const L=Math.hypot(tx-P.x,ty-P.y);if(L>P.size*.5){P.x+=Math.cos(P.ang)*Math.min(spd,L*2)*dt;P.y+=Math.sin(P.ang)*Math.min(spd,L*2)*dt}}
  if(typeof drawBattleArena==='function'){const _a2=drawBattleArena;drawBattleArena=function(c,b){const r=_a2.apply(this,arguments);
-  try{const P=b&&b.pet;if(P){if(!b.result)stepPet(b);LD().drawBeast(c,P.x,P.y,P.ang,P.size,P.sp,b.time,false,P.sulk?.55:1,b.time<P.rage?1.8:1);
-   if(b.result&&P.leave&&!P.gone){P.gone=1;setTimeout(()=>petLeave('hurt'),2500)}}}catch(e){}return r}}
+  try{const P=b&&b.pet;if(P){if(!b.result)stepPet(b);LD().drawBeast(c,P.x,P.y,P.ang,P.size,P.sp,b.time,false,P.out?.6:1,b.time<P.rage?1.8:1)}}catch(e){}return r}}
 
 })();

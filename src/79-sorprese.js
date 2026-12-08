@@ -24,7 +24,7 @@
      window.__fzArcadeMatch({name:'Ambasciata · '+c.name,short:String(c.name).split(/\s+/).pop()},(won,ps,as)=>{
       try{if(won){pact.trade=pact.peace=true;if(!pact.tradeRewarded){improvePlayerStanding(id,14);pact.tradeRewarded=true;c.wealth+=180}
         const bonus=80+Math.max(0,ps-as)*45;state.credits+=bonus;log('🏓 Accordo commerciale con '+c.name+' vinto al tavolo ('+ps+'-'+as+')');toast('🤝 Accordo con '+c.name+' · +'+bonus+' cr')}
-       else{pact.tradeRetryAt=state.day+4;improvePlayerStanding(id,as-ps<=2?6:3);log('🏓 '+c.name+' vince al tavolo ('+ps+'-'+as+') e se ne ricorda con simpatia');toast('Accordo rifiutato · Riprova dal giorno '+pact.tradeRetryAt)}
+       else{pact.tradeRetryAt=state.day+1;improvePlayerStanding(id,as-ps<=2?6:3);log('🏓 '+c.name+' vince al tavolo ('+ps+'-'+as+') e se ne ricorda con simpatia');toast('Accordo rifiutato · Riprova domani')}
        save(0,false);showSociety(id)}catch(e){}});
      return}}}}catch(e){}
   return _d.apply(this,arguments)}}

@@ -12489,7 +12489,7 @@ function playerDiplomacyBlock(id,kind){
   if(war)return 'Firma una tregua prima di commerciare';
   if(treaty?.trade)return 'Accordo commerciale già attivo';
   if((state.rep[id]||0)<-35)return 'Servono rapporti migliori per negoziare';
-  if(state.day<(treaty?.tradeRetryAt||0))return 'Nuova proposta dal giorno '+treaty.tradeRetryAt;
+  if(state.day<(treaty?.tradeRetryAt||0))return 'Nuova proposta domani';
  }
  return '';
 }
@@ -12531,8 +12531,8 @@ function diplomacy(id,kind){
    }
    log('Accordo commerciale con '+c.name);
   }else{
-   pact.tradeRetryAt=state.day+4;
-   toast('Accordo rifiutato · Riprova dal giorno '+pact.tradeRetryAt);
+   pact.tradeRetryAt=state.day+1;
+   toast('Accordo rifiutato · Riprova domani');
   }
  }
  save(0,false);showSociety(id);

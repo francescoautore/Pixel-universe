@@ -29,7 +29,7 @@
   return {cost,q:qs/w,e:es/w,count};
  }
  // v5.9.2: ogni postazione richiede il suo tempo; nessuna nave esce dalla linea in meno di 25 giorni (5 minuti)
- const MIN_DAYS=25,TIER_TIME={eco:.85,std:1,pro:1.25};
+ const MIN_DAYS=5,TIER_TIME={eco:.85,std:1,pro:1.25};
  function stationDays(model,st){
   if(st.k==='frame')return 8*(TIER_TIME[model.frame||'std']||1);
   if(st.k==='paint')return 2;if(st.k==='test')return 3;if(st.k==='add')return 0;
@@ -210,7 +210,7 @@
    h+='<div class="row"><select data-s="stype" style="flex:1">'+(st.k==='add'?'<option value="">Tipo di modulo…</option>':'')+opts.map(([label,id])=>'<option value="'+id+'"'+(id===st.id?' selected':'')+'>'+label+'</option>').join('')+'</select></div>';
    if(st.k==='mod')h+='<div class="row"><span>Quantità</span><button type="button" data-a="sdec">−</button><b>'+(d.mods[st.id]||0)+'</b><button type="button" data-a="sinc">+</button><span>Qualità</span>'+tierSel(st.id,d.tiers[st.id]||'std')+'<button type="button" data-a="srem">🗑️ Rimuovi</button></div>';
   }else if(st.k==='paint')h+='<small>Verniciatura con la livrea di fabbrica · '+days+' g</small><div>'+['#5fa8ff','#ff6f6f','#6fe0b0','#ffcf5a','#c79bff','#e8eef5','#ff9f43'].map(c=>'<span class="sw'+(y.paint===c?' on':'')+'" data-a="paint" data-v="'+c+'" style="background:'+c+'"></span>').join('')+'</div>';
-  else h+='<small>Collaudo finale · '+days+' g. Tempo totale del progetto: '+(stats(y,model)?.days||MIN_DAYS)+' giorni (minimo '+MIN_DAYS+', cioè 5 minuti di gioco).</small>';
+  else h+='<small>Collaudo finale · '+days+' g. Tempo totale del progetto: '+(stats(y,model)?.days||MIN_DAYS)+' giorni (minimo '+MIN_DAYS+').</small>';
   return h+'</div>';
  }
  function statsLine(s){return s?'Costo '+money(s.cost)+' · Qualità '+Math.round(s.q*100)+' · Efficienza '+Math.round(s.e*100)+' · Prezzo clienti ~'+money(s.price)+' · '+s.days+' g/unità':''}

@@ -173,6 +173,54 @@
    'Nella stagione degli amori '+s.mate+'. Poi, '+s.prole+'.',
    warn+' '+pick(r,['«È l’unica alleata che non chiede la paga», diceva uno di loro.','Chi ci ha provato racconta di non aver mai visto una flotta ritirarsi così in fretta.','Ma attenzione: dopo un po’ si calma, e torna a nuotare dove le pare.'])]};
  }
+ // v6.26 · racconti sui leviatani: storie brevi con esemplari, sistemi e specie veri del gioco
+ function leviathanTale(r,k){
+  const L=safe(()=>window.__leviathans(),[]),SPS=safe(()=>window.__levSpecies,[]);if(!L.length||!SPS.length)return null;
+  const l=L[(k*7)%L.length],s=SPS.find(x=>x.n===l.kind)||SPS[0],sys=l.system,nm=l.name;
+  const cap=pick(r,['Iria Valdes','Tomas Okafor','Mira Seddon','Bram Kessler','Juno Alvaro','Teodor Vance','Lin Hadar','Sasha Morell']),nave=pick(r,['Lenta Speranza','Coda di Cometa','Ultima Rotta','Madre di Ferro','Vela Grigia','Sentinella Pigra']);
+  const T=[
+   ()=>({t:'L’orfano della '+nave,p:[
+    'Il primo giorno lo trovarono attaccato allo scafo, piccolo come una scialuppa, che piangeva sulle frequenze di servizio. Della madre, una '+s.n.toLowerCase()+', restava una carcassa ai margini di '+sys+'.',
+    cap+' non voleva tenerlo. Poi il piccolo imparò a seguire la nave da una stella all’altra, e la ciurma cominciò a lasciargli i rottami delle battaglie come si lascia il latte a un gatto.',
+    'In battaglia si nascondeva dietro l’ammiraglia. Un giorno un colpo pirata lo sfiorò, e la '+nave+' sparò come non aveva mai sparato. Dopo, nessuno a bordo lo chiamò più «il piccolo».',
+    'Non è mai morto. Quando lo colpiscono troppe volte si allontana dallo scontro, aspetta che finisca, e torna. «È più testardo di me», scrisse '+cap+' sul diario. «E vive più a lungo.»']}),
+   ()=>({t:'L’ultima fuocina',p:[
+    'I balenieri di '+sys+' cacciavano '+nm+' da tre generazioni. Ci vollero diciotto navi, legate l’una all’altra, per tenere il cavo teso quando finalmente la fuocina entrò.',
+    'Il leviatano non scappò. Si voltò verso le navi e cantò, e i ricevitori di tutte le diciotto plance gracchiarono la stessa nota per un giorno intero.',
+    'Quando il cavo si spezzò, nessuno lo riavvolse. '+cap+', che comandava la caccia, vendette l’ambra al mercato nero e con i soldi comprò una nave da trasporto, e non tornò più a '+sys+'.',
+    'Dicono che il branco si ricordi ancora delle diciotto navi. Chi ci passa con una baleniera in formazione trova occhi rossi ad aspettarlo.']}),
+   ()=>({t:'Il canto per '+sys,p:[
+    'Le balene del vuoto non sanno di essere cartografe. Cantano, e il loro canto rimbalza sulle pieghe dello spazio come l’acqua sulle rocce, disegnando i passaggi più corti.',
+    cap+' lo scoprì per caso: ogni volta che saltava da '+sys+' mentre il branco cantava, il motore consumava meno. Ci mise anni a convincere la Repubblica.',
+    'Oggi nelle scuole di volo lo insegnano come una curiosità. Ma i vecchi piloti aspettano ancora il canto prima di saltare, e lo chiamano «il passaggio».',
+    '«Non sono loro che ci seguono», diceva '+cap+'. «Siamo noi che finalmente abbiamo imparato ad ascoltare.»']}),
+   ()=>({t:'Una città sul dorso',p:[
+    'Sul dorso di un geode errante di novemila anni c’è una città. Duecento persone, tre generazioni, nessuna bandiera: vivono tra i cristalli che gli crescono sulla schiena.',
+    'Comprano minerali da chiunque attracchi, li danno da mangiare al geode, e in cambio il geode li porta in giro per la galassia senza chiedere niente.',
+    cap+' ci passò una notte sola. Ne ripartì con un cristallo vivo in stiva e la sensazione di essere stato ospite in casa di qualcun altro.',
+    'Il geode non sa della città. O forse sì, e la porta in giro apposta, come una conchiglia porta il mare.']}),
+   ()=>({t:'Dentro la carcassa',p:[
+    'I leviatani muoiono di vecchiaia, prima o poi. Quello che resta è uno scheletro lungo come una stazione, che gira piano attorno alla stella finché qualcuno non lo trova.',
+    cap+' entrò nella carcassa di '+nm+' con una torcia e quattro uomini. Le costole erano coperte di cristalli e qualcosa, nel buio, si muoveva ancora.',
+    'Nel cranio trovarono un baule. Non era del leviatano: era di qualcuno che ci era entrato prima di loro, e non era più uscito.',
+    'Ne uscirono in tre. Il baule era pieno di tecnologia, e '+cap+' non raccontò mai a nessuno cosa avesse visto in fondo alla spina dorsale.']}),
+   ()=>({t:'I pellegrini',p:[
+    'Ogni qualche anno una mandria di pellegrini intergalattici attraversa i sistemi di confine. Non si fermano, non mangiano, non guardano nessuno.',
+    cap+' li seguì per venticinque secondi esatti, la distanza massima che il motore reggeva. Bastò: davanti alla prua si aprì la rotta verso un’altra galassia.',
+    'Nessuno sa dove vadano. Sappiamo solo che tornano, migliaia di anni dopo, e che i piccoli nati durante il viaggio sono già grandi quanto una nave.',
+    '«Sono il motivo per cui le galassie non sono isole», scrisse '+cap+'. «Qualcuno, da sempre, fa la spola.»']}),
+   ()=>({t:'La stella che si arrabbiò',p:[
+    'Attorno alla stella di '+sys+' vive una corona vivente: un anello di carne e luce che porta idrogeno alla stella e in cambio si scalda.',
+    'Durante l’assedio di '+sys+' le flotte spararono per ore. Molti colpi finirono sulla stella. La corona si mosse, e la stella eruttò.',
+    'Per otto giorni nessuna nave poté avvicinarsi. I brillamenti colpivano chiunque, amici e nemici, senza distinguere le bandiere.',
+    'Alla fine dell’ottavo giorno la corona tornò a dormire. L’assedio non ricominciò: '+cap+', che comandava, disse che c’era già un padrone, in quel sistema.']}),
+   ()=>({t:'Gli spazzini di '+sys,p:[
+    'Dopo ogni battaglia arrivano gli spazzini corazzati. Si fermano ai bordi della nube di rottami e aspettano.',
+    'Non mangiano subito. Annusano, girano, fanno finta di masticare. Mangiano davvero solo quando la nube è già stata depredata: non rubano mai a chi ha combattuto.',
+    cap+' li osservò per una settimana dalla '+nave+'. Alla fine della settimana la nube era sparita, e gli spazzini con lei.',
+    '«I più educati del cielo», li chiamava. «Aspettano che il padrone di casa abbia finito di mangiare.»']})];
+  const x=T[(k+Math.floor(r()*3))%T.length]();return {g:'racconti',m:'quill',lev:1,title:x.t,author:cap,pages:x.p};
+ }
  const GEN=['misteri','creature','avvenimenti','regole','leggi','racconti'];
  // libri deterministici per seme e indice: lo stesso scaffale resta uguale finché non butti un libro
  window.fortressLoreBooks=function(seed,count,skip){
@@ -180,7 +228,7 @@
   while(out.length<count&&i<count*6){
    const g=GEN[i%GEN.length],k=Math.floor(i/GEN.length),r=rng((seed|0)*7919+i*104729+13);i++;
    let b=null;
-   try{b=g==='misteri'?mystery(r,D):g==='creature'?((k%3===1&&leviathanBook(r,k))||creature(r,D)):g==='avvenimenti'?events(r,D):g==='regole'?rules(r,D,k):g==='leggi'?laws(r,D,k):(k%2===0&&window.dynastyBook?window.dynastyBook((Math.abs(seed|0)+k/2)%50):story(r,D))}catch(e){b=null}
+   try{b=g==='misteri'?mystery(r,D):g==='creature'?((k%3===1&&leviathanBook(r,k))||creature(r,D)):g==='avvenimenti'?events(r,D):g==='regole'?rules(r,D,k):g==='leggi'?laws(r,D,k):(k%2===0&&window.dynastyBook?window.dynastyBook((Math.abs(seed|0)+k/2)%50):(k%4===1&&leviathanTale(r,k))||story(r,D))}catch(e){b=null}
    if(!b||seen.has(b.title))continue;seen.add(b.title);
    b.author=b.author||pick(r,AUTH[b.g]);b.col=pick(r,COLS[b.g]);b.lore=1;
    // v6.21 · alcuni misteri e bestiari dicono il vero: a matita, l'ultima pagina indica dove cercare
