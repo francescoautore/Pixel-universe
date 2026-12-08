@@ -155,7 +155,7 @@
    // l'orfano adottato
    if(state.levPet){const pet=state.levPet,sp=LD().SP[pet.k];if(sp){const want={x:state.x-Math.cos(t*.4)*140,y:state.y-Math.sin(t*.4)*140};petPos=petPos||want;petPos.x+=(want.x-petPos.x)*Math.min(1,dt*1.5);petPos.y+=(want.y-petPos.y)*Math.min(1,dt*1.5);
      const p=W2S(petPos.x,petPos.y),size=LD().sizeAt(sp,Math.max(1,day()-pet.born))*.6*z;LD().drawBeast(ctx,p.x,p.y,Math.atan2(state.y-petPos.y,state.x-petPos.x),Math.max(4,size),sp,t,false,.95,1);
-     ctx.font='9px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(170,230,255,.8)';ctx.fillText(pet.name,p.x,p.y+Math.max(4,size)*1.8+10)}}
+     ctx.font='9px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(170,230,255,.8)';ctx.fillText(pet.name+' · '+petStage(),p.x,p.y+Math.max(4,size)*1.8+10)}}
    ctx.restore();
    // pellegrini: seguirli da vicino rivela la rotta per un'altra galassia
    const PG=pods(si).find(P=>P.cross&&alive(P).length);if(PG){const pm=window.__levPosMap.get(alive(PG)[0].id);if(pm&&Math.hypot(pm.x-state.x,pm.y-state.y)<1100)pilgrimAcc+=dt;else pilgrimAcc=Math.max(0,pilgrimAcc-dt*.5);
@@ -182,4 +182,45 @@
    if(d<3000&&!warned.has(key)){warned.set(key,1);const a=Math.atan2(p.y-state.y,p.x-state.x),dir=['➡️ a est','↘️ a sud-est','⬇️ a sud','↙️ a sud-ovest','⬅️ a ovest','↖️ a nord-ovest','⬆️ a nord','↗️ a nord-est'][((Math.round(a/(Math.PI/4))%8)+8)%8];
     toast('🎵 Il cantore ha sentito dei pirati '+dir);break}}}catch(e){}},6000);
  window.__whaler={type:WHALER,hunt:()=>hunt,carcasses,raging};
+
+ /* ── v6.25 · il leviatano allevato in battaglia: non muore mai; cresce, combatte con te e un giorno torna dai suoi ── */
+ const PET_LEAVE=180; // giorni: poi è adulto e se ne va
+ const petAge=()=>state.levPet?Math.max(0,day()-state.levPet.born):0;
+ const petStage=()=>{const a=petAge();return a<30?'piccolo':a<120?'giovane':'adulto'};
+ window.__levPetStage=petStage;
+ // se ne va quando è cresciuto (o se lo ferisci troppe volte per sbaglio)
+ function petLeave(why){const p=state.levPet;if(!p)return;(state.levPetGone??=[]).push({name:p.name,k:p.k,day:day(),why});state.levPet=null;
+  toast(why==='hurt'?'🐋 '+p.name+' non si fida più di te: è tornato dai suoi':'🐋 '+p.name+' è cresciuto: ti saluta e torna a nuotare con i suoi');try{log('🐋 '+p.name+(why==='hurt'?' se n’è andato, ferito troppe volte':' è adulto ed è tornato libero'));save(0,false)}catch(e){}}
+ setInterval(()=>{try{if(state&&state.levPet&&petAge()>=PET_LEAVE&&!(battle&&!battle.result))petLeave('grown')}catch(e){}},4000);
+ if(typeof deployBattle==='function'){const _d=deployBattle;deployBattle=function(){const r=_d.apply(this,arguments);
+  try{const b=battle;if(!b||b.result||b.boarding||!state.levPet)return r;const sp=LD().SP[state.levPet.k];if(!sp)return r;const f=b.allies[0];if(!f)return r;
+   const big=combatWidth>1000,sz=LD().sizeAt(sp,Math.max(1,petAge()))*.6;
+   b.pet={sp,name:state.levPet.name,stage:petStage(),x:f.x-60,y:f.y+60,ang:0,size:big?Math.max(14,Math.min(160,sz)):Math.max(8,Math.min(50,sz*.25)),biteAt:0,lt:b.time,sulk:false,rage:0,dead:new Set()};
+   combatLog(b,'🐋 '+state.levPet.name+(b.pet.stage==='piccolo'?' si nasconde dietro l’ammiraglia':' entra in battaglia al tuo fianco'))}catch(e){}return r}}
+ // i colpi: niente può ucciderlo. I nemici che lo colpiscono fanno infuriare la flotta; i tuoi colpi lo offendono
+ if(typeof advanceCombatShot==='function'){const _s=advanceCombatShot;advanceCombatShot=function(b,shot,dt){
+  const alive=_s.apply(this,arguments);const P=b&&b.pet;if(!alive||!P)return alive;
+  if(shot.hostile&&P.stage==='adulto'&&P.sp.k==='cantore'&&!shot._pc){shot._pc=1;if(Math.random()<.25){try{combatEffect(b,shot.x,shot.y,P.sp.glow,'hit')}catch(e){}return false}}
+  const d=Math.hypot(shot.x-P.x,shot.y-P.y),R=P.size*(P.stage==='adulto'&&P.sp.k==='balena'?2.6:1.05);if(d>R)return alive;
+  try{combatEffect(b,shot.x,shot.y,P.sp.glow,'hit')}catch(e){}
+  if(shot.hostile){if(P.stage==='piccolo'&&b.time>P.rage){P.rage=b.time+6;combatLog(b,'🐋 Hanno colpito '+P.name+': la flotta si infuria')}}
+  else if(!P.sulk){P.sulk=true;state.levPet&&(state.levPet.hurt=(state.levPet.hurt||0)+1);combatLog(b,'🐋 Un tuo colpo ha preso '+P.name+': per oggi non combatte più');if(state.levPet&&state.levPet.hurt>=5)P.leave=true}
+  return false}}
+ // furia della flotta quando colpiscono il piccolo
+ if(typeof damageCombatShip==='function'){const _dm=damageCombatShip;damageCombatShip=function(b,ship,shot){
+  try{if(b&&b.pet&&b.time<b.pet.rage&&shot&&shot.hostile===false&&shot.damage)shot={...shot,damage:shot.damage*1.3}}catch(e){}return _dm.call(this,b,ship,shot)}}
+ function stepPet(b){const P=b.pet,dt=Math.max(0,Math.min(.1,b.time-P.lt));P.lt=b.time;if(!dt)return;
+  const f=b.allies.find(u=>u.hull>0&&!u.fled)||b.allies[0];let tx=f.x-Math.cos(f.angle||0)*P.size*2,ty=f.y-Math.sin(f.angle||0)*P.size*2,spd=P.size*2.5;
+  if(P.stage!=='piccolo'&&!P.sulk){const foes=b.enemies.filter(u=>u.hull>0&&!u.fled&&Math.hypot(u.x-f.x,u.y-f.y)<(combatWidth>1000?900:260));
+   if(foes.length){const t=foes.sort((u,v)=>Math.hypot(u.x-P.x,u.y-P.y)-Math.hypot(v.x-P.x,v.y-P.y))[0];tx=t.x;ty=t.y;spd=P.size*3.2;
+    if(Math.hypot(t.x-P.x,t.y-P.y)<P.size+(t.radius||12)+6&&b.time>P.biteAt){P.biteAt=b.time+(P.stage==='adulto'?1.6:2.2);
+     try{damageCombatShip(b,t,{damage:Math.round((t.maxHull||100)*(P.stage==='adulto'?.14:.08)),torpedo:true,x:t.x,y:t.y,tint:P.sp.glow,shooter:null,angle:Math.atan2(t.y-P.y,t.x-P.x)})}catch(e){}}}}
+  // lo spazzino adulto mangia i rottami dei nemici abbattuti e ripara un po' le tue navi
+  if(P.stage==='adulto'&&P.sp.k==='spazzino')for(const u of b.enemies)if(u.hull<=0&&!P.dead.has(u)){P.dead.add(u);const a=b.allies.filter(v=>v.hull>0).sort((v,w)=>v.hull/v.maxHull-w.hull/w.maxHull)[0];if(a){a.hull=Math.min(a.maxHull,a.hull+a.maxHull*.08);combatLog(b,'🦀 '+P.name+' divora i rottami e ripara '+a.name)}}
+  const want=Math.atan2(ty-P.y,tx-P.x);let d=want-P.ang;d=Math.atan2(Math.sin(d),Math.cos(d));P.ang+=Math.max(-dt*2,Math.min(dt*2,d));
+  const L=Math.hypot(tx-P.x,ty-P.y);if(L>P.size*.5){P.x+=Math.cos(P.ang)*Math.min(spd,L*2)*dt;P.y+=Math.sin(P.ang)*Math.min(spd,L*2)*dt}}
+ if(typeof drawBattleArena==='function'){const _a2=drawBattleArena;drawBattleArena=function(c,b){const r=_a2.apply(this,arguments);
+  try{const P=b&&b.pet;if(P){if(!b.result)stepPet(b);LD().drawBeast(c,P.x,P.y,P.ang,P.size,P.sp,b.time,false,P.sulk?.55:1,b.time<P.rage?1.8:1);
+   if(b.result&&P.leave&&!P.gone){P.gone=1;setTimeout(()=>petLeave('hurt'),2500)}}}catch(e){}return r}}
+
 })();

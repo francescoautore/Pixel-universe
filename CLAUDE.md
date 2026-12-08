@@ -195,3 +195,6 @@ Gioco HTML diviso in moduli. `src/` contiene i pezzi, `template.html` la struttu
 ## v6.24
 - Leviatani ridisegnati (src/81: `spineOf`/`bodyPath`/`bodyFill`, sagome lisce con chiaroscuro, pinne, creste, bioluminescenza; anelli con `drawRing`); nomi deterministici (`nameFor`). Tavola delle specie: /home/claude/t/palette.py (non nel repo) disegna con `__levDraw`.
 - Ecologia e balenieri in src/82 (vedi sopra).
+
+## v6.25
+- Leviatano allevato in battaglia (src/82, `b.pet`): non muore mai (i colpi lo attraversano). Piccolo (<30 giorni) si nasconde dietro l'ammiraglia, se i nemici lo colpiscono la flotta fa +30% danni per 6 s (`damageCombatShip` avvolto); giovane (<120) morde i nemici vicini all'ammiraglia; adulto: morsi più forti + dono di specie (balena scudo che assorbe i colpi nemici, spazzino mangia i rottami nemici e ripara la nave più danneggiata, cantore fa fallire il 25% dei colpi nemici). Colpito dai tuoi: non combatte più per quella battaglia (`sulk`), dopo 5 volte se ne va. A 180 giorni è adulto e torna libero (`petLeave`, `state.levPetGone`). Stadio sull'etichetta in mappa.
