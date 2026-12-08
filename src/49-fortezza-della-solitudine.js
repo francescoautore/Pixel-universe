@@ -965,6 +965,7 @@ quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil
   const h0=P(cam.yaw,0),yH=h0?h0[1]:(cam.pitch>0?RH*2:-RH),t1=P(cam.yaw,1.2),yTop=t1?t1[1]:-RH;
   const g=c.createLinearGradient(0,Math.min(yTop,yH-1),0,yH);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(hor));c.fillStyle=g;c.fillRect(0,0,RW,RH);
   const ovc=clamp((w.storm-.3)/.45,0,1),night=1-sun.dayL,clear=(1-w.storm*.85)*(1-ovc*.95);
+   try{window.__fzSkyRing&&window.__fzSkyRing(c,sc,P,sun,clear)}catch(e){} // v6.24: un cingimondo attorno al pianeta della Fortezza si vede in cielo
   if(night>.05){
    for(const st of sc.stars){if(!span(st.az))continue;const q=P(st.az,st.el);if(!q)continue;const a=night*clear*(.35+.65*st.m)*(.6+.4*Math.sin(sc.time*2+st.m*40));if(a<.05)continue;c.fillStyle=rgb([235,238,255],a.toFixed(2));c.fillRect(q[0],q[1],st.m>.9?2:1,st.m>.9?2:1)}
    if(sc.env.cold&&clear>.25){

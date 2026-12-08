@@ -1,0 +1,185 @@
+/* ───────── v6.24 · Ecologia dei leviatani e balenieri ─────────
+   - Spazzini: mangiano davvero solo i rottami già depredati (nubi `looted`); sulle altre nubi fanno finta. Le battaglie li attirano.
+   - Corona vivente molestata (colpi sulla stella in battaglia o fuocina): la stella erutta brillamenti per 8 giorni.
+   - Cingimondo attorno al pianeta della Fortezza: si vede in cielo dalle vetrate (window.__fzSkyRing, chiamato da src/49).
+   - Colonia sul dorso dei geodi vecchi: compra minerali a +40%, vende un cristallo vivo ogni 10 giorni.
+   - Carcasse: leviatani morti (di vecchiaia, uno ogni 25 sistemi, o cacciati) da abbordare come le navi abbandonate.
+   - Rotte del canto: dove ci sono balene il salto costa il 40% in meno. Cantore sentinella: avverte dei pirati vicini.
+   - Pellegrini: seguirli da vicino per ~25 s rivela la rotta verso un'altra galassia.
+   - Balenieri (bracconieri) nei sistemi dei leviatani: scacciarli libera il branco, che ti segue per qualche giorno;
+     altrimenti ogni tanto uccidono un esemplare. Mercato nero dell'ambra di leviatano.
+   - Nuova nave «Baleniera cosmica» (famiglia Militare) con fuocina e cavo: puoi cacciare, con conseguenze (rancore del branco,
+     reputazione, piccoli orfani: uno ti segue e cresce con te). */
+(function(){
+ 'use strict';
+ const TAU=Math.PI*2,hs=n=>{n=Math.imul(n^n>>>16,0x7feb352d);n=Math.imul(n^n>>>15,0x846ca68b);return (n^n>>>16)>>>0};
+ const day=()=>state.day||0,LD=()=>window.__levDraw,pods=si=>window.__levPods?window.__levPods(si):[],alive=P=>window.__levAlive?window.__levAlive(P):P.members;
+ const has=(si,k)=>pods(si).some(P=>P.sp.k===k&&alive(P).length);
+ const W2S=(x,y)=>{const cam=systemCameraCenter(),z=state.zoom;return {x:(x-cam.x)*z+W/2,y:(y-cam.y)*z+H/2}};
+ const sunR=si=>{try{return sunRadiusFor(systems[si])}catch(e){return 380}};
+ const fmt=n=>Math.round(n).toLocaleString('it-IT');
+
+ /* ── nave baleniera ── */
+ const WHALER=shipTypes.length;
+ shipTypes.push({name:'Baleniera cosmica',family:'Militare',style:'Industriale',tier:1,price:16000,capacity:45,speed:150,power:26,troops:8,variety:77,whaler:true});
+ const whalers=()=>{try{return formation().filter(s=>shipTypes[s.type]&&shipTypes[s.type].whaler).length}catch(e){return 0}};
+ // la fuocina sulla prua e il tamburo del cavo, disegnati sopra lo sprite
+ if(typeof spriteForShip==='function'){const _sp=spriteForShip,cache=new WeakMap();spriteForShip=function(ship,i){const cv=_sp.apply(this,arguments);
+  try{if(!ship||ship.type!==WHALER||!cv)return cv;if(cache.has(cv))return cache.get(cv);const o=document.createElement('canvas');o.width=cv.width;o.height=cv.height;const c=o.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(cv,0,0);
+   const w=cv.width,h=cv.height,cx=w/2;c.fillStyle='#3a3026';c.fillRect(cx-1,0,2,h*.3);c.fillStyle='#d9c08a';c.beginPath();c.moveTo(cx,0);c.lineTo(cx-3,5);c.lineTo(cx+3,5);c.fill();
+   c.fillStyle='#5a4632';c.fillRect(cx-5,h*.34,10,6);c.fillStyle='#c9a36a';for(let k=0;k<3;k++)c.fillRect(cx-5,h*.34+1+k*2,10,1);cache.set(cv,o);return o}catch(e){return cv}}}
+
+ /* ── spazzini: mangiano solo i rottami depredati ── */
+ function eat(si,amount){const cl=(state.debrisClouds||{})[si];if(!cl||!cl.length||!has(si,'spazzino'))return;
+  for(let i=cl.length-1;i>=0;i--){const c=cl[i];if(!c.looted)continue;c.n-=amount;if(c.n<12){cl.splice(i,1);if(si===state.system)toast('🦀 Gli spazzini hanno ripulito la nube di rottami')}}}
+ let lastDay=null,eatTick=0;
+ setInterval(()=>{try{if(typeof state==='undefined'||!state)return;
+  if(lastDay!==null&&day()>lastDay){const d=day()-lastDay;for(const k of Object.keys(state.debrisClouds||{}))eat(+k,3*d)}lastDay=day();
+  if(state.mode==='system'&&(++eatTick)%4===0)eat(state.system,1)}catch(e){}},1500);
+ // le battaglie attirano gli spazzini
+ if(typeof finishBattle==='function'){const _f=finishBattle;finishBattle=function(outcome){const b=battle;
+  try{if(b&&!b.result){const lost=(b.enemies||[]).filter(u=>u.hull<=0).length+(b.allies||[]).filter(u=>u.hull<=0&&!u.drone).length;
+   if(lost&&!has(b.system,'spazzino')&&Math.random()<.35)(state.levVisitors??={})[b.system]={seed:(Math.random()*1e6)|0,until:day()+6};
+   if(b.whalerPod&&outcome==='victory'){const id=b.whalerPod;(state.levSaved??={})[id]=day();(state.levFriends??={})[id]=day()+3;
+    for(const P of pods(b.system))if(P.id===id)for(const m of P.members)if(state.levGrudge)delete state.levGrudge[m.id];
+    state.credits+=400;setTimeout(()=>toast('🐋 Il branco è libero: per qualche giorno ti seguirà'),1500);log('🐋 Balenieri scacciati: il branco è libero')}}}catch(e){}
+  return _f.apply(this,arguments)}}
+
+ /* ── corona vivente molestata → brillamenti ── */
+ const raging=si=>{const r=(state.starRage||{})[si];return r!=null&&day()-r<8};
+ function rage(si,why){(state.starRage??={})[si]=day();try{log('☀️ '+why)}catch(e){}}
+ let flareAt=0,flareToast=0;
+ if(typeof drawBattleArena==='function'){const _a=drawBattleArena;drawBattleArena=function(c,b){const r=_a.apply(this,arguments);
+  try{if(!b||b.result)return r;
+   // colpi sulla stella in un sistema con la corona
+   if(b.surfaceHits&&has(b.system,'corona')&&!raging(b.system)){b._sh=b._sh||new WeakSet();let n=b._starHits||0;for(const h of b.surfaceHits)if(h.kind==='star'&&!b._sh.has(h)){b._sh.add(h);n++}b._starHits=n;
+    if(n>=12){rage(b.system,'La corona vivente si agita: la stella erutta');combatLog(b,'☀️ La corona vivente si agita: la stella erutta brillamenti')}}
+   if(raging(b.system)&&b.time>(b._flareAt||6)){b._flareAt=b.time+7;const pool=b.allies.concat(b.enemies).filter(u=>u.hull>0&&!u.fled);if(pool.length){const u=pool[Math.floor(Math.random()*pool.length)];
+    damageCombatShip(b,u,{damage:Math.round((u.maxHull||100)*.12),torpedo:true,x:u.x,y:u.y,tint:'#ffcf6b',shooter:null,angle:0});combatLog(b,'☀️ Un brillamento investe '+u.name)}}}catch(e){}
+  return r}}
+
+ /* ── cielo della Fortezza: l'anello vivente ── */
+ window.__fzSkyRing=(c,sc,P,sun,clear)=>{
+  if(sc.si==null||sc.modules)return;const R=pods(sc.si).find(p=>p.attach==='planet'&&p.pj===sc.pi&&alive(p).length);if(!R)return;
+  const sp=R.sp,t=sc.time,a0=(R.seed%628)/100,pts=[];
+  for(let az=0;az<=TAU+.001;az+=.025){const el=.26+.2*Math.sin(az+a0);const q=P(az,el);pts.push(q)}
+  const night=1-sun.dayL,Wd=Math.max(5,c.canvas.width/(c.getTransform().a||1)*.02);
+  c.save();c.lineCap='round';
+  const run=(col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();let pen=false;for(const q of pts){if(!q){pen=false;continue}if(!pen){c.moveTo(q[0],q[1]);pen=true}else c.lineTo(q[0],q[1])}c.stroke()};
+  run('rgba(0,0,0,'+(.25+.25*clear).toFixed(2)+')',Wd*1.6);run(sp.body,Wd);run('rgba(255,255,255,'+(.06+.06*sun.dayL).toFixed(2)+')',Wd*.25);
+  c.globalCompositeOperation='lighter';c.fillStyle=sp.glow;
+  for(let i=0;i<pts.length;i+=6){const q=pts[(i+Math.floor(t*2))%pts.length];if(!q)continue;c.globalAlpha=(.25+.6*night)*(.5+.5*Math.sin(t*1.5+i));c.beginPath();c.arc(q[0],q[1],Wd*.22,0,TAU);c.fill()}
+  c.restore()};
+
+ /* ── carcasse ── */
+ function carcasses(si){const out=[];const h=hs(si*101+3);
+  if(h%25===0&&systems[si]&&systems[si].planets){const sp=LD().LEV[h%LD().LEV.length];if(sp.shape!=='ring'){let R=1400;try{for(const p of activePlanets(systems[si])){const q=planetPos(p);R=Math.max(R,Math.hypot(q.x,q.y))}}catch(e){}
+   const a=(h%628)/100;out.push({id:'carc_'+si,si,sp,name:sp.n,x:Math.cos(a)*(R+700),y:Math.sin(a)*(R+700),ang:a+1,size:sp.max*.6,seed:h})}}
+  for(const [id,d] of Object.entries(state.levDead||{}))if(d.si===si&&d.x!=null){const sp=LD().SP[d.k];if(sp)out.push({id:'carc_'+id,si,sp,name:d.name||sp.n,x:d.x,y:d.y,ang:d.a||0,size:d.size||120,seed:hs(id.length*7+d.day)})}
+  return out}
+ function drawCarcass(c,o,sx,sy,sz,t){const ca=Math.cos(o.ang),sa=Math.sin(o.ang),L=sz*3.2,done=(state.derelictsDone||{})[o.id];c.save();
+  c.strokeStyle=done?'rgba(150,145,135,.55)':'#bdb6a6';c.lineCap='round';c.lineWidth=Math.max(1,sz*.08);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-ca*L,sy-sa*L);c.stroke();
+  for(let i=1;i<12;i++){const u=i/12,px=sx-ca*L*u,py=sy-sa*L*u,r=sz*.6*Math.sin(Math.PI*Math.min(1,u*1.1+.05))*(1-u*.4);c.lineWidth=Math.max(.6,sz*.04);
+   for(const sd of [1,-1]){c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px-sa*sd*r*.8+ca*r*.2,py+ca*sd*r*.8+sa*r*.2,px-sa*sd*r-ca*r*.35,py+ca*sd*r-sa*r*.35);c.stroke()}}
+  c.fillStyle='#cfc7b4';c.beginPath();c.moveTo(sx-sa*sz*.22,sy+ca*sz*.22);c.lineTo(sx+ca*sz*.55,sy+sa*sz*.55);c.lineTo(sx+sa*sz*.22,sy-ca*sz*.22);c.closePath();c.fill();c.fillStyle='#0a0a0c';c.beginPath();c.arc(sx+ca*sz*.15-sa*sz*.09,sy+sa*sz*.15+ca*sz*.09,sz*.05,0,TAU);c.fill();
+  c.font='10px monospace';c.textAlign='center';c.fillStyle=done?'rgba(160,160,160,.7)':'rgba(230,220,200,.85)';c.fillText('☠ Carcassa di '+o.name+(done?' · ripulita':''),sx-ca*L*.5,sy-sa*L*.5+sz*.9+12);c.restore()}
+
+ /* ── balenieri ── */
+ function poachTarget(P){if(P.attach||P.visitor||P.cross)return null;const w=Math.floor(day()/7);if(hs(P.seed+w*31)%3!==0)return null;if(((state.levSaved||{})[P.id]??-99)>=w*7)return null;
+  const A=alive(P);if(!A.length)return null;return A[hs(P.seed+w)%A.length]}
+ function poachKill(P){const w=Math.floor(day()/7),m=poachTarget(P);if(!m||hs(P.seed+w*7)%10>=3||day()<w*7+5)return;const pm=window.__levPosMap.get(m.id);
+  (state.levDead??={})[m.id]={day:day(),si:P.si,k:P.sp.k,name:m.name||P.sp.n,x:pm?pm.x:null,y:pm?pm.y:null,a:pm?pm.a:0,size:pm?pm.size:100,by:'poachers'};
+  if(pm)toast('🩸 I balenieri hanno ucciso '+(m.name||'un esemplare di '+P.sp.n.toLowerCase()))}
+ const sprites=new Map();function whalerSprite(k){if(!sprites.has(k)){try{sprites.set(k,npcSprite(-1,'#c9a36a','Pirata',k+11))}catch(e){sprites.set(k,null)}}return sprites.get(k)}
+ const marks=[]; // bersagli toccabili disegnati in questo fotogramma
+ function amberMarket(id){const html='<h2>🏴‍☠️ Balenieri</h2><p>Arpioni, cavi e stive piene di ambra di leviatano. Fanno affari con chiunque paghi.</p><div class="actions">'+
+   '<button id="lvB">⚔️ Scacciali</button>'+(state.credits>=1400?'<button id="lvBuy">Compra ambra · 1.400 cr</button>':'')+((state.levAmber||0)>0?'<button id="lvSell">Vendi ambra ('+state.levAmber+') · 1.100 cr l’una</button>':'')+'</div>';
+  openMenu('whalers:'+id,()=>amberMarket(id),html);
+  const P=pods(state.system).find(p=>p.id===id),owner=systems[state.system].owner,shame=()=>{try{if(owner>=0)improvePlayerStanding(owner,-3)}catch(e){}};
+  const q=s=>document.getElementById(s);
+  q('lvB')&&(q('lvB').onclick=()=>{close();try{deployBattle({kind:'pirate',count:2+hs(P?P.seed:1)%2,hull:85,shield:24,power:Math.max(14,Math.round(fleetPower()*.15)),reward:260,enemy:-1,name:'Balenieri',color:'#c9a36a',whalerPod:id})}catch(e){}});
+  q('lvBuy')&&(q('lvBuy').onclick=()=>{state.credits-=1400;state.levAmber=(state.levAmber||0)+1;shame();toast('🟠 Ambra di leviatano · '+state.levAmber+' in stiva');save(0,false);amberMarket(id)});
+  q('lvSell')&&(q('lvSell').onclick=()=>{const n=state.levAmber;state.credits+=n*1100;state.levAmber=0;shame();toast('💰 Ambra venduta: +'+fmt(n*1100)+' cr');save(0,false);amberMarket(id)})}
+
+ /* ── fuocina della baleniera ── */
+ let hunt=null;
+ function harpoon(q){const m=q.m,P=q.P,pm=window.__levPosMap.get(m.id);if(!pm)return;close();
+  hunt={id:m.id,P,m,t0:performance.now(),dur:14000,si:state.system};toast('🪢 Fuocina a segno: '+(m.name||P.sp.n)+' tira il cavo!');try{playSfx&&playSfx('hit')}catch(e){}}
+ function endHunt(){const h=hunt;hunt=null;if(!h||h.si!==state.system)return;const m=h.m,P=h.P,sp=P.sp,pm=window.__levPosMap.get(m.id)||{x:state.x,y:state.y,size:100,a:0};
+  const grudgeAll=()=>{state.levGrudge??={};for(const x of alive(P))state.levGrudge[x.id]=day()};
+  const owner=systems[state.system].owner;try{if(owner>=0)improvePlayerStanding(owner,-5)}catch(e){}
+  if(P.attach){if(sp.k==='corona')rage(state.system,'La corona vivente ferita fa eruttare la stella');grudgeAll();toast('🪢 Il cavo si spezza: '+sp.n+' è troppo grande');return}
+  const age=m.age+day(),p=Math.max(.12,Math.min(.9,.8-age/sp.life*.7+(whalers()-1)*.1));
+  if(Math.random()<p){const calves=[];try{for(const P2 of [P]){const moms=alive(P2).filter(x=>x.sex==='f');if(moms.includes(m)&&sp.calves)calves.push(1)}}catch(e){}
+   (state.levDead??={})[m.id]={day:day(),si:state.system,k:sp.k,name:m.name||sp.n,x:pm.x,y:pm.y,a:pm.a,size:pm.size,by:'player'};
+   const amber=Math.max(1,Math.round(pm.size/70));state.levAmber=(state.levAmber||0)+amber;grudgeAll();
+   if(calves.length&&!state.levPet)state.levPet={k:sp.k,born:day()-2,name:'Piccolo di '+(m.name||sp.n),id:m.id+'_orfano'};
+   toast('🐋 '+(m.name||sp.n)+' è morto · +'+amber+' ambra'+(calves.length?' · il suo piccolo ora segue te':''));log('🐋 Caccia: '+(m.name||sp.n)+' ucciso, '+amber+' ambra');
+  }else{state.levGrudge??={};state.levGrudge[m.id]=day();try{const s=state.ships[0];s.crew.condition=Math.max(10,(s.crew.condition??100)-8)}catch(e){}toast('🪢 Il cavo si spezza: '+(m.name||sp.n)+' si libera ed è furioso')}
+  try{save(0,false)}catch(e){}}
+
+ /* ── tocco su un leviatano: colonia sul geode, fuocina ── */
+ window.__levTapHook=q=>{if(q.calf)return false;const m=q.m,P=q.P,sp=P.sp,pm=window.__levPosMap.get(m.id);if(!pm)return false;
+  const d=Math.hypot(pm.x-state.x,pm.y-state.y),near=d<900,colony=sp.k==='geode'&&m.age+day()>sp.life*.5,canHunt=whalers()>0&&!hunt;
+  if(!(colony||canHunt))return false;if(!near){toast('🐋 '+(m.name||sp.n)+' · avvicinati'+(colony?' per attraccare alla colonia':' per la fuocina'));return true}
+  let html='<h2>🐋 '+(m.name||sp.n)+'</h2><p>'+sp.n+' · '+fmt(m.age+day())+' anni.</p><div class="actions">';
+  if(colony){const last=(state.geodeShop||{})[m.id]??-99;html+='<button id="lvCol1">🏙️ Vendi minerali alla colonia (+40%)</button>'+(day()-last>=10&&state.credits>=2500?'<button id="lvCol2">💎 Compra un cristallo vivo · 2.500 cr</button>':'')}
+  if(canHunt)html+='<button id="lvHarp">🎯 Lancia la fuocina</button>';
+  html+='</div>';openMenu('lev:'+m.id,()=>window.__levTapHook(q),html);const g=s=>document.getElementById(s);
+  g('lvCol1')&&(g('lvCol1').onclick=()=>{const n=state.cargo[0]||0;if(!n){toast('Niente minerali in stiva');return}const cr=Math.round(n*42);state.cargo[0]=0;state.credits+=cr;toast('🏙️ La colonia compra '+n+' minerali · +'+fmt(cr)+' cr');save(0,false);close()});
+  g('lvCol2')&&(g('lvCol2').onclick=()=>{state.credits-=2500;(state.geodeShop??={})[m.id]=day();let r='';try{r=window.relicLootRaw('ignota',[30,45,25],'art')}catch(e){}toast('💎 Cristallo vivo: '+r);save(0,false);close()});
+  g('lvHarp')&&(g('lvHarp').onclick=()=>harpoon(q));return true};
+
+ /* ── mappa del sistema: carcasse, balenieri, brillamenti, cavo della fuocina, orfano ── */
+ let pilgrimAcc=0,lastPT=performance.now(),petPos=null;
+ if(typeof draw==='function'){const _draw=draw;draw=function(){_draw.apply(this,arguments);
+  try{if(state.mode!=='system')return;const now=performance.now(),t=now/1000,z=state.zoom,si=state.system,dt=Math.min(.1,(now-lastPT)/1000);lastPT=now;marks.length=0;
+   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+   // brillamenti della stella
+   if(raging(si)){const S=W2S(0,0),R=sunR(si)*z;ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<5;k++){const a=t*.2+k*1.3,ph=(t*.35+k*.2)%1,L=R*(1.3+ph*1.6);ctx.strokeStyle='rgba(255,190,90,'+(.45*(1-ph)).toFixed(2)+')';ctx.lineWidth=Math.max(1.5,R*.06*(1-ph));
+     ctx.beginPath();ctx.moveTo(S.x+Math.cos(a)*R,S.y+Math.sin(a)*R);ctx.quadraticCurveTo(S.x+Math.cos(a+.25)*L,S.y+Math.sin(a+.25)*L,S.x+Math.cos(a+.5)*R*1.02,S.y+Math.sin(a+.5)*R*1.02);ctx.stroke()}ctx.restore();
+    if(Math.hypot(state.x,state.y)<sunR(si)*5&&now>flareAt){flareAt=now+5000;try{const s=state.ships[0];s.crew.condition=Math.max(10,(s.crew.condition??100)-1)}catch(e){}if(now>flareToast){flareToast=now+60000;toast('☀️ Brillamento: i motori soffrono vicino alla stella')}}}
+   // carcasse
+   for(const o of carcasses(si)){const p=W2S(o.x,o.y),sz=Math.max(6,o.size*z*.6);if(p.x<-sz*6||p.y<-sz*6||p.x>W+sz*6||p.y>H+sz*6)continue;drawCarcass(ctx,o,p.x,p.y,sz,t);marks.push({kind:'carc',o,x:p.x,y:p.y,r:Math.max(26,sz*1.5)})}
+   // balenieri al lavoro
+   for(const P of pods(si)){poachKill(P);const m=poachTarget(P);if(!m)continue;const pm=window.__levPosMap.get(m.id);if(!pm)continue;const c0=W2S(pm.x,pm.y);
+    for(let k=0;k<2;k++){const a=t*.15+k*Math.PI+hs(P.seed)%6,d=pm.size*2.6+60,wx=pm.x+Math.cos(a)*d,wy=pm.y+Math.sin(a)*d,s=W2S(wx,wy),sp=whalerSprite(k),sc=Math.max(.3,z)*.8;
+     ctx.strokeStyle='rgba(220,200,160,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.quadraticCurveTo((s.x+c0.x)/2+Math.sin(t*3+k)*6,(s.y+c0.y)/2+8,c0.x,c0.y);ctx.stroke();
+     if(sp){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(c0.y-s.y,c0.x-s.x)+Math.PI/2);ctx.drawImage(sp,-sp.width/2*sc,-sp.height/2*sc,sp.width*sc,sp.height*sc);ctx.restore()}
+     marks.push({kind:'poach',P,x:s.x,y:s.y,r:28})}
+    ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(230,190,140,.9)';ctx.fillText('🏴‍☠️ Balenieri',c0.x,c0.y-pm.size*z*1.6-14)}
+   // cavo della fuocina
+   if(hunt&&hunt.si===si){const pm=window.__levPosMap.get(hunt.id);const k=(now-hunt.t0)/hunt.dur;if(pm){const a=W2S(state.x,state.y),b=W2S(pm.x,pm.y);ctx.strokeStyle='rgba(230,210,170,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2+Math.sin(t*9)*10,(a.y+b.y)/2+Math.cos(t*7)*10,b.x,b.y);ctx.stroke();
+     const dx=pm.x-state.x,dy=pm.y-state.y,L=Math.hypot(dx,dy)||1;if(L>200){state.x+=dx/L*Math.min(60,L-200)*dt;state.y+=dy/L*Math.min(60,L-200)*dt}}
+    if(k>=1||!pm)endHunt()}
+   // l'orfano adottato
+   if(state.levPet){const pet=state.levPet,sp=LD().SP[pet.k];if(sp){const want={x:state.x-Math.cos(t*.4)*140,y:state.y-Math.sin(t*.4)*140};petPos=petPos||want;petPos.x+=(want.x-petPos.x)*Math.min(1,dt*1.5);petPos.y+=(want.y-petPos.y)*Math.min(1,dt*1.5);
+     const p=W2S(petPos.x,petPos.y),size=LD().sizeAt(sp,Math.max(1,day()-pet.born))*.6*z;LD().drawBeast(ctx,p.x,p.y,Math.atan2(state.y-petPos.y,state.x-petPos.x),Math.max(4,size),sp,t,false,.95,1);
+     ctx.font='9px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(170,230,255,.8)';ctx.fillText(pet.name,p.x,p.y+Math.max(4,size)*1.8+10)}}
+   ctx.restore();
+   // pellegrini: seguirli da vicino rivela la rotta per un'altra galassia
+   const PG=pods(si).find(P=>P.cross&&alive(P).length);if(PG){const pm=window.__levPosMap.get(alive(PG)[0].id);if(pm&&Math.hypot(pm.x-state.x,pm.y-state.y)<1100)pilgrimAcc+=dt;else pilgrimAcc=Math.max(0,pilgrimAcc-dt*.5);
+    if(pilgrimAcc>25&&(state.pilgrimDone||{})[PG.id]!==day()){pilgrimAcc=0;(state.pilgrimDone??={})[PG.id]=day();
+     let g0=-1;try{g0=galaxyOfSystem(si)}catch(e){}const here=systems[si];
+     const ids=systems.map((s,i)=>i).filter(i=>systems[i]&&systems[i].planets&&!state.discovered.includes(i)&&(()=>{try{return galaxyOfSystem(i)!==g0}catch(e){return true}})()).sort((a,b)=>Math.hypot(systems[a].x-here.x,systems[a].y-here.y)-Math.hypot(systems[b].x-here.x,systems[b].y-here.y)).slice(0,4);
+     for(const i of ids)discoverSystem(i);toast(ids.length?'🐋 Seguendo i pellegrini hai trovato la rotta verso '+ids.map(i=>systems[i].name).join(', '):'🐋 I pellegrini se ne vanno verso stelle che conosci già')}}
+  }catch(e){}}}
+ // tocchi: carcasse e balenieri
+ try{let down=null;C.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},true);
+  C.addEventListener('pointerup',e=>{const d0=down;down=null;if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>10||state.mode!=='system')return;if(battle&&!battle.result)return;
+   const r=C.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+   for(const mk of marks){if(Math.hypot(mk.x-sx,mk.y-sy)>mk.r)continue;e.stopImmediatePropagation();
+    if(mk.kind==='poach'){amberMarket(mk.P.id);return}
+    if(mk.kind==='carc'){const o=mk.o;if((state.derelictsDone||{})[o.id]){toast('☠ La carcassa è già stata ripulita');return}
+     if(Math.hypot(o.x-state.x,o.y-state.y)>500){toast('☠ Carcassa di '+o.name+' · avvicinati per entrarci');return}
+     try{window.__derelicts.startCustom({id:o.id,name:'Carcassa di '+o.name,seed:o.seed,si:state.system,ang:0},[])}catch(err){}return}}},true)}catch(e){}
+
+ /* ── rotte del canto e cantore sentinella ── */
+ if(typeof jump==='function'){const _j=jump;jump=function(id,cost){try{if(id!==state.system&&has(state.system,'balena')&&cost>0){cost=Math.round(cost*.6);toast('🐋 Segui il canto delle balene: salto più economico')}}catch(e){}return _j.call(this,id,cost)}}
+ const warned=new Map();
+ setInterval(()=>{try{if(typeof state==='undefined'||state.mode!=='system'||!has(state.system,'cantore'))return;
+  for(const n of traffic){if(n.role!=='Pirata'||n.hidden||n.dead)continue;const p=npcPosition(n),d=Math.hypot(p.x-state.x,p.y-state.y);const key=state.system+':'+n.id+':'+day();
+   if(d<3000&&!warned.has(key)){warned.set(key,1);const a=Math.atan2(p.y-state.y,p.x-state.x),dir=['➡️ a est','↘️ a sud-est','⬇️ a sud','↙️ a sud-ovest','⬅️ a ovest','↖️ a nord-ovest','⬆️ a nord','↗️ a nord-est'][((Math.round(a/(Math.PI/4))%8)+8)%8];
+    toast('🎵 Il cantore ha sentito dei pirati '+dir);break}}}catch(e){}},6000);
+ window.__whaler={type:WHALER,hunt:()=>hunt,carcasses,raging};
+})();

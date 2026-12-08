@@ -219,7 +219,7 @@
   const had=f?{c:f.cargo.reduce((a,b)=>a+b,0),s:f.scrap,cr:f.credits}:null;
   const r=_recover.apply(this,arguments);
   try{const g=state.wreckFields?.[sys];const took=!had?false:!g?true:(action==='cargo'?g.cargo.reduce((a,b)=>a+b,0)<had.c:(g.scrap<had.s||g.credits<had.cr));
-   if(took)startTractor(new Set(action==='cargo'?['cargo']:['scrap']),sys)}catch(e){}
+   if(took){startTractor(new Set(action==='cargo'?['cargo']:['scrap']),sys);const cl=clouds()[sys]||[];const c=cl.slice().sort((a,b)=>Math.hypot(a.x-state.x,a.y-state.y)-Math.hypot(b.x-state.x,b.y-state.y))[0];if(c)c.looted=state.day}}catch(e){} // v6.24: nube depredata = gli spazzini possono mangiarla
   return r;
  };
  if(typeof window.relicSearch==='function'){const _rs=window.relicSearch;window.relicSearch=function(src){const r=_rs.apply(this,arguments);try{if(src==='wreck')startTractor(new Set(['relic']))}catch(e){}return r}}

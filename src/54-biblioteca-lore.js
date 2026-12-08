@@ -162,7 +162,7 @@
   if(k%2===0||!L.length){const s=SPS[Math.floor(k/2)%SPS.length],where=L.filter(l=>l.kind===s.n).slice(0,3).map(l=>l.system);
    return {g:'creature',m:'eye',lev:1,title:'Bestiario dei leviatani: '+s.n,author:au,pages:[
     s.n+'. Carattere: '+s.char+'. Si nutre di '+s.diet+'. Vive fino a '+s.life.toLocaleString('it-IT')+' anni, e non smette mai di crescere: i più giovani sono grandi come una nave, i più vecchi, di rado, più di un pianeta.',
-    'Comportamento: '+s.beh+'.',
+    'Comportamento: '+s.beh+'. '+({balena:'Chi segue il loro canto salta tra le stelle spendendo meno.',cantore:'Avverte i capitani quando sente arrivare i pirati.',spazzino:'Mangia solo i rottami già depredati: sulle nubi intatte fa soltanto finta.',geode:'I più vecchi portano una colonia sul dorso, che commercia con chi attracca.',pellegrino:'Chi li segue da vicino trova la rotta verso un’altra galassia.',corona:'Se qualcuno la molesta, la sua stella erutta per giorni.',cingimondo:'Dai pianeti che abbraccia lo si vede attraversare il cielo.'}[s.k]||''),
     'Amore: '+s.mate+'. Prole: '+s.prole+'.',
     (where.length?'Avvistamenti certi: '+where.join(', ')+'. ':'Non ne è stato ancora avvistato nessuno da queste parti. ')+warn]}}
   const l=L[k%L.length],s=SPS.find(x=>x.n===l.kind)||SPS[0];
