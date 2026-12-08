@@ -45,14 +45,41 @@
    mate:'una volta ogni mille anni i cristalli di due geodi si fondono',prole:'un uovo di pietra lasciato nella fascia, che si schiude dopo secoli'},
   {k:'pellegrino',n:'Pellegrino intergalattico',body:'#1c2034',glow:'#a8c4ff',shape:'pilgrim',seg:18,fat:.9,hab:'migrate',life:30000,min:60,max:420,pod:[4,8],calves:1,period:90,
    diet:'nulla: vive delle riserve accumulate in millenni',char:'solenne, sempre in viaggio',beh:'migra in mandrie tra una galassia e l’altra e attraversa i sistemi di confine',
-   mate:'si accoppia durante il viaggio, senza fermarsi',prole:'i piccoli nascono in volo e crescono dentro la mandria'}];
+   mate:'si accoppia durante il viaggio, senza fermarsi',prole:'i piccoli nascono in volo e crescono dentro la mandria'},
+  // v6.28 · cinque specie misteriose
+  {k:'tessitrice',n:'Tessitrice di orbite',body:'#2b2633',glow:'#e8d9ff',shape:'weaver',seg:6,fat:.6,hab:'outer',life:7000,min:30,max:300,pod:[1,1],calves:2,period:80,
+   diet:'comete che restano impigliate nelle reti che tende tra le lune',char:'paziente, ossessionata dalla simmetria',beh:'tende fili lunghi migliaia di chilometri tra le lune e li ripara ogni notte; se una nave ne spezza uno, lo rifà identico, nodo per nodo',
+   mate:'la femmina tesse una rete-corredo e il maschio deve attraversarla senza romperne un filo, altrimenti viene mangiato',prole:'due piccoli chiusi in un bozzolo di fili, che per i primi secoli sono un filo solo',
+   cycle:'Nasce come un unico filo luminoso e ogni secolo aggiunge un filo al proprio corpo. Muore disfacendosi: i suoi fili diventano una nebulosa sottile, a righe, che le altre tessitrici usano come telaio.',
+   lore:'I navigatori antichi credevano che le orbite dei pianeti le avesse tessute lei. I Vhel’Nur dicono che è vero, ma solo per le orbite sbagliate.'},
+  {k:'eco',n:'Eco postumo',body:'#26303e',glow:'#d6f0ff',shape:'ghost',seg:14,fat:1,hab:'drift',life:5000,min:20,max:520,pod:[1,1],calves:0,period:500,rev:true,
+   diet:'i ricordi delle navi che sfiora: chi gli passa accanto perde l’ultimo minuto',char:'malinconico, sembra riconoscerti',beh:'vive all’indietro nel tempo e si lascia davanti copie trasparenti dei punti in cui sarà',
+   mate:'si accoppia una volta sola, con un esemplare che per lui è il futuro e per l’altro è il passato',prole:'nessuna: i suoi piccoli sono i suoi genitori, visti dall’altra parte del tempo',
+   cycle:'Compare all’improvviso, vecchissimo e grande come una luna. Ogni giorno è un po’ più giovane e più piccolo; alla fine è un cucciolo e scompare nel punto esatto in cui, da qualche parte, un altro eco è appena nato vecchio.',
+   lore:'I capitani che lo incontrano giurano che li saluta come si saluta qualcuno che non si vede da tanto. Nessuno sa cosa abbiano fatto insieme, nel futuro.'},
+  {k:'cartografo',n:'Cartografo cieco',body:'#1f2a2a',glow:'#9fffe0',shape:'map',seg:10,fat:1.2,hab:'outer',life:12000,min:40,max:360,pod:[1,2],calves:1,period:150,
+   diet:'il silenzio tra le stelle: si nutre di onde gravitazionali deboli',char:'metodico e senza occhi',beh:'emette impulsi di gravità e “vede” i sistemi come mappe; sulla sua pelle si accendono come tatuaggi le rotte di ogni sistema che ha attraversato',
+   mate:'due cartografi si toccano con il ventre e si scambiano le mappe, poi si separano senza voltarsi',prole:'un piccolo che nasce con la mappa della madre già incisa addosso, e passa la vita a completarla',
+   cycle:'La larva è trasparente. La pelle si scurisce un sistema alla volta; quando non c’è più spazio per nuove rotte smette di nuotare e va alla deriva come un atlante aperto.',
+   lore:'Il «Bestiario del Cartografo Cieco» porta il suo nome: chi lo scrisse passò vent’anni a ricopiarne la pelle.'},
+  {k:'orologiaio',n:'Orologiaio',body:'#2e2418',glow:'#ffe2a0',shape:'clock',seg:6,fat:1,hab:'inner',life:60000,min:60,max:500,pod:[1,1],calves:0,period:999,
+   diet:'il tempo: vicino a lui gli orologi di bordo rallentano',char:'puntuale fino alla crudeltà',beh:'il corpo è fatto di anelli concentrici che girano a velocità diverse; batte un colpo ogni secolo e tutte le navi del sistema lo sentono nello stomaco',
+   mate:'due orologiai si avvicinano finché i loro anelli non ingranano; girano insieme per un giorno, poi si staccano portandosi via un dente dell’altro',prole:'un «tic»: un anello minuscolo che si stacca e che fra diecimila anni sarà un orologiaio',
+   cycle:'Nasce come un solo anello e ogni millennio ne aggiunge uno dentro il precedente. Muore quando l’anello più interno è così piccolo da fermarsi: allora il corpo si blocca, e lo spazio attorno resta immobile per un attimo che non finisce.',
+   lore:'Le stazioni vicine a un orologiaio tengono due ore: quella della Repubblica e quella del colpo. La seconda è sempre giusta.'},
+  {k:'matrioska',n:'Matrioska',body:'#2a1d2c',glow:'#ff9ec7',shape:'nested',seg:14,fat:1,hab:'outer',life:15000,min:40,max:440,pod:[1,2],calves:0,period:200,
+   diet:'quello che mangia sua madre, dentro di lei',char:'protettiva e un po’ claustrofobica',beh:'non partorisce: il figlio cresce attorno al genitore e lo inghiotte; sotto la pelle traslucida si vedono le generazioni precedenti, una dentro l’altra, ancora vive',
+   mate:'due matrioske si inghiottono a metà, a turno, per giorni; ne esce un solo animale con due cuori',prole:'il figlio è il guscio: cresce intorno ai genitori e li porta dentro per sempre',
+   cycle:'Al centro c’è il fondatore della stirpe; ogni generazione è più grande della precedente. Gli esemplari più vecchi contengono decine di antenati e, quando parlano sulle frequenze radio, parlano con tante voci.',
+   lore:'I Vhel’Nur dicono di discendere da una matrioska che, invece di inghiottire il genitore, lo lasciò andare.'}];
+
  const NAMES=['Vecchio Re','Madre Grigia','L’Ospite','Senzanome','Cicatrice','Lanterna','Il Lento','Vedova d’Ambra','Coro','Sette Lune','Ossa Bianche','Il Pellegrino','Ninnananna','Zanna di Brina','La Sposa','Tuono Sordo','Occhio Lungo','Ruggine','Ultimo Canto','Mareggiata','Fumo','Antica','Brace','Silenzio','Pietra Viva','Velo','Re dei Pozzi','Nonna Luna','Ferro Dolce','Eco'];
  const SP=Object.fromEntries(LEV.map(s=>[s.k,s]));
- window.__levSpecies=LEV.map(s=>({k:s.k,n:s.n,diet:s.diet,char:s.char,beh:s.beh,mate:s.mate,prole:s.prole,life:s.life,col:s.body}));
+ window.__levSpecies=LEV.map(s=>({k:s.k,n:s.n,cycle:s.cycle,lore:s.lore,rare:!!s.cycle,diet:s.diet,char:s.char,beh:s.beh,mate:s.mate,prole:s.prole,life:s.life,col:s.body}));
 
  /* ══════════ chi vive dove ══════════ */
  const nameFor=h=>NAMES[h%NAMES.length]; // deterministico: lo stesso esemplare ha sempre lo stesso nome
- const sizeAt=(sp,age)=>sp.min+(sp.max-sp.min)*(1-Math.exp(-age/(sp.life*.33)));
+ const sizeAt=(sp,age)=>sp.rev?sp.max-(sp.max-sp.min)*(1-Math.exp(-age/(sp.life*.33))):sp.min+(sp.max-sp.min)*(1-Math.exp(-age/(sp.life*.33)));
  function edgeSystem(i){try{const s=systems[i];let far=0;for(const o of systems)far=Math.max(far,Math.hypot(o.x,o.y));return Math.hypot(s.x,s.y)>far*.82}catch(e){return false}}
  const pods=new Map();
  function podsOf(si){
@@ -70,6 +97,8 @@
    const n=sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1);mk(sp,h,n,{})}}
   // mandria di pellegrini che attraversa i sistemi di confine
   {const h=hs(si*313+17);if(h%5===0&&edgeSystem(si)){const sp=SP.pellegrino;mk(sp,h,sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1),{cross:true})}}
+  // v6.28 · specie misteriose: una in un sistema su undici
+  {const h=hs(si*4441+29);if(h%11===0){const RARE=['tessitrice','eco','cartografo','orologiaio','matrioska'],sp=SP[RARE[hs(h+1)%RARE.length]];mk(sp,h,sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1),{})}}
   pods.set(si,out);return out;
  }
  // v6.24 · spazzini attirati dalle battaglie (visitatori per qualche giorno) e leviatani morti (cacciati)
@@ -234,8 +263,56 @@
    c.strokeStyle=rgba(sp.glow,(.5+.4*Math.sin(t*5))*gk);c.lineWidth=Math.max(.4,s*.015);for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(h.x+ca*s*.25+h.nx*k*s*.12,h.y+sa*s*.25+h.ny*k*s*.12);c.lineTo(h.x+ca*s*.85+h.nx*k*s*.3,h.y+sa*s*.85+h.ny*k*s*.3);c.stroke()}
    for(let r=1;r<=2;r++){const k=((t*.8+r*.5)%1);c.strokeStyle=rgba(sp.glow,.25*(1-k)*gk);c.beginPath();c.arc(h.x+ca*s*.6,h.y+sa*s*.6,s*(.4+k*1.4),ang-.8,ang+.8);c.stroke()}
    dots(c,P,W,sp,t,A,gk,.3,3);eye(c,h,W(.05)+s*.05,sp,angry,.5);
+  }else if(sh==='weaver'){
+   // tessitrice: corpo a goccia al centro di una ragnatela a raggiera tesa nello spazio
+   const ca=Math.cos(ang),sa=Math.sin(ang),N=7,RW=s*3.2,rot=ang+t*.02;
+   const spoke=i=>{const a=rot+i/N*TAU,l=RW*(.82+((i*37)%5)*.06)*(1+.02*Math.sin(t*.7+i));return {x:x+Math.cos(a)*l,y:y+Math.sin(a)*l*.86,a}};
+   c.lineWidth=Math.max(.35,s*.012);
+   for(let i=0;i<N;i++){const p=spoke(i);c.strokeStyle=rgba(sp.glow,.32*gk);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+p.x)/2+Math.sin(t+i)*s*.08,(y+p.y)/2,p.x,p.y);c.stroke()}
+   for(let r=1;r<=6;r++){const f=r/6.4;c.strokeStyle=rgba(sp.glow,(.12+.1*(r%2))*gk);c.beginPath();for(let i=0;i<=N;i++){const p=spoke(i%N),m=spoke((i+.5)%N),q={x:x+(p.x-x)*f,y:y+(p.y-y)*f};if(!i)c.moveTo(q.x,q.y);else{const pr=spoke((i-1)%N),mx=x+(m.x-x)*f*.93,my=y+(m.y-y)*f*.93;c.quadraticCurveTo(x+((pr.x+p.x)/2-x)*f*.9,y+((pr.y+p.y)/2-y)*f*.9,q.x,q.y)}}c.stroke()}
+   // gocce di rugiada luminose sui nodi
+   c.fillStyle=sp.glow;for(let i=0;i<N;i++)for(let r=2;r<=6;r+=2){const p=spoke(i),f=r/6.4;c.globalAlpha=A*(.3+.5*Math.sin(t*2+i*3+r))*gk;c.beginPath();c.arc(x+(p.x-x)*f,y+(p.y-y)*f,Math.max(.6,s*.03),0,TAU);c.fill()}c.globalAlpha=A;
+   // zampe sottili e corpo
+   c.strokeStyle=shade(sp.body,1.3);c.lineWidth=Math.max(.5,s*.035);for(let k=0;k<8;k++){const a=ang+(k<4?1:-1)*(.5+(k%4)*.38),kn=s*(.55+.1*Math.sin(t*3+k)),ft=s*(1.05+(k%4)*.08);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*kn+Math.cos(ang)*s*.2,y+Math.sin(a)*kn+Math.sin(ang)*s*.2,x+Math.cos(a)*ft,y+Math.sin(a)*ft);c.stroke()}
+   const g=c.createRadialGradient(x+ca*s*.1,y+sa*s*.1,s*.05,x,y,s*.6);g.addColorStop(0,shade(sp.body,2));g.addColorStop(1,shade(sp.body,.7));c.fillStyle=g;
+   c.beginPath();c.ellipse(x-ca*s*.18,y-sa*s*.18,s*.5,s*.34,ang,0,TAU);c.fill();c.beginPath();c.ellipse(x+ca*s*.28,y+sa*s*.28,s*.2,s*.17,ang,0,TAU);c.fill();
+   c.strokeStyle=rgba(sp.glow,.6*gk);c.lineWidth=Math.max(.4,s*.02);for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(x-ca*s*.6+(-sa)*k*s*.12,y-sa*s*.6+ca*k*s*.12);c.lineTo(x-ca*s*.3+(-sa)*k*s*.2,y-sa*s*.3+ca*k*s*.2);c.stroke()}
+   for(let k=0;k<4;k++){const ex=x+ca*s*.38+(-sa)*(k-1.5)*s*.07,ey=y+sa*s*.38+ca*(k-1.5)*s*.07;c.fillStyle=angry?'#ff3020':sp.glow;c.beginPath();c.arc(ex,ey,Math.max(.5,s*.025),0,TAU);c.fill()}
+  }else if(sh==='ghost'){
+   // eco postumo: balena trasparente che si lascia davanti copie di dove sarà
+   const base={...sp,shape:'whale'};for(let k=3;k>=1;k--){const d=s*2.2*k,xx=x+Math.cos(ang)*d,yy=y+Math.sin(ang)*d;drawBeast(c,xx,yy,ang+Math.sin(t*.4+k)*.05,size*(1-k*.06),base,t+k*.9,false,A*(.1+.05*(3-k)),.4)}
+   drawBeast(c,x,y,ang,size,base,t,angry,A*.55,1.3);
+   c.strokeStyle=rgba(sp.glow,.18*gk);c.lineWidth=Math.max(.4,s*.015);c.setLineDash([s*.1,s*.18]);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(ang)*s*7,y+Math.sin(ang)*s*7);c.stroke();c.setLineDash([]);
+  }else if(sh==='map'){
+   // cartografo cieco: verme piatto con i bordi che ondeggiano e la mappa delle rotte accesa sul dorso
+   const ca=Math.cos(ang),sa=Math.sin(ang),nx=-sa,ny=ca,L=s*1.6,Wd=s*.8,M=26;
+   const rim=(k,side)=>{const u=k/M,f=1-2*u,w=Wd*Math.sqrt(Math.max(0,1-f*f))*(1+.12*Math.sin(t*3-k*.9+side)),d=f*L;return {x:x+ca*d+nx*w*side,y:y+sa*d+ny*w*side}};
+   for(let r=1;r<=3;r++){const k=((t*.35+r/3)%1);c.strokeStyle=rgba(sp.glow,.22*(1-k)*gk);c.lineWidth=Math.max(.5,s*.03);c.beginPath();c.ellipse(x,y,s*(1+k*3),s*(.7+k*2.4),ang,0,TAU);c.stroke()}
+   c.beginPath();for(let k=0;k<=M;k++){const p=rim(k,1);k?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)}for(let k=M;k>=0;k--){const p=rim(k,-1);c.lineTo(p.x,p.y)}c.closePath();
+   const g=c.createRadialGradient(x,y,s*.1,x,y,L);g.addColorStop(0,shade(sp.body,1.6));g.addColorStop(.7,sp.body);g.addColorStop(1,shade(sp.body,.55));c.fillStyle=g;c.fill();c.strokeStyle=rgba(sp.glow,.3*gk);c.lineWidth=Math.max(.4,s*.02);c.stroke();
+   c.save();c.clip();const pts=[];for(let i=0;i<11;i++){const h=(i*2654435761)>>>0,f=((h%1000)/1000-.5)*1.6,l=(((h>>10)%1000)/1000-.5)*1.2;pts.push({x:x+ca*f*L*.8+nx*l*Wd*.8,y:y+sa*f*L*.8+ny*l*Wd*.8})}
+   c.strokeStyle=rgba(sp.glow,.5*gk);c.lineWidth=Math.max(.4,s*.018);for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i*3+1)%pts.length];c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
+   for(let i=0;i<pts.length;i++){c.fillStyle=sp.glow;c.globalAlpha=A*(.4+.5*Math.sin(t*1.5+i))*gk;c.beginPath();c.arc(pts[i].x,pts[i].y,Math.max(.6,s*.045),0,TAU);c.fill()}c.globalAlpha=A;c.restore();
+   if(angry){c.strokeStyle='#ff3020';c.lineWidth=Math.max(.6,s*.03);c.beginPath();c.ellipse(x,y,L*1.1,Wd*1.2,ang,0,TAU);c.stroke()}
+  }else if(sh==='clock'){
+   // orologiaio: anelli concentrici dentati che girano a velocità diverse attorno a un nucleo
+   const R=s*1.25,K=6;
+   const halo=c.createRadialGradient(x,y,0,x,y,R*1.4);halo.addColorStop(0,rgba(sp.glow,.25*gk));halo.addColorStop(1,rgba(sp.glow,0));c.fillStyle=halo;c.beginPath();c.arc(x,y,R*1.4,0,TAU);c.fill();
+   for(let k=0;k<K;k++){const r=R*(1-k/K*.82),w=R/K*.55,rot=ang+t*(k%2?-1:1)*(.08+k*.05),teeth=10+k*4;
+    c.fillStyle=shade(sp.body,.7+k*.18);c.beginPath();for(let i=0;i<=teeth*2;i++){const a=rot+i/(teeth*2)*TAU,rr=r+(i%2?w*.35:0);i?c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill();
+    c.fillStyle='#05060a';c.beginPath();c.arc(x,y,r-w,0,TAU);c.fill();
+    c.strokeStyle=rgba(sp.glow,(.25+.2*Math.sin(t*2+k))*gk);c.lineWidth=Math.max(.4,s*.02);c.beginPath();c.arc(x,y,r-w*.5,0,TAU);c.stroke();
+    c.fillStyle=sp.glow;for(let i=0;i<3;i++){const a=rot+i/3*TAU;c.globalAlpha=A*.7*gk;c.beginPath();c.arc(x+Math.cos(a)*(r-w*.5),y+Math.sin(a)*(r-w*.5),Math.max(.5,w*.22),0,TAU);c.fill()}c.globalAlpha=A}
+   const beat=Math.max(0,Math.sin(t*.5))**12;c.fillStyle=angry?'#ff3020':sp.glow;c.globalAlpha=A*(.6+.4*beat);c.beginPath();c.arc(x,y,R*.12*(1+beat*.5),0,TAU);c.fill();c.globalAlpha=A;
+   if(beat>.3){c.strokeStyle=rgba(sp.glow,.4*beat*gk);c.lineWidth=Math.max(.6,s*.03);c.beginPath();c.arc(x,y,R*(1.2+beat*.6),0,TAU);c.stroke()}
+  }else if(sh==='nested'){
+   // matrioska: le generazioni una dentro l'altra, viste attraverso la pelle traslucida
+   const base={...sp,shape:'whale'},n=4;
+   drawBeast(c,x,y,ang,size,base,t,angry,A*.32,.6);
+   for(let k=1;k<n;k++){const f=Math.pow(.68,k);drawBeast(c,x-Math.cos(ang)*s*1.55*(1-f),y-Math.sin(ang)*s*1.55*(1-f),ang+Math.sin(t*.5+k)*.12,size*f,base,t+k*1.3,false,A*(.3+k*.18),.6+k*.25)}
+   c.strokeStyle=rgba(sp.glow,.15*gk);c.lineWidth=Math.max(.4,s*.02);c.beginPath();c.ellipse(x-Math.cos(ang)*s*1.6,y-Math.sin(ang)*s*1.6,s*1.9,s*.62,ang,0,TAU);c.stroke();
   }
-  if(angry&&sh!=='jelly'){c.globalAlpha=.35+.25*Math.sin(t*9);c.strokeStyle='#ff3020';c.lineWidth=Math.max(1,size*.04);c.beginPath();c.arc(x-Math.cos(ang)*s,y-Math.sin(ang)*s,size*2,0,TAU);c.stroke()}
+  if(angry&&!['jelly','weaver','ghost','map','clock','nested'].includes(sh)){c.globalAlpha=.35+.25*Math.sin(t*9);c.strokeStyle='#ff3020';c.lineWidth=Math.max(1,size*.04);c.beginPath();c.arc(x-Math.cos(ang)*s,y-Math.sin(ang)*s,size*2,0,TAU);c.stroke()}
   c.restore()}
  // anello vivente attorno a un pianeta o a una stella: banda liscia a spessore variabile, creste, luci, testa con occhio; la corona ha fiamme
  function drawRing(c,cx,cy,R,rot,size,sp,t,glowK){

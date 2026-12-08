@@ -225,7 +225,7 @@
      ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(255,225,160,.9)';ctx.fillText('🚂 Linea Zero',p.x,p.y-s*1.6-6);marks.push({kind:'train',x:p.x,y:p.y,r:Math.max(30,s*4),wx:P.x,wy:P.y})}}
     ctx.restore()}
    else if(state.mode==='galaxy'){const tn=trainNow(),a=systems[tn.si],b=systems[tn.next];if(a&&b){const zz=state.galaxyZoom,ox=W/2-state.galaxyX*zz,oy=H/2-state.galaxyY*zz,f=Math.max(0,(tn.f-.66)/.34),x=ox+(a.x+(b.x-a.x)*f)*zz,y=oy+(a.y+(b.y-a.y)*f)*zz;
-     ctx.save();drawTrain(ctx,x,y,Math.atan2(b.y-a.y,b.x-a.x),5,performance.now()/1000);ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(255,225,160,.85)';ctx.fillText('🚂 Linea Zero',x,y-14);ctx.restore()}}
+     ctx.save();drawTrain(ctx,x,y,Math.atan2(b.y-a.y,b.x-a.x),2.5,performance.now()/1000);ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(255,225,160,.85)';ctx.fillText('🚂 Linea Zero',x,y-14);ctx.restore()}}
   }catch(e){}}}
  try{let down=null;C.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},true);
   C.addEventListener('pointerup',e=>{const d0=down;down=null;if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>10)return;if(battle&&!battle.result)return;
