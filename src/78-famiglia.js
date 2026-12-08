@@ -7,10 +7,17 @@
  function commit(){save(0,false)}
  window.familyIdentity=function(back=window.familyMenu){
   const f=family(),h=commander();
-  let selected=f.form;
-  function paint(){const cv=$('familyPreview');if(!cv)return;const ctx=cv.getContext('2d');ctx.clearRect(0,0,96,96);
-   const before=f.form;f.form=selected;window.drawCommanderAvatar(ctx,48,69,5,0);f.form=before}
-  const html='<h2>Avatar e dinastia</h2><canvas id="familyPreview" width="96" height="96" style="image-rendering:pixelated"></canvas>'+
+  let selected=Object.hasOwn(forms,f.form)?f.form:'umano';
+  const portraits={
+   umano:{...h,species:3,role:'Capitano',seed:hash(SEED+4242),name:'Comandante'},
+   androide:{species:99,role:'Capitano',seed:hash(SEED+4243),name:'Androide'},
+   stellare:{species:97,role:'Capitano',seed:hash(SEED+4244),name:'Stellare'}
+  };
+  function paint(){
+   const img=$('familyPreview');
+   img.src=crewPortrait(portraits[selected]);img.alt='Anteprima avatar '+forms[selected];
+  }
+  const html='<h2>Avatar e dinastia</h2><img id="familyPreview" width="144" height="144" style="display:block;max-width:100%;height:auto;image-rendering:pixelated;margin:12px auto;border:1px solid #517b94">'+
    '<div class="line"><label>Nome avatar <input id="familyHero" maxlength="24"></label><label>Nome dinastia <input id="familyHouse" maxlength="24"></label></div>'+
    '<label>Forma <select id="familyForm">'+Object.entries(forms).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')+'</select></label>'+
    '<div class="chips">'+btn('Conferma identità',()=>{

@@ -220,7 +220,7 @@
   try{if(document.getElementById('panel')&&!document.getElementById('panel').classList.contains('hidden')&&document.getElementById('panel').offsetParent&&document.querySelector('#panel button'))return}catch(e){}
   state.fortressIntro=true;
   const sys=systems[state.system];const list=(sys.planets||[]).map((p,i)=>({p,i})).filter(o=>!o.p.gone&&o.p.population>0);
-  for(const o of list){try{window.openFortress(state.system,o.i);if(window.fortressScene&&window.fortressScene()){toast('🏔️ La tua Fortezza della solitudine · scendi con l’ascensore della galleria fino all’hangar per partire');break}}catch(e){}}
+  for(const o of list){try{window.openFortress(state.system,o.i,{classic:true});if(window.fortressScene&&window.fortressScene()){state.fortressHome??=state.system+':'+o.i;toast('🏔️ La tua Fortezza della solitudine · scendi con l’ascensore della galleria fino all’hangar per partire');break}}catch(e){}}
   try{save(0,false)}catch(e){}
  }catch(e){}},1500);
 })();

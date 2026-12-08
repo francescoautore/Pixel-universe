@@ -68,7 +68,6 @@
   save(0,false);
   openMenu('ylem',()=>ylemMenu(false),'<h2>◇ Ylem</h2>'+
    '<canvas class="ylem-live" width="220" height="220" style="display:block;margin:6px auto;width:150px;height:150px;background:#05030c;border:1px solid #5b4a7a"></canvas>'+
-   '<p class="muted">Vede tutte le versioni di questo momento, e ti dice quello che in quasi tutte ti sfugge.</p>'+
    rem.map(r=>'<p>«'+esc(r.text)+'»</p>'+(r.act?'<div class="chips">'+btn(r.act.label,()=>{close();r.act.fn()})+'</div>':'')).join('')+reveal+
    '<div class="chips">'+btn('🔭 Cosa mi sfugge qui',ylemScan)+btn('🧭 Una direzione',ylemDirection)+btn('🧬 Enciclopedia',showSpecies)+
    btn('Congedati',()=>{ylemState().goneWindow=ylemWindow();close();toast('Ylem si ripiega su se stesso e scompare')})+'</div>');

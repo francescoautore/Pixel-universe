@@ -258,7 +258,7 @@
   let si=state.system,list=(systems[si].planets||[]).map((p,i)=>({p,i})).filter(o=>!o.p.gone&&o.p.population>0);
   if(!list.length){si=0;list=(systems[0].planets||[]).map((p,i)=>({p,i})).filter(o=>!o.p.gone&&o.p.population>0)}
   const own=list.find(o=>state.owned.includes(si+':'+o.i));
-  for(const o of (own?[own]:[]).concat(list)){try{window.openFortress(si,o.i);if(fz())return true}catch(e){}}
+  for(const o of (own?[own]:[]).concat(list)){try{window.openFortress(si,o.i,{classic:true});if(fz())return true}catch(e){}}
   return false;
  }
  window.openHomeFortress=openHomeFortress;
