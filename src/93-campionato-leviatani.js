@@ -1,5 +1,5 @@
 /* ───────── v6.35 · Il Campionato dei Leviatani ─────────
-   Un'arena nello spazio vero di un sistema che non c'entra con storie e missioni (state.champ.si): un quadrato grande come nove
+   Un'arena nello spazio vero di un sistema che non c'entra con storie e missioni (LG().si): un quadrato grande come nove
    pianeti, recintato da un filo trasparente con segnalatori luminosi, e attorno decine di navi parcheggiate a pettine
    (metà pirati e baleniere) che fanno da tribuna. Dentro si sfidano i leviatani degli NPC veri (i rivali della galassia viva e
    le dinastie) e, se lo iscrivi, il tuo leviatano allevato (state.levPet).
@@ -16,47 +16,67 @@
  const LD=()=>window.__levDraw,fmt=n=>Math.round(n).toLocaleString('it-IT');
  const sysName=si=>(systems[si]&&systems[si].name)||'?';
 
- /* ═════ dove: un sistema fuori dalle storie ═════ */
- function champSystem(){const C=state.champ??={};if(C.si!=null&&systems[C.si])return C.si;
+ /* ═════ cinque leghe di livello crescente (v6.36) ═════ */
+ const TIERS=[
+  {name:'Coppa delle Lune',fee:1500,cr:15000,age:1,bonus:0},
+  {name:'Trofeo del Filo',fee:3000,cr:40000,ship:'Sloop pirata',age:1.6,bonus:.15},
+  {name:'Corona delle Maree',fee:6000,cr:90000,ship:'Galeone pirata',age:2.4,bonus:.3},
+  {name:'Gran Premio dell’Abisso',fee:12000,cr:200000,ship:'Nave-fattoria baleniera',planet:1,age:3.4,bonus:.5},
+  {name:'Campionato Supremo dei Leviatani',fee:25000,cr:500000,ship:'Corazzata Fortilizio',planet:2,age:5,bonus:.75}];
+ const NL=TIERS.length;let LI=0;
+ const LGS=()=>{const A=state.champs??=[];if(state.champ&&!A[0]){A[0]=state.champ;delete state.champ}for(let i=0;i<NL;i++)A[i]??={};return A};
+ const LG=(i=LI)=>LGS()[i];
+ const unlocked=i=>i===0||(LG(i-1).playerWins||0)>0;
+ /* ═════ dove: sistemi fuori dalle storie, sparsi per la galassia ═════ */
+ function champSystem(i=LI){const C=LG(i);if(C.si!=null&&systems[C.si])return C.si;
   const ban=new Set([state.home,0,typeof solarSystemId!=='undefined'?solarSystemId:-1,typeof charterSystemId!=='undefined'?charterSystemId:-1]);
   try{ban.add(window.__fossa.arenaSystem())}catch(e){}try{for(const k of Object.keys(state.mystery||{}))ban.add(+k)}catch(e){}
   try{for(const r of window.__fossa.route())ban.add(r)}catch(e){}
-  const home=systems[0],cand=systems.map((s,i)=>i).filter(i=>{const s=systems[i];if(!s||!s.planets||s.planets.length<4||ban.has(i))return false;try{if(galaxyOfSystem(i)>=0)return false}catch(e){}const d=Math.hypot(s.x-home.x,s.y-home.y);return d>2500&&d<9000});
-  C.si=cand.length?cand[hs(5150)%cand.length]:hs(5150)%systems.length;return C.si}
- let geoC=null;function geo(){const si=champSystem();if(geoC&&geoC.si===si)return geoC;let R0=1400,dsum=0,n=0;
+  const used=new Set(LGS().map(l=>l.si).filter(x=>x!=null));const home=systems[0],cand=systems.map((s,i)=>i).filter(i=>{const s=systems[i];if(!s||!s.planets||s.planets.length<4||ban.has(i))return false;try{if(galaxyOfSystem(i)>=0)return false}catch(e){}const d=Math.hypot(s.x-home.x,s.y-home.y);return d>2500&&!used.has(i)});
+  // settori angolari attorno al centro della galassia: ogni lega in un settore diverso
+  const cx=cand.reduce((a,j)=>a+systems[j].x,0)/(cand.length||1),cy=cand.reduce((a,j)=>a+systems[j].y,0)/(cand.length||1),sec=j=>Math.floor(((Math.atan2(systems[j].y-cy,systems[j].x-cx)+Math.PI)/(Math.PI*2))*NL)%NL;
+  const mine=cand.filter(j=>sec(j)===i),pool=mine.length?mine:cand;
+  C.si=pool.length?pool[hs(5150+i*977)%pool.length]:hs(5150+i)%systems.length;return C.si}
+ const geoM={};function geo(i=LI){const si=champSystem(i);if(geoM[si])return geoM[si];let R0=1400,dsum=0,n=0;
   try{for(const p of activePlanets(systems[si])){const q=planetPos(p);R0=Math.max(R0,Math.hypot(q.x,q.y)+p.size*systemPlanetScale);dsum+=p.size*systemPlanetScale*2;n++}}catch(e){}
-  const S=clamp(9*(n?dsum/n:240),1800,4600),a=(hs(si*41)%628)/100,D=R0+S*.95;geoC={si,S,cx:Math.cos(a)*D,cy:Math.sin(a)*D};return geoC}
+  const S=clamp(9*(n?dsum/n:240),1800,4600),a=(hs(si*41)%628)/100,D=R0+S*.95;geoM[si]={si,S,cx:Math.cos(a)*D,cy:Math.sin(a)*D};return geoM[si]}
  // tribuna: navi a pettine attorno al quadrato
- let stands=null;function standList(){if(stands&&stands.si===geo().si)return stands.list;const {S}=geo(),list=[],per=18;
+ const standM={};function standList(){const key=geo().si;if(standM[key])return standM[key];const {S}=geo(),list=[],per=18;
   for(let side=0;side<4;side++)for(let k=0;k<per;k++){const h=hs(side*97+k*13+geo().si),ci=h%civs.length,col=(civs[ci]&&civs[ci].color)||'#aaa',kind=(k+side)%2===0?(h%3?'pir':'wha'):'civ';
    const u=-1+(k+.5)*2/per,cls=['sloop','brig','galleon'][h%3],wcl=['hunter','whaler','factory'][h%3];let st='mixed';try{st=window.civStyle(ci)}catch(e){}
    list.push({side,u,kind,ci,col,cls,wcl,st,v:h%8,blink:(h%100)/100})}
-  stands={si:geo().si,list};return list}
+  standM[key]=list;return list}
  function spriteOf(s){try{if(s.kind==='pir'&&window.__pirateSprite)return window.__pirateSprite(s.col,s.st,s.cls,s.ci+1);if(s.kind==='wha'&&window.__whalerSprite)return window.__whalerSprite(s.col,s.st,s.wcl,s.ci+1);window.__noPirateGalleon=true;const r=npcSprite(s.ci,s.col,'standard',s.v);window.__noPirateGalleon=false;return r}catch(e){window.__noPirateGalleon=false;return null}}
 
  /* ═════ chi combatte ═════ */
  const SPECIES=['balena','serpe','manta','cingimondo','corona','medusa','spazzino','cantore','geode','pellegrino','tessitrice','eco','cartografo','orologiaio','matrioska'];
  const NAMES=['Fauce di Velluto','Marea Nera','Ultimo Inverno','Mastica-Lune','Nonna Grandine','Re dei Relitti','Cicatrice','Sette Silenzi','Bocca d’Ambra','Lenta Rovina','Figlia del Vuoto','Duecuori','Campana Sorda','Spina Lunga','Ruggine Dolce','Ombra Gentile'];
- function stable(owner,h){const C=state.champ,St=C.stable??={};if(!St[owner])St[owner]={k:SPECIES[h%SPECIES.length],name:NAMES[(h>>>4)%NAMES.length],age:300+h%2600};return St[owner]}
+ function stable(owner,h){const C=LG(),St=C.stable??={};h=hs(h+LI*7919);if(!St[owner])St[owner]={k:SPECIES[h%SPECIES.length],name:NAMES[(h>>>4)%NAMES.length],age:300+h%2600};return St[owner]}
  function owners(){const out=[];try{for(const r of (window.__live&&window.__live.rivals())||[])out.push({name:r.name,org:r.org,kind:'rival'})}catch(e){}
   try{const P=window.dynastyPeople()||[];for(let i=0;out.length<14&&i<P.length;i++)out.push({name:P[i].name,org:P[i].org||P[i].house,kind:'dyn'})}catch(e){}
   out.push({name:'Madama Sale',org:'La Fossa di Vetro',kind:'npc'},{name:'Anziano Tharr',org:'Vhel’Nur',kind:'npc'},{name:'Capitan Ghigno',org:GANGS0[0],kind:'npc'});return out}
  const GANGS0=['La Banda del Sogghigno'];
- function newSeason(){const C=state.champ,O=owners(),seed=(C.season||0)*131+day();const pool=O.slice().sort((a,b)=>hs(seed+a.name.length*7+a.name.charCodeAt(0))-hs(seed+b.name.length*7+b.name.charCodeAt(0)));
+ function newSeason(){const C=LG(),O=owners(),seed=(C.season||0)*131+day();const pool=O.slice().sort((a,b)=>hs(seed+a.name.length*7+a.name.charCodeAt(0))-hs(seed+b.name.length*7+b.name.charCodeAt(0)));
   const E=[];if(C.pending&&state.levPet){const p=state.levPet;E.push({owner:'Tu',org:'la tua flotta',player:1,k:p.k,name:p.name,age:Math.max(1,day()-p.born)});C.pending=false}
-  for(const o of pool){if(E.length>=8)break;const st=stable(o.name,hs(o.name.length*991+o.name.charCodeAt(1)));E.push({owner:o.name,org:o.org,k:st.k,name:st.name,age:st.age+day()})}
+  for(const o of pool){if(E.length>=8)break;const st=stable(o.name,hs(o.name.length*991+o.name.charCodeAt(1)));E.push({owner:o.name,org:o.org,k:st.k,name:st.name,age:Math.round(st.age*TIERS[LI].age)+day()})}
   while(E.length<8){const h=hs(E.length*77+seed);E.push({owner:'Allevatore '+(E.length+1),org:'indipendente',k:SPECIES[h%SPECIES.length],name:NAMES[h%NAMES.length],age:400+h%1500})}
   E.forEach((e,i)=>{e.id=i;e.w=0;e.l=0});const order=E.map((e,i)=>i).sort((a,b)=>hs(seed+a*17)-hs(seed+b*17));
   C.season=(C.season||0)+1;C.entrants=E;C.rounds=[[[order[0],order[1]],[order[2],order[3]],[order[4],order[5]],[order[6],order[7]]]];C.res=[[]];C.done=false;C.lastSim=day();
   try{log('🏟️ Inizia la stagione '+C.season+' del Campionato dei Leviatani a '+sysName(champSystem()))}catch(e){}}
- function current(){const C=state.champ;if(!C.rounds||C.done)return null;const r=C.rounds.length-1,res=C.res[r],m=C.rounds[r][res.length];return m?{r,i:res.length,a:C.entrants[m[0]],b:C.entrants[m[1]]}:null}
- function record(winId){const C=state.champ,r=C.rounds.length-1,m=C.rounds[r][C.res[r].length];if(!m)return;C.res[r].push(winId);const lose=m[0]===winId?m[1]:m[0];C.entrants[winId].w++;C.entrants[lose].l++;
+ function current(){const C=LG();if(!C.rounds||C.done)return null;const r=C.rounds.length-1,res=C.res[r],m=C.rounds[r][res.length];return m?{r,i:res.length,a:C.entrants[m[0]],b:C.entrants[m[1]]}:null}
+ function record(winId){const C=LG(),r=C.rounds.length-1,m=C.rounds[r][C.res[r].length];if(!m)return;C.res[r].push(winId);const lose=m[0]===winId?m[1]:m[0];C.entrants[winId].w++;C.entrants[lose].l++;
   if(C.res[r].length===C.rounds[r].length){if(C.res[r].length===1){C.done=true;C.champion=winId;C.next=day()+3;const e=C.entrants[winId];(C.roll??=[]).unshift({s:C.season,name:e.name,owner:e.owner,k:e.k});C.roll.length=Math.min(12,C.roll.length);
     try{toast('🏆 '+e.name+' di '+e.owner+' vince il Campionato dei Leviatani')}catch(x){}try{log('🏆 Stagione '+C.season+': vince '+e.name+' ('+e.owner+')')}catch(x){}
-    if(e.player){state.credits+=15000;try{window.__live&&window.__live.deed('win','ha vinto il Campionato dei Leviatani con '+e.name,champSystem())}catch(x){}}}
+    if(e.player){C.playerWins=(C.playerWins||0)+1;givePrize(LI);try{window.__live&&window.__live.deed('win','ha vinto '+TIERS[LI].name+' con '+e.name,champSystem())}catch(x){}}}
    else{const W=C.res[r],nr=[];for(let k=0;k<W.length;k+=2)nr.push([W[k],W[k+1]]);C.rounds.push(nr);C.res.push([])}}
   try{save(0,false)}catch(e){}}
  const ROUND=['Quarti di finale','Semifinale','Finale'];
+ function givePrize(i){const T=TIERS[i],got=[];state.credits+=T.cr;got.push(fmt(T.cr)+' cr');
+  if(T.ship){const ti=shipTypes.findIndex(s=>s.name===T.ship);if(ti>=0){try{const s=addFleetShip(ti);s.role='Scorta';got.push('la nave «'+s.name+'» ('+T.ship+')');syncCargoCapacity()}catch(e){}}}
+  for(let n=0;n<(T.planet||0);n++){const si=champSystem(i);let best=null;try{for(const p of systems[si].planets){if(p.gone)continue;const key=si+':'+p.id;if(state.owned.includes(key))continue;if(!best||(p.population||0)>(best.population||0))best=p}}catch(e){}
+   if(best){const key=si+':'+best.id;best.owner=-1;state.owned.push(key);state.occupations=state.occupations||{};state.occupations[key]={loyalty:75,unrest:10};got.push('il pianeta '+best.name)}}
+  try{toast('🏆 '+T.name+' vinto! Premio: '+got.join(', '))}catch(e){}try{log('🏆 Premio di '+T.name+': '+got.join(', '))}catch(e){}
+  if(i+1<NL&&(LG(i).playerWins||0)===1)setTimeout(()=>{try{toast('🔓 Si apre '+TIERS[i+1].name+' a '+sysName(champSystem(i+1)))}catch(e){}},2500)}
 
  /* ═════ kit delle specie ═════
     hp, vel (u/s), morso, gittata preferita, attacco speciale, difesa, ricariche */
@@ -95,8 +115,8 @@
  /* ═════ motore dell'incontro ═════ */
  let F=null;const SPAN=1;// coordinate locali: il quadrato va da -1 a 1
  function makeFighter(e,side){const sp0=LD().SP[e.k],K=KIT[e.k]||KIT.balena,sp=K.as?{...sp0,shape:K.as}:sp0,size=LD().sizeAt(sp0,Math.max(1,e.age)),sz=clamp((size-30)/600,0,1);
-  const hp=Math.round(K.hp*(90+70*sz));return {e,sp,K,k:e.k,x:side*.55,y:(R()-.5)*.3,ang:side>0?Math.PI:0,vx:0,vy:0,hp,max:hp,bite:K.bite*(7+5*sz),r:.075+.045*sz,cd:{atk:2+R()*2,def:3,bite:0},st:{},dots:[],hist:[],fury:0,furyUsed:0,anim:0,lunge:0,alpha:1,hitT:-9}}
- function startMatch(m,live){const G=geo();F={m,a:makeFighter(m.a,-1),b:makeFighter(m.b,1),t:0,phase:'intro',fx:[],proj:[],deb:[],live,slow:0,shake:0,lastT:performance.now(),said:{},player:m.a.player?'a':m.b.player?'b':null,result:null};
+  const tb=e.player?0:TIERS[LI].bonus,hp=Math.round(K.hp*(90+70*sz)*(1+tb));return {e,sp,K,k:e.k,x:side*.55,y:(R()-.5)*.3,ang:side>0?Math.PI:0,vx:0,vy:0,hp,max:hp,bite:K.bite*(7+5*sz)*(1+tb*.8),r:.075+.045*sz,cd:{atk:2+R()*2,def:3,bite:0},st:{},dots:[],hist:[],fury:0,furyUsed:0,anim:0,lunge:0,alpha:1,hitT:-9}}
+ function startMatch(m,live){const G=geo();F={lg:LI,m,a:makeFighter(m.a,-1),b:makeFighter(m.b,1),t:0,phase:'intro',fx:[],proj:[],deb:[],live,slow:0,shake:0,lastT:performance.now(),said:{},player:m.a.player?'a':m.b.player?'b':null,result:null};
   F.a.foe=F.b;F.b.foe=F.a;if(live){try{setSystemCamera(G.cx,G.cy);state.zoom=clamp((Math.min(W,H)*.92)/G.S,.03,2)}catch(e){}voice(F.a.k,1,.2,2.2,.6);setTimeout(()=>F&&voice(F.b.k,1,.2,2.2,.6),900);crowd(.35);showBar();commentary('Si apre il '+ROUND[Math.min(2,m.r)].toLowerCase()+': '+m.a.name+' contro '+m.b.name+'!')}}
  // stati
  const has=(f,k)=>f.st[k]&&f.st[k].until>F.t,setSt=(f,k,dur,val)=>{f.st[k]={until:F.t+dur,val:val==null?1:val}},stV=(f,k,d)=>has(f,k)?f.st[k].val:d;
@@ -197,8 +217,8 @@
   for(const p of F.proj){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;const o=p.from.foe;if(Math.hypot(p.x-o.x,p.y-o.y)<o.r+p.r){p.life=0;hurt(p.from,o,p.dmg);F.deb.push({x:p.x,y:p.y,vx:p.vx*.1,vy:p.vy*.1,t:F.t})}}F.proj=F.proj.filter(p=>p.life>0&&Math.abs(p.x)<1&&Math.abs(p.y)<1);
   for(const d of F.deb){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.98;d.vy*=.98}
   F.fx=F.fx.filter(e=>F.t-e.t0<e.dur);F.shake=Math.max(0,F.shake-dt*2)}
- function endMatch(){const w=F.result;const id=w.e.id;const live=F.live,pl=F.player;F=null;hideBar();record(id);
-  if(live){const e=state.champ.entrants[id];if(e.player)toast('🏆 '+e.name+' vince l’incontro!');else if(pl)toast('🐋 Il tuo leviatano si è ritirato. Tornerà più forte.');
+ function endMatch(){const w=F.result;const id=w.e.id;const live=F.live,pl=F.player;LI=F.lg;F=null;hideBar();record(id);
+  if(live){const e=LG().entrants[id];if(e.player)toast('🏆 '+e.name+' vince l’incontro!');else if(pl)toast('🐋 Il tuo leviatano si è ritirato. Tornerà più forte.');
    setTimeout(()=>{try{champMenu()}catch(x){}},1500)}}
  function quickSim(m){const a=makeFighter(m.a,-1),b=makeFighter(m.b,1),sa=a.max*a.bite*(.8+R()*.5),sb=b.max*b.bite*(.8+R()*.5);return sa>=sb?m.a:m.b}
 
@@ -219,8 +239,8 @@
   c.strokeStyle='rgba(170,220,255,.22)';c.lineWidth=Math.max(1,side*.002);c.strokeRect(c0.x,c0.y,side,side);c.strokeStyle='rgba(170,220,255,.07)';c.lineWidth=Math.max(3,side*.01);c.strokeRect(c0.x,c0.y,side,side);
   const N=48,flash=F&&F.shake>.5;for(let k=0;k<N;k++){const u=k/N*4,sd=Math.floor(u),f=u-sd;let x,y;if(sd===0){x=c0.x+f*side;y=c0.y}else if(sd===1){x=c1.x;y=c0.y+f*side}else if(sd===2){x=c1.x-f*side;y=c1.y}else{x=c0.x;y=c1.y-f*side}
    const on=((k-t*10)%N+N)%N<6||flash;c.fillStyle=on?(F?'rgba(255,90,70,.95)':'rgba(120,255,200,.95)'):'rgba(120,200,255,.35)';c.beginPath();c.arc(x,y,Math.max(1.5,side*.004)*(on?1.6:1),0,TAU);c.fill();if(on){c.fillStyle='rgba(255,140,110,.18)';c.beginPath();c.arc(x,y,Math.max(4,side*.012),0,TAU);c.fill()}}
-  c.font='bold '+Math.round(clamp(side*.03,10,18))+'px system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(255,226,168,.95)';c.fillText('🏟️ Campionato dei Leviatani',(c0.x+c1.x)/2,c0.y-gap-len*.7-6);
-  marks.push({x0:c0.x,y0:c0.y,x1:c1.x,y1:c1.y});return true}
+  c.font='bold '+Math.round(clamp(side*.03,10,18))+'px system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(255,226,168,.95)';c.fillText('🏟️ '+TIERS[LI].name,(c0.x+c1.x)/2,c0.y-gap-len*.7-6);
+  marks.push({x0:c0.x,y0:c0.y,x1:c1.x,y1:c1.y,lg:LI});return true}
  function drawFight(c,t){const G=geo(),z=state.zoom,ppu=G.S/2*z,sh=F.shake*ppu*.02;c.save();c.translate((R()-.5)*sh,(R()-.5)*sh);
   const P=(u,v)=>L2S(u,v);
   if(F.field&&F.field.until>F.t){const p=P(F.field.x,F.field.y);c.strokeStyle=rgba('#ffe2a0',.35);c.setLineDash([4,6]);c.beginPath();c.arc(p.x,p.y,F.field.r*ppu,0,TAU);c.stroke();c.setLineDash([])}
@@ -283,34 +303,38 @@
  function hideBar(){if(bar){bar.remove();bar=null}}
 
  /* ═════ menu dell'arena ═════ */
- function champMenu(){const C=state.champ;if(!C.entrants)newSeason();const E=C.entrants,cur=current();
-  let html='<h2>🏟️ Campionato dei Leviatani · stagione '+C.season+'</h2><p>A '+esc2(sysName(champSystem()))+', dentro un quadrato grande come nove pianeti, i leviatani degli allevatori della galassia si sfidano davanti a una tribuna di navi. Nessuno muore: chi cede si ritira.</p>';
+ function champMenu(){const C=LG();if(!C.entrants)newSeason();const E=C.entrants,cur=current();
+  const T=TIERS[LI],pz=[fmt(T.cr)+' cr'];if(T.ship)pz.push('una nave: '+T.ship);if(T.planet)pz.push(T.planet+(T.planet>1?' pianeti':' pianeta')+' del sistema');
+  let html='<h2>🏟️ '+T.name+' · lega '+(LI+1)+'/'+NL+' · stagione '+C.season+'</h2><p><b>Montepremi:</b> '+pz.join(' + ')+'. Iscrizione '+fmt(T.fee)+' cr.</p>'+(unlocked(LI)?'':'<p>🔒 Puoi iscriverti solo dopo aver vinto '+TIERS[LI-1].name+' (a '+esc2(sysName(champSystem(LI-1)))+').</p>')+'<p>A '+esc2(sysName(champSystem()))+', dentro un quadrato grande come nove pianeti, i leviatani degli allevatori della galassia si sfidano davanti a una tribuna di navi. Nessuno muore: chi cede si ritira.</p>';
   C.rounds.forEach((rd,ri)=>{html+='<h3>'+ROUND[ri]+'</h3>';rd.forEach((m,mi)=>{const w=C.res[ri][mi];const nm=i=>{const e=E[i];return (w===i?'<b>':'')+(e.player?'⭐ ':'')+esc2(e.name)+' <small>('+esc2(e.owner)+' · '+esc2((LD().SP[e.k]||{}).n||e.k)+')</small>'+(w===i?'</b>':'')};html+='<p>'+nm(m[0])+' — '+nm(m[1])+(w==null?'':' ✔')+'</p>'})});
   if(C.done){const e=E[C.champion];html+='<p>🏆 Campione: <b>'+esc2(e.name)+'</b> di '+esc2(e.owner)+'. La prossima stagione inizia il giorno '+C.next+'.</p>'}
   html+='<div class="actions">';const b={};
   if(cur){html+='<button id="chW">👁️ Guarda: '+esc2(cur.a.name)+' contro '+esc2(cur.b.name)+'</button>';b.chW=()=>{close();startMatch(cur,true)}}
   const pet=state.levPet,inNow=E.some(e=>e.player);
-  if(pet&&!inNow&&!C.pending){html+='<button id="chJ"'+(state.credits<1500?' disabled':'')+'>📝 Iscrivi '+esc2(pet.name)+' · 1.500 cr</button>';b.chJ=()=>{state.credits-=1500;
+  if(pet&&!inNow&&!C.pending&&unlocked(LI)){html+='<button id="chJ"'+(state.credits<T.fee?' disabled':'')+'>📝 Iscrivi '+esc2(pet.name)+' · '+fmt(T.fee)+' cr</button>';b.chJ=()=>{state.credits-=T.fee;
     if(!C.res[0].length&&C.rounds.length===1){const i=E.findIndex(e=>!e.player);E[i]={...E[i],owner:'Tu',org:'la tua flotta',player:1,k:pet.k,name:pet.name,age:Math.max(1,day()-pet.born)};toast('📝 '+pet.name+' è iscritto: combatte già in questa stagione')}
     else{C.pending=true;toast('📝 '+pet.name+' è iscritto alla prossima stagione')}save(0,false);champMenu()}}
   else if(!pet)html+='<p class="muted">Per iscriverti ti serve un leviatano allevato.</p>';else if(C.pending)html+='<p>📝 '+esc2(pet.name)+' è iscritto alla prossima stagione.</p>';
   if(C.roll&&C.roll.length){html+='<button id="chR">🏆 Albo d’oro</button>';b.chR=()=>{openMenu('chRoll',champMenu,'<h2>🏆 Albo d’oro</h2>'+C.roll.map(r=>'<p>Stagione '+r.s+' · <b>'+esc2(r.name)+'</b> di '+esc2(r.owner)+' <small>('+esc2((LD().SP[r.k]||{}).n||r.k)+')</small></p>').join(''))}}
-  html+='</div>';openMenu('champ',champMenu,html);for(const [id,fn] of Object.entries(b)){const el=document.getElementById(id);if(el)el.onclick=fn}}
+  html+='<button id="chL">🗺️ Le cinque leghe</button>';b.chL=leagues;html+='</div>';openMenu('champ',champMenu,html);for(const [id,fn] of Object.entries(b)){const el=document.getElementById(id);if(el)el.onclick=fn}}
 
+ function leagues(){let h='<h2>🗺️ Le leghe dei leviatani</h2>';const b={};TIERS.forEach((T,i)=>{const C=LG(i),si=champSystem(i);h+='<p>'+(unlocked(i)?'🔓':'🔒')+' <b>'+(i+1)+'. '+T.name+'</b> · '+esc2(sysName(si))+' · premio '+fmt(T.cr)+' cr'+(T.ship?' + '+T.ship:'')+(T.planet?' + '+T.planet+' pianeta/i':'')+(C.playerWins?' · vinta '+C.playerWins+' volte':'')+'</p>';
+   const id='lgG'+i;h+='<button id="'+id+'">📍 Segna la rotta</button>';b[id]=()=>{try{if(!state.discovered.includes(si))discoverSystem(si)}catch(e){}try{state.route=[si]}catch(e){}toast('📍 '+T.name+': '+sysName(si))}});
+  openMenu('chLeagues',leagues,h);for(const [id,fn] of Object.entries(b)){const el=document.getElementById(id);if(el)el.onclick=fn}}
  /* ═════ ganci nel gioco ═════ */
  const marks=[];let lastT=performance.now();
  if(typeof draw==='function'){const _d=draw;draw=function(){_d.apply(this,arguments);marks.length=0;
   try{const now=performance.now();let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
-   if(state.mode==='system'&&state.system===champSystem()){ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const t=now/1000,vis=drawArena(ctx,t);
+   const here=F?F.lg:LGS().findIndex((l,i)=>champSystem(i)===state.system);if(state.mode==='system'&&here>=0){LI=here;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const t=now/1000,vis=drawArena(ctx,t);
     if(F){if(F.slow>0){F.slow-=dt;dt*=.35}step(dt);if(F){drawFight(ctx,t);drawHud(ctx)}}ctx.restore()}
-   else if(F){if(F.live){F.live=false;hideBar()}while(F){step(.1);if(F&&F.t>200){F.result=quickSimLive();endMatch()}}}
-   if(state.mode==='galaxy'){const s=systems[champSystem()];if(s){const zz=state.galaxyZoom,ox=W/2-state.galaxyX*zz,oy=H/2-state.galaxyY*zz;ctx.save();ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('🏟️',ox+s.x*zz,oy+s.y*zz-14);ctx.restore()}}
+   else if(F){LI=F.lg;if(F.live){F.live=false;hideBar()}while(F){step(.1);if(F&&F.t>200){F.result=quickSimLive();endMatch()}}}
+   if(state.mode==='galaxy'){const zz=state.galaxyZoom,ox=W/2-state.galaxyX*zz,oy=H/2-state.galaxyY*zz;ctx.save();ctx.textAlign='center';for(let i=0;i<NL;i++){const s=systems[champSystem(i)];if(!s)continue;ctx.font='13px sans-serif';ctx.fillText('🏟️',ox+s.x*zz,oy+s.y*zz-14);ctx.font='bold 9px sans-serif';ctx.fillStyle=unlocked(i)?'#ffe2a8':'#888';ctx.fillText(String(i+1),ox+s.x*zz+9,oy+s.y*zz-20)}ctx.restore()}
   }catch(e){}}}
  try{let dn=null;C.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY}},true);C.addEventListener('pointerup',e=>{const d0=dn;dn=null;if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>10||state.mode!=='system'||F)return;if(battle&&!battle.result)return;
-  const b=C.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;for(const m of marks){const pad=(m.x1-m.x0)*.12;if(x>m.x0-pad&&x<m.x1+pad&&y>m.y0-pad&&y<m.y1+pad){e.stopImmediatePropagation();champMenu();return}}},true)}catch(e){}
+  const b=C.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;for(const m of marks){const pad=(m.x1-m.x0)*.12;if(x>m.x0-pad&&x<m.x1+pad&&y>m.y0-pad&&y<m.y1+pad){e.stopImmediatePropagation();LI=m.lg;champMenu();return}}},true)}catch(e){}
  // stagioni e incontri fuori dal sistema
- let lastDay=-1;setInterval(()=>{try{if(!state||!systems)return;const C=state.champ??={};champSystem();if(day()===lastDay)return;lastDay=day();
-  if(!C.entrants||(C.done&&day()>=C.next))newSeason();
-  if(!C.done&&state.system!==champSystem()&&!F){const m=current();if(m){const w=quickSim(m);record(w.id);if(m.a.player||m.b.player)toast(w.player?'🏟️ '+w.name+' ha vinto il suo incontro al Campionato':'🏟️ Il tuo leviatano ha perso al Campionato')}}}catch(e){}},3000);
- window.__champ={menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
+ let lastDay=-1;setInterval(()=>{try{if(!state||!systems)return;for(let i=0;i<NL;i++)champSystem(i);if(day()===lastDay||F)return;lastDay=day();const keep=LI;
+  for(let i=0;i<NL;i++){LI=i;const C=LG();if(!C.entrants||(C.done&&day()>=C.next))newSeason();
+   if(!C.done&&state.system!==champSystem()){const m=current();if(m){const w=quickSim(m);record(w.id);if(m.a.player||m.b.player)toast(w.player?'🏟️ '+w.name+' ha vinto il suo incontro ('+TIERS[i].name+')':'🏟️ Il tuo leviatano ha perso ('+TIERS[i].name+')')}}}LI=keep}catch(e){}},3000);
+ window.__champ={TIERS,LG,leagues,unlocked,givePrize,setLeague:i=>{LI=i},menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
 })();
