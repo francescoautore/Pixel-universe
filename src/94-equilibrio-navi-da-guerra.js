@@ -36,7 +36,7 @@
   try{if(battle&&battle.allies)for(const u of battle.allies){const sh=u.deckShip;if(!sh||u.drone||!isWar(sh.type))continue;const sp=shipTypes[sh.type];
    const base=typeof shipPower==='function'?shipPower(sh):sp.power,mods=Math.max(1,base/Math.max(1,sp.power)),k=sp.power/BASE*mods*(sp.family==='Portaerei'?(TU().c??1):1),crew=u.power/Math.max(1,base),g=gunsOf(k);
    const ex=Math.pow(k,TU().h-1);u.maxHull=u.hull=Math.round(85*k*ex);u.maxShield=u.shield=Math.round(u.shield*Math.sqrt(k));
-   u.guns=g;u.power=Math.round(outInv(41*k*crew*Math.pow(k,TU().d-1)/g))}}catch(e){}return r}}
+   u._k=k;u.guns=g;u.power=Math.round(outInv(41*k*crew*Math.pow(k,TU().d-1)/g))}}catch(e){}return r}}
  // batterie: ogni colpo di una nave con più batterie parte anche verso altri bersagli vicini
  if(typeof stepCombat==='function'){const _sc=stepCombat;stepCombat=function(b){const r=_sc.apply(this,arguments);
   try{const L=b.bolts;if(L&&L.length){const add=[];for(const s of L){if(s._g)continue;s._g=1;const sh=s.shooter;if(!sh||!(sh.guns>1)||s.torpedo||s.tint==='#ff5a3a')continue;
@@ -47,5 +47,5 @@
  // 5 · grandezza: +25% in più per ogni classe rispetto alla precedente
  if(typeof shipClassScale==='function'){const _s=shipClassScale;shipClassScale=function(type){const r=_s.apply(this,arguments);const sp=shipTypes[type];if(!sp||sp.starter||skip(type)||(typeof terraformShipType!=='undefined'&&type===terraformShipType))return r;return r*Math.pow(1.25,sp.tier||0)}}
  if(typeof combatClassFrame==='function'){const _f=combatClassFrame;combatClassFrame=function(scale,carrier,fighters,tier){const r=_f.apply(this,arguments);if(carrier)return {...r,size:Math.round(240*Math.pow(1.12,tier||0)),radius:Math.round(62*Math.pow(1.12,tier||0))};const k=Math.max(.8,Math.min(2.8,scale));return {...r,size:Math.round(48*k),radius:Math.round(13*Math.sqrt(k))}}}
- window.__warBalance={BASE,outInv,gunsOf,REF,orig};
+ window.__warBalance={BASE,outInv,gunsOf,REF,orig,TU};
 })();

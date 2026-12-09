@@ -490,21 +490,22 @@
    const all=b.allies.concat(b.enemies);let cx=0,cy=0;for(const u of all){cx+=u.x;cy+=u.y}cx/=all.length;cy/=all.length;
    const big=combatWidth>1000,L=big?1500:360,a=Math.random()*TAU,size=big?clampV(sizeAt(sp,age),40,280):clampV(sizeAt(sp,age)*.25,14,60);
    b.lev={x:cx+Math.cos(a)*L,y:cy+Math.sin(a)*L,tx:cx-Math.cos(a)*L,ty:cy-Math.sin(a)*L,size,sp,name:pick&&pick.m.name||'',id:pick?pick.m.id:null,ang:a+Math.PI,
-    spd:(L*2)/(big?75:60),hurt:{ally:0,hostile:0},angry:mad?'ally':null,calm:mad?b.time+30:0,bites:0,biteAt:0,lt:b.time};
+    spd:(L*2)/(big?75:60),hurt:{ally:0,hostile:0},res:Math.max(1,Math.pow((big?size:size*4)/40,1.6)),hpMax:Math.round(85*Math.pow(Math.max(40,big?size:size*4)/40,2.7)),dmg:0,angry:mad?'ally':null,calm:mad?b.time+30:0,bites:0,biteAt:0,lt:b.time};
    if(pick)b.levId=pick.m.id;
    combatLog(b,'🐋 '+(pick&&pick.m.name?pick.m.name+', '+sp.n.toLowerCase():'Un leviatano')+(mad?' ti riconosce e punta dritto su di te':' attraversa il campo di battaglia'))}catch(e){}
   return r}}
  if(typeof advanceCombatShot==='function'){const _s=advanceCombatShot;advanceCombatShot=function(b,shot,dt){
   const alive=_s.apply(this,arguments);const L=b&&b.lev;if(!alive||!L||L.gone)return alive;
   if(Math.hypot(shot.x-L.x,shot.y-L.y)>L.size*1.05)return alive;
-  const side=shot.hostile?'hostile':'ally';L.hurt[side]+=shot.damage||5;try{combatEffect(b,shot.x,shot.y,L.sp.glow,'hit')}catch(e){}
-  if(!L.angry&&L.hurt[side]>=45){L.angry=side;L.calm=b.time+26;L.bites=0;
+  const side=shot.hostile?'hostile':'ally';L.hurt[side]+=shot.damage||5;L.dmg=(L.dmg||0)+(shot.damage||5);if(L.hpMax&&L.dmg>=L.hpMax&&!L.flee){L.flee=true;L.angry=null;try{combatLog(b,'🐋 '+(L.name||'Il leviatano')+' è ferito e si ritira negli abissi')}catch(e){}}try{combatEffect(b,shot.x,shot.y,L.sp.glow,'hit')}catch(e){}
+  if(!L.angry&&!L.flee&&L.hurt[side]>=45*(L.res||1)){L.angry=side;L.calm=b.time+26;L.bites=0;
    if(side==='ally'&&L.id){(state.levGrudge??={})[L.id]=day()}
    try{combatLog(b,'🐋 '+(L.name||'Il leviatano')+' si infuria contro '+(side==='ally'?'la tua flotta':'la flotta nemica'));if(typeof playSfx==='function')playSfx('hit')}catch(e){}}
   return false}}
  function stepLev(b){const L=b.lev;if(!L||L.gone)return;const dt=Math.max(0,Math.min(.1,b.time-L.lt));L.lt=b.time;if(!dt)return;
   let tx=L.tx,ty=L.ty,sp=L.spd;
-  if(L.angry&&(b.time>L.calm||L.bites>=6)){L.angry=null;L.hurt={ally:0,hostile:0}}
+  if(L.flee){sp=L.spd*2.2;tx=L.x+Math.cos(L.ang)*5000;ty=L.y+Math.sin(L.ang)*5000;if(Math.hypot(L.x-L.tx,L.y-L.ty)>L.size*30||b.time-(L.fleeT??=b.time)>12)L.gone=true}
+  if(L.angry&&(b.time>L.calm||L.bites>=6+Math.floor((L.res||1)*1.5))){L.angry=null;L.hurt={ally:0,hostile:0}}
   if(L.angry){const pool=(L.angry==='ally'?b.allies:b.enemies).filter(u=>u.hull>0&&!u.fled);
    if(pool.length){const t=pool.sort((u,v)=>Math.hypot(u.x-L.x,u.y-L.y)-Math.hypot(v.x-L.x,v.y-L.y))[0];tx=t.x;ty=t.y;sp=L.spd*2.4;
     if(Math.hypot(t.x-L.x,t.y-L.y)<L.size+(t.radius||12)+6&&b.time>L.biteAt){L.biteAt=b.time+1.4;L.bites++;
