@@ -127,4 +127,20 @@ function whalerSprite2(color,style,cls,seed){
    return sp.pcls?pirate(col,st,sp.pcls,ci+1):whal(col,st,sp.wcls,ci+1)}}catch(e){}return _sf.apply(this,arguments)}}
  // i pirati del traffico e delle battaglie
  if(typeof npcSprite==='function'){const _np=npcSprite;npcSprite=function(faction,color,role,variant){try{if(role==='Pirata'&&!window.__noPirateGalleon){const v=variant|0,ci=civs.findIndex(c=>c.color===color),st=ci>=0?styleOf(ci):['mixed','bio','brute'][v%3];return pirate(color||'#c0392b',st,CL[v%3],v+1)}}catch(e){}return _np.apply(this,arguments)}}
+
+ // ── vele solari: più spinta vicino alla stella (fino a +40% entro ~1500, nulla oltre ~7500)
+ if(typeof shipSpeed==='function'){const _ss=shipSpeed;shipSpeed=function(ship){const v=_ss.apply(this,arguments);try{const sp=ship&&shipTypes[ship.type];if(sp&&sp.pcls&&state.mode==='system'){const d=Math.hypot(state.x,state.y);return Math.round(v*(1+.4*Math.max(0,Math.min(1,1-(d-1500)/6000))))}}catch(e){}return v}}
+ window.__solarSail=()=>{const d=Math.hypot(state.x||0,state.y||0);return 1+.4*Math.max(0,Math.min(1,1-(d-1500)/6000))};
+ // ── bordata: quando un nemico è sul fianco, i cannoni laterali sparano tutti insieme
+ const BROAD={sloop:{n:3,cd:5},brig:{n:5,cd:6},galleon:{n:7,cd:7}};
+ if(typeof stepCombat==='function'){const _sc=stepCombat;stepCombat=function(b,dt){const r=_sc.apply(this,arguments);
+  try{if(!b||b.result)return r;for(const u of b.units||[]){if(!(u.hull>0))continue;const sp=u.deckShip&&shipTypes[u.deckShip.type],pirateNpc=u.hostile&&u.pirateCls;const cls=sp&&sp.pcls||pirateNpc;if(!cls)continue;
+   if((u.__broad||0)>b.time)continue;const foes=(u.hostile?b.allies:b.enemies)||[];let best=null,bd=1e9;for(const e of foes){if(!(e.hull>0))continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e}}
+   if(!best||bd>600)continue;const rel=Math.atan2(Math.sin(Math.atan2(best.y-u.y,best.x-u.x)-u.angle),Math.cos(Math.atan2(best.y-u.y,best.x-u.x)-u.angle));if(Math.abs(Math.abs(rel)-Math.PI/2)>.65)continue;
+   const B=BROAD[cls],side=Math.sign(rel),out=u.power<=24?u.power:24+4*Math.sqrt(u.power-24),len=u.size||u.radius*2||30;
+   for(let k=0;k<B.n;k++){const off=(k/(B.n-1||1)-.5)*len*.7,px=u.x+Math.cos(u.angle)*off-Math.sin(u.angle)*side*u.radius*.8,py=u.y+Math.sin(u.angle)*off+Math.cos(u.angle)*side*u.radius*.8,a=Math.atan2(best.y-py,best.x-px)+(Math.random()-.5)*.08;
+    b.bolts.push({x:px,y:py,angle:a,speed:380,ttl:1.2,hostile:u.hostile,damage:Math.max(4,Math.round(3+out*.32)),torpedo:false,target:best,shooter:u,tint:'#ff5a3a'})}
+   u.__broad=b.time+B.cd;try{window.playSfx&&window.playSfx('cannon')}catch(e){}}}catch(e){}return r}}
+ // i pirati nemici dei galeoni sparano bordate anche loro
+ if(typeof deployBattle==='function'){const _db=deployBattle;deployBattle=function(cfg){const r=_db.apply(this,arguments);try{if(battle&&cfg&&(cfg.kind==='pirate'||cfg.bullyId!=null)){battle.enemies.forEach((e,i)=>{e.pirateCls=['sloop','brig','galleon'][i%3]})}}catch(e){}return r}}
 })();
