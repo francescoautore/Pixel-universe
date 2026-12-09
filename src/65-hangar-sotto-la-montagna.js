@@ -23,7 +23,7 @@
  function build(){
   const st=document.createElement('style');st.textContent='#fzHangar{position:fixed;inset:0;z-index:125;display:none;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}#fzHangar.on{display:block}#fzHangar canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}#fzHangar .hx{position:absolute;top:10px;left:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer}#fzHangar .hy{position:absolute;top:10px;right:10px;padding:6px 12px;border:1px solid #556;border-radius:8px;background:#14161cdd;color:#eee;font:13px monospace;cursor:pointer;display:none}#fzHangar .hc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:10px;min-width:220px;padding:14px;border:1px solid #6a5a44;border-radius:12px;background:#121014ee;color:#ffd890;font:14px monospace;text-align:center}#fzHangar .hc.on{display:flex}#fzHangar .hc button{padding:12px;border:1px solid #806a4a;border-radius:8px;background:#2a2218;color:#ffe2b0;font:14px monospace;cursor:pointer}#fzHangar .hm{position:absolute;bottom:16px;left:0;right:0;text-align:center;color:#ffd890;font:13px monospace;text-shadow:0 1px 2px #000;pointer-events:none}';
   document.head.appendChild(st);
-  el=document.createElement('div');el.id='fzHangar';el.innerHTML='<canvas></canvas><div class="hx">⬆ Torna su</div><div class="hy"></div><div class="hm"></div><div class="hc"><b>ASCENSORE</b><button data-f="pool">−6 · 🏊 Piscina</button><button data-f="hangar">−12 · 🚀 Hangar</button><button data-f="stay">✕ Resta nella galleria</button></div>';document.body.appendChild(el);
+  el=document.createElement('div');el.id='fzHangar';el.innerHTML='<canvas></canvas><div class="hx">⬆ Torna su</div><div class="hy"></div><div class="hm"></div><div class="hc"><b>ASCENSORE</b><button data-f="pool">−6 · 🏊 Piscina</button><button data-f="void">−9 · 🌌 Sala del vuoto</button><button data-f="hangar">−12 · 🚀 Hangar</button><button data-f="stay">✕ Resta nella galleria</button></div>';document.body.appendChild(el);
   cv=el.querySelector('canvas');c=cv.getContext('2d');
   // v6.13: volti dei personaggi a piena risoluzione (come nei ritratti della mappa) sopra la scena in pixel
   cvF=document.createElement('canvas');cvF.className='hf';cvF.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';cv.after(cvF);cF=cvF.getContext('2d');
@@ -43,7 +43,7 @@
   try{window.__fzDuck&&window.__fzDuck(true)}catch(e){}
   last=0;if(!raf)raf=requestAnimationFrame(frame);
  }
- const FLOOR={pool:-6,hangar:-12};
+ const FLOOR={pool:-6,void:-9,hangar:-12};
  // corsa dell'ascensore verso un piano (dal piano in cui sei)
  function ride(dest){const from=H.ph==='pool'?-6:H.ph==='hangar'?-12:0;if(H.ph==='pool'&&window.__fzPool)window.__fzPool.stop();
   H.from=from;H.to=FLOOR[dest];H.dest=dest;H.ph='elev';H.t=0;H.off=0;ui(true);msg('');snd('door');setTimeout(()=>snd('rumble'),650)}
@@ -78,7 +78,7 @@
   if(H.ph==='choose'){drawElevator(0,false);return}
   if(H.ph==='pool'){window.__fzPool.draw(c,W,LH,dt);if(((H.t*2)|0)!==H.lastUi){H.lastUi=(H.t*2)|0;ui()}return}
   if(H.ph==='elev'||H.ph==='elevUp'){drawElevator(H.t,H.to>H.from);
-   if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='pool'&&window.__fzPool3D){snd('door');close();window.__fzPool3D.enter();return}else if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
+   if(H.t>3.6){if(H.ph==='elev'){if(H.dest==='void'&&window.__fzVoid){snd('door');close();window.__fzVoid.enter();return}if(H.dest==='pool'&&window.__fzPool3D){snd('door');close();window.__fzPool3D.enter();return}else if(H.dest==='pool'&&window.__fzPool){H.ph='pool';H.t=0;snd('door');window.__fzPool.start();ui()}else{H.ph='arrive';H.t=0;snd('door')}}else{close();return}}}
   else{
    // v6.20 · il set di una scena resta aperto senza scena in corso (la regia non l'ha richiuso): diventa l'hangar vero,
    // così si può toccare la nave o tornare su invece di restare bloccati

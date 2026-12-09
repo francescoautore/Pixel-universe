@@ -3511,7 +3511,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   else if(S.pool){drawExterior(cx2,S,sun);drawPool3D(cx2,S,sun)}
   else if(S.outside)drawOutside(cx2,S,sun);
   else if(S.modules){drawExterior(cx2,S,sun);drawModules(cx2,S,sun)}
-  else{drawExterior(cx2,S,sun);try{drawGiant(cx2,S,sun)}catch(e){}drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
+  else{drawExterior(cx2,S,sun);try{drawGiant(cx2,S,sun)}catch(e){}if(S.xray)try{window.__fzXray&&window.__fzXray(cx2,S,{RW,RH,F,cam:S.cam,giant:S.xrayGiant})}catch(e){}S.xrayGiant=null;drawInterior(cx2,S,sun);if(S.catMode==='lap')drawLapCat(cx2,S,sun);if(carried&&!open)drawHeldBook(cx2)}
   try{drawBoomFx(cx2,S)}catch(e){}
   cinema(cx2);
   // vignetta calda
@@ -3602,6 +3602,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   const items=[];
   for(const [p0,p1,w] of segs){const q0=project(cam,p0),q1=project(cam,p1);if(!q0||!q1)continue;items.push({z:(q0.z+q1.z)/2,q0,q1,w})}
   items.sort((x,y)=>y.z-x.z);
+  if(sc.xray){const qh2=project(cam,head),sp2=[];for(let k=0;k<=8;k++){const q=project(cam,along(6+k*4));if(q)sp2.push(q)}sc.xrayGiant={items,head:qh2,spine:sp2}} // v6.31: ossa per i vetri a raggi X
   c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';c.lineCap='round';c.lineJoin='round';
   for(const it of items){c.strokeStyle=rgb(dk(base,.92+.08*Math.sin(it.w)));c.lineWidth=Math.max(1,it.w*F/it.z);c.beginPath();c.moveTo(it.q0.x,it.q0.y);c.lineTo(it.q1.x,it.q1.y);c.stroke()}
   const qh=project(cam,head);
