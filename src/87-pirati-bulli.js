@@ -19,7 +19,7 @@
  function repPct(){try{const v=Object.values(state.rep||{}).filter(x=>typeof x==='number');if(!v.length)return 50;const a=v.reduce((s,x)=>s+x,0)/v.length;return Math.max(0,Math.min(100,50+a/2))}catch(e){return 50}}
  const infamous=()=>(state.wanted||0)>=INFAMY;
  const feared=()=>gangs().wins>=2;
- const mood=()=>infamous()?'esteem':feared()?'avoid':repPct()<80?'bully':'ignore';
+ const mood=g=>infamous()?'esteem':feared()||(g&&g.beaten>0)?'avoid':repPct()<80?'bully':'ignore';
  // chi sei, per prenderti in giro bene
  function you(){let hero='Comandante',house=null;try{const h=window.__heroTest.hero();hero=h.name||hero}catch(e){try{hero=state.ships[0].crew.members[0].name||hero}catch(e2){}}try{house=state.family&&state.family.house}catch(e){}
   const ship=state.ships[0]||{},type=(shipTypes[ship.type]||{}).name||'barattolo',owned=(state.owned||[]).map(k=>{const [si,pi]=k.split(':').map(Number);return systems[si]&&systems[si].planets[pi]&&systems[si].planets[pi].name}).filter(Boolean);
@@ -43,7 +43,7 @@
    if(!g.gone&&day()>=g.next){const here=systems[g.si],near=real.filter(i=>i!==g.si&&Math.hypot(systems[i].x-here.x,systems[i].y-here.y)<2400);g.si=(near.length?near:real)[Math.floor(Math.random()*(near.length||real.length))];g.next=day()+1+Math.floor(Math.random()*3)}}}
  // ── posizione nel sistema: arrivano dal bordo e si comportano secondo l'umore
  const P={};
- function posOf(g,dt){const t=performance.now()/1000,m=mood();let p=P[g.k];
+ function posOf(g,dt){const t=performance.now()/1000,m=mood(g);let p=P[g.k];
   if(!p||p.si!==state.system){const a=(hs(g.k*31+day())%628)/100,R=2600;p=P[g.k]={si:state.system,x:state.x+Math.cos(a)*R,y:state.y+Math.sin(a)*R,shots:[]}}
   const dx=state.x-p.x,dy=state.y-p.y,d=Math.hypot(dx,dy)||1,want=m==='bully'?320:m==='esteem'?700:m==='avoid'?2600:1800,sp=(m==="bully"?420:220)*dt;
   if(d>want+60){p.x+=dx/d*Math.min(sp,d-want);p.y+=dy/d*Math.min(sp,d-want)}else if(d<want-60){p.x-=dx/d*sp*.7;p.y-=dy/d*sp*.7}
@@ -62,14 +62,20 @@
   try{save(0,false)}catch(e){}}
  function fight(g){close();try{if(typeof authorizeHostility==='function'&&!authorizeHostility(-1,null,'Attaccare la flottiglia?'))return}catch(e){}
   deployBattle({kind:'pirate',count:g.ships,hull:46+g.gen*6,shield:14+g.gen*3,power:Math.max(9,Math.round(fleetPower()*.09))+g.gen,reward:2600+g.gen*600,enemy:-1,name:GANGS[g.k].name,color:GANGS[g.k].color,bullyId:g.k})}
- function gangMenu(g){const m=mood(),G=GANGS[g.k];
+ function gangMenu(g){const m=mood(g),G=GANGS[g.k];
   const line=m==='bully'?insult():m==='avoid'?grumble():m==='esteem'?praise():'Gira al largo, '+you().hero+'. Oggi siamo di buon umore.';
   let html='<h2>🏴‍☠️ '+esc2(G.name)+'</h2><p>'+g.ships+' navi · capo: '+esc2(G.boss)+(g.beaten?' · le hai battute '+g.beaten+(g.beaten>1?' volte':' volta'):'')+'</p><p>«'+esc2(line)+'»</p><div class="actions"><button id="bgFight">⚔️ Affrontali</button></div>';
   openMenu('bully:'+g.k,()=>gangMenu(g),html);const b=document.getElementById('bgFight');if(b)b.onclick=()=>fight(g)}
  if(typeof finishBattle==='function'){const _f=finishBattle;finishBattle=function(outcome){const b=battle;const r=_f.apply(this,arguments);
   try{if(b&&b.bullyId!=null&&!b.__bullyDone){b.__bullyDone=1;const S=gangs(),g=S.list[b.bullyId];
-   if(outcome==='victory'){g.beaten++;S.wins++;g.gone=day()+15;delete P[g.k];toast('🏴‍☠️ '+GANGS[g.k].name+' si disperde'+(S.wins===2?' · ora le flottiglie ti girano alla larga':''));try{window.__live&&window.__live.deed('win','ha disperso '+GANGS[g.k].name+' a '+sysName(state.system),state.system,{n:N,foe:GANGS[g.k].name})}catch(e){}}
+   if(outcome==='victory'){g.beaten++;S.wins++;g.gone=day()+15;delete P[g.k];toast('🏴‍☠️ '+GANGS[g.k].name+' si disperde · relitti con doppio bottino'+(S.wins===2?' · ora tutte le flottiglie ti girano alla larga':' · loro non ti daranno più fastidio'));try{window.__live&&window.__live.deed('win','ha disperso '+GANGS[g.k].name+' a '+sysName(state.system),state.system,{n:N,foe:GANGS[g.k].name})}catch(e){}}
    else{g.hitDay=day();setTimeout(()=>say(g,pick(['Torna quando avrai imparato a pilotare.','Ahahah! Guardatelo scappare!','La prossima volta porta più navi. O una mamma.'])),1500)}}}catch(e){}return r}}
+ // ── i loro relitti valgono il doppio: minerali, crediti e merci recuperabili
+ if(typeof registerWrecks==='function'){const _rw=registerWrecks;registerWrecks=function(b){const bully=b&&b.bullyId!=null;let before=null;
+  if(bully){const f=state.wreckFields&&state.wreckFields[b.system];before=f?{s:f.scrap,c:f.credits,g:f.cargo.slice()}:{s:0,c:0,g:goods.map(()=>0)}}
+  const n=_rw.apply(this,arguments);
+  try{if(bully&&n){const f=state.wreckFields[b.system];f.scrap+=f.scrap-before.s;f.credits+=f.credits-before.c;f.cargo=f.cargo.map((v,i)=>v+(v-(before.g[i]||0)));b.bullyLoot=1}}catch(e){}
+  return n}}
  // ── disegno e ritmo
  const marks=[];let last=performance.now(),lastDay=-1;
  if(typeof draw==='function'){const _d=draw;draw=function(){_d.apply(this,arguments);marks.length=0;
@@ -82,7 +88,7 @@
      // i colpi
      for(const sh of p.shots){const age=(now-sh.t)/1000;if(age>.5||(i%5)!==sh.k*2)continue;const tx=(state.x-cam.x)*z+W/2,ty=(state.y-cam.y)*z+H/2;ctx.strokeStyle='rgba(255,90,60,'+(1-age*2).toFixed(2)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);ctx.stroke();ctx.fillStyle='rgba(255,200,120,'+(1-age*2).toFixed(2)+')';ctx.beginPath();ctx.arc(tx,ty,8*(1-age),0,TAU);ctx.fill()}}
     p.shots=p.shots.filter(sh=>now-sh.t<600);
-    const c=(p.x-cam.x)*z+W/2,cy=(p.y-cam.y)*z+H/2,m=mood();ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle=m==='bully'?'rgba(255,130,100,.95)':m==='esteem'?'rgba(255,215,120,.95)':'rgba(220,200,190,.85)';
+    const c=(p.x-cam.x)*z+W/2,cy=(p.y-cam.y)*z+H/2,m=mood(g);ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle=m==='bully'?'rgba(255,130,100,.95)':m==='esteem'?'rgba(255,215,120,.95)':'rgba(220,200,190,.85)';
     ctx.fillText('🏴‍☠️ '+G.name+' ('+g.ships+')',c,cy-Math.max(30,260*z));marks.push({g,x:c,y:cy,r:Math.max(40,280*z)});
     // umore
     const busy=window.__screenCovered?.()||(()=>{const q=document.getElementById('panel');return !!(q&&q.offsetParent&&!q.classList.contains('hidden')&&q.innerText.length>60)})()||(state.day||0)<2;
