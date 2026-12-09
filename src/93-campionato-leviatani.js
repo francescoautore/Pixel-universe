@@ -217,7 +217,7 @@
   for(const p of F.proj){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;const o=p.from.foe;if(Math.hypot(p.x-o.x,p.y-o.y)<o.r+p.r){p.life=0;hurt(p.from,o,p.dmg);F.deb.push({x:p.x,y:p.y,vx:p.vx*.1,vy:p.vy*.1,t:F.t})}}F.proj=F.proj.filter(p=>p.life>0&&Math.abs(p.x)<1&&Math.abs(p.y)<1);
   for(const d of F.deb){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=.98;d.vy*=.98}
   F.fx=F.fx.filter(e=>F.t-e.t0<e.dur);F.shake=Math.max(0,F.shake-dt*2)}
- function endMatch(){const w=F.result;const id=w.e.id;const live=F.live,pl=F.player;LI=F.lg;F=null;hideBar();record(id);
+ function endMatch(){const w=F.result;const id=w.e.id;if(F.story){const cb=F.story;LI=F.lg;F=null;hideBar();try{cb(!!w.e.player)}catch(x){}return}const live=F.live,pl=F.player;LI=F.lg;F=null;hideBar();record(id);
   if(live){const e=LG().entrants[id];if(e.player)toast('🏆 '+e.name+' vince l’incontro!');else if(pl)toast('🐋 Il tuo leviatano si è ritirato. Tornerà più forte.');
    setTimeout(()=>{try{champMenu()}catch(x){}},1500)}}
  function quickSim(m){const a=makeFighter(m.a,-1),b=makeFighter(m.b,1),sa=a.max*a.bite*(.8+R()*.5),sb=b.max*b.bite*(.8+R()*.5);return sa>=sb?m.a:m.b}
@@ -336,5 +336,8 @@
  let lastDay=-1;setInterval(()=>{try{if(!state||!systems)return;for(let i=0;i<NL;i++)champSystem(i);if(day()===lastDay||F)return;lastDay=day();const keep=LI;
   for(let i=0;i<NL;i++){LI=i;const C=LG();if(!C.entrants||(C.done&&day()>=C.next))newSeason();
    if(!C.done&&state.system!==champSystem()){const m=current();if(m){const w=quickSim(m);record(w.id);if(m.a.player||m.b.player)toast(w.player?'🏟️ '+w.name+' ha vinto il suo incontro ('+TIERS[i].name+')':'🏟️ Il tuo leviatano ha perso ('+TIERS[i].name+')')}}}LI=keep}catch(e){}},3000);
- window.__champ={TIERS,LG,leagues,unlocked,givePrize,setLeague:i=>{LI=i},menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
+ // v6.41 · incontro della Storia 5: il leviatano allevato contro un avversario scelto, senza toccare la stagione
+ function storyMatch(i,opp,cb){const pet=state.levPet;if(!pet||F)return false;LI=i;const me={id:-1,player:1,name:pet.name,owner:'Tu',k:pet.k,age:Math.max(1,day()-pet.born)},op={id:-2,name:opp.name,owner:opp.owner||'',k:opp.k,age:opp.age||300};
+  startMatch({r:Math.min(2,opp.r??2),i:0,a:me,b:op},state.system===champSystem(i));F.story=cb;return true}
+ window.__champ={storyMatch,TIERS,LG,leagues,unlocked,givePrize,setLeague:i=>{LI=i},menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
 })();

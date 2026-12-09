@@ -205,7 +205,7 @@
  // ---- campagna ----
  const isSeme=()=>state.novel&&state.novel.campaign==='seme';
  // passi e mete speciali valgono anche per la Storia 4 (campagna «figlio»)
- const isCustom=()=>state.novel&&['seme','figlio'].includes(state.novel.campaign);
+ const isCustom=()=>state.novel&&['seme','figlio','guscio'].includes(state.novel.campaign);
  window.__novelCustomCampaign=isCustom;
  window.novelChaptersSeme=chapters;
  const _sync=window.novelCampaignSync;
@@ -304,6 +304,7 @@
     return {label:'☠ Sali sulla nave del simbolo',fn:()=>{close();window.__derelicts.startCustom({id:'seme_nave',name:'Portatrice del Simbolo',seed:4242,si:state.system,ang:0},[{key:'nara',kind:'crew',name:'Nara Vey',sub:'Cartografa',seed:9301}])}};
    }
   }
+  try{if(window.__extraStepAction)return window.__extraStepAction(st)}catch(e){}
   return null;
  }
  window.semeStepAction=stepAction;

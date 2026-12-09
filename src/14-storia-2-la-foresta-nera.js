@@ -1042,7 +1042,8 @@ const MODES={
  piega:{label:'Storia 1 · La Piega di Solaria',icon:'📖',color:'#ffd777',bg:'rgba(255,215,119,.10)'},
  foresta:{label:'Storia 2 · La Foresta Nera',icon:'🌑',color:'#b48cff',bg:'rgba(180,140,255,.12)'},
  seme:{label:'Storia 3 · Il Seme sotto la Montagna',icon:'🌱',color:'#7dffb0',bg:'rgba(125,255,176,.10)'},
- figlio:{label:'Storia 4 · Il Figlio delle Pieghe',icon:'👦',color:'#ffb36b',bg:'rgba(255,179,107,.10)'}
+ figlio:{label:'Storia 4 · Il Figlio delle Pieghe',icon:'👦',color:'#ffb36b',bg:'rgba(255,179,107,.10)'},
+ guscio:{label:'Storia 5 · Quello che porti dentro',icon:'🐚',color:'#ff9ec7',bg:'rgba(255,158,199,.10)'}
 };
 const SLOTS=4;
 const modeOfState=s=>Object.prototype.hasOwnProperty.call(MODES,s?.novel?.campaign)?s.novel.campaign:
@@ -1084,8 +1085,8 @@ save=function(slot=0,notify=true){
 function describe(data){
  const s=data.state,mode=modeOfState(s);
  let story='';
- if(s.novel){const ch=(mode==='foresta'?forestChapters:mode==='seme'?(window.novelChaptersSeme||[]):mode==='figlio'?(window.novelChaptersFiglio||[]):novelChaptersPiega)[s.novel.ch];
-  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'||mode==='seme'||mode==='figlio'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
+ if(s.novel){const ch=(mode==='foresta'?forestChapters:mode==='seme'?(window.novelChaptersSeme||[]):mode==='figlio'?(window.novelChaptersFiglio||[]):mode==='guscio'?(window.novelChaptersGuscio||[]):novelChaptersPiega)[s.novel.ch];
+  story=s.novel.done?' · Storia conclusa':' · Cap. '+(mode==='foresta'||mode==='seme'||mode==='figlio'||mode==='guscio'?s.novel.ch+1:s.novel.ch)+(ch?' «'+ch.title+'»':'')}
  return 'Giorno '+s.day+' · '+Math.floor(s.credits)+' cr · '+s.ships.length+' navi · '+s.owned.length+' pianeti'+story;
 }
 function saveCard(mode,key,label,slot,canSave){
@@ -1104,7 +1105,7 @@ function loadKey(key){
 window.loadSaveKey=loadKey;
 function savesHtml(canSaveMode){
  let html='';
- for(const mode of ['sandbox','piega','foresta','seme','figlio']){
+ for(const mode of ['sandbox','piega','foresta','seme','figlio','guscio']){
   const M=MODES[mode];
   html+='<h3 style="color:'+M.color+'">'+M.icon+' '+esc2(M.label)+(mode===canSaveMode?' · partita in corso':'')+'</h3>';
   html+=saveCard(mode,autoKey(mode),'Salvataggio automatico',0,false);
@@ -1171,6 +1172,7 @@ function newGameMenu(){
   card('foresta','34 capitoli · '+forestTotal()+' missioni · la Goccia, il Consiglio dei Venti e la Black Forest',()=>beginNew('foresta'))+
   card('seme','11 capitoli · la festa, Nara, una promessa, il seme vethrano, la guerra e l’assedio della Fortezza',()=>beginNew('seme'))+
   card('figlio','12 capitoli · addestri tuo figlio Teo, il Fronte delle Specie Libere, cinque galassie, altre dimensioni e un finale a sorpresa',()=>beginNew('figlio'))+
+  card('guscio','10 capitoli · una carcassa che canta e l’orfana di una matrioska da allevare: Fossa di Vetro, cinque leghe, Linea Zero, Vhel’Nur e l’Abisso che sogna. Voci Qwen3-TTS',()=>beginNew('guscio'))+
   '</div>'+(src?'<label class="inherit-pick" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px"><input type="checkbox" id="inheritChk"'+(inheritOn?' checked':'')+' onchange="window.__setInherit(this.checked)"><span>Le storie partono con i tuoi possedimenti e le rendite di <b>'+esc2(MODES[src.mode].label)+'</b>'+(src.mode==='sandbox'?'':' (conclusa)')+': '+src.owned+(src.owned===1?' pianeta, ':' pianeti, ')+src.ships+(src.ships===1?' nave, ':' navi, ')+src.credits.toLocaleString('it-IT')+' crediti. Il Sandbox nuovo parte da zero.</span></label>':'')+'<div class="chips">'+btn('◂ Indietro',titleScreen)+'</div>');
 }
 window.newGameMenu=newGameMenu;
@@ -1198,6 +1200,7 @@ function beginNew(mode){
  else if(mode==='piega'){save(0,false);startNovel()}
  else if(mode==='seme'&&window.startSeme)window.startSeme();
  else if(mode==='figlio'&&window.startFiglio)window.startFiglio();
+ else if(mode==='guscio'&&window.startGuscio)window.startGuscio();
  else startForesta();
  updateUI();
 }

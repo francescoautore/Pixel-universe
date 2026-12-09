@@ -49,7 +49,7 @@
   const host=hgOn()||fzOn();
   for(const [h,b] of boxes)if(h!==host)b.classList.remove('on');
   if(!host){tp.style.display='none';return}
-  let ok=false;try{ok=novelActive()&&state.novel.phase==='play'&&!novelSceneRun&&['seme','figlio'].includes(state.novel.campaign)}catch(e){}
+  let ok=false;try{ok=novelActive()&&state.novel.phase==='play'&&!novelSceneRun&&['seme','figlio','guscio'].includes(state.novel.campaign)}catch(e){}
   const b=boxFor(host);
   const rg=document.querySelector('.rg-box');const scene=rg&&rg.style.display!=='none'&&rg.offsetParent;
   if(!ok||scene){b.classList.remove('on');idle=0;tp.style.display='none';return}

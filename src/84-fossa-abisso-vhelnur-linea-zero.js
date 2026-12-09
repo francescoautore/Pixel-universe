@@ -237,5 +237,5 @@
     if(mk.kind==='arena'){if(far){toast('🕳️ La Fossa di Vetro · avvicinati per attraccare');return}arenaMenu();return}
     if(mk.kind==='vhel'){if(far){toast('🌿 Navi Vhel’Nur · avvicinati per parlare');return}vhelMenu();return}
     if(mk.kind==='train'){if(far){toast('🚂 Linea Zero · avvicinati per salire');return}trainMenu();return}}},true)}catch(e){}
- window.__fossa={marks,arenaSystem,arenaMenu,abyssMenu,vhelMenu,trainMenu,trainNow,route,fight,fighters,A};
+ window.__fossa={vhelHere,marks,arenaSystem,arenaMenu,abyssMenu,vhelMenu,trainMenu,trainNow,route,fight,fighters,A};
 })();

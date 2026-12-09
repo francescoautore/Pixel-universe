@@ -16,7 +16,8 @@
   {mode:'piega',name:'Storia 1 · La Piega di Solaria',chapters:()=>novelChaptersPiega,start:()=>startNovel()},
   {mode:'foresta',name:'Storia 2 · La Foresta Nera',chapters:()=>forestChapters,start:()=>window.startForesta()},
   {mode:'seme',name:'Storia 3 · Il Seme sotto la Montagna',chapters:()=>window.__seme&&window.__seme.chapters,start:()=>window.startSeme()},
-  {mode:'figlio',name:'Storia 4 · Il Figlio delle Pieghe',chapters:()=>window.__figlio&&window.__figlio.chapters,start:()=>window.startFiglio()}];
+  {mode:'figlio',name:'Storia 4 · Il Figlio delle Pieghe',chapters:()=>window.__figlio&&window.__figlio.chapters,start:()=>window.startFiglio()},
+  {mode:'guscio',name:'Storia 5 · Quello che porti dentro',chapters:()=>window.__guscio&&window.__guscio.chapters,start:()=>window.startGuscio()}];
  const clean=s=>String(s||'').replace(/\{[a-z]+\}/g,'…');
 
  /* ── codice ── */
