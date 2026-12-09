@@ -71,7 +71,49 @@
    diet:'quello che mangia sua madre, dentro di lei',char:'protettiva e un po’ claustrofobica',beh:'non partorisce: il figlio cresce attorno al genitore e lo inghiotte; sotto la pelle traslucida si vedono le generazioni precedenti, una dentro l’altra, ancora vive',
    mate:'due matrioske si inghiottono a metà, a turno, per giorni; ne esce un solo animale con due cuori',prole:'il figlio è il guscio: cresce intorno ai genitori e li porta dentro per sempre',
    cycle:'Al centro c’è il fondatore della stirpe; ogni generazione è più grande della precedente. Gli esemplari più vecchi contengono decine di antenati e, quando parlano sulle frequenze radio, parlano con tante voci.',
-   lore:'I Vhel’Nur dicono di discendere da una matrioska che, invece di inghiottire il genitore, lo lasciò andare.'}];
+   lore:'I Vhel’Nur dicono di discendere da una matrioska che, invece di inghiottire il genitore, lo lasciò andare.'},
+  // v6.32 · dieci specie delle altre galassie (solo oltre il varco)
+  {k:'radicante',n:'Radicante',far:1,body:'#2a2118',glow:'#b8ff8a',shape:'tree',seg:8,fat:1,hab:'outer',life:30000,min:60,max:520,pod:[1,1],calves:3,period:300,
+   diet:'luce di stelle morte, che assorbe con la chioma',char:'immobile per secoli, poi improvvisamente curioso',beh:'galleggia come un albero capovolto: radici luminose verso le stelle, chioma verso il vuoto; tra i rami vivono stormi di creature più piccole',
+   mate:'due radicanti intrecciano le radici e restano uniti per mille anni',prole:'semi grandi come navi, che vagano finché non trovano una stella da cui bere',
+   cycle:'Il seme vaga alla deriva per secoli. Quando trova una stella mette radici di luce e cresce; da vecchio si stacca e diventa un bosco alla deriva, abitato da intere specie.',lore:'Nelle galassie lontane si dice che le prime città fossero costruite tra i suoi rami.'},
+  {k:'ammonite',n:'Ammonite del vuoto',far:1,body:'#3a2a1e',glow:'#ffcf80',shape:'spiral',seg:8,fat:1,hab:'drift',life:20000,min:40,max:380,pod:[1,3],calves:2,period:180,
+   diet:'polveri di cometa filtrate con i tentacoli',char:'timida, si chiude nella conchiglia',beh:'nuota a scatti con getti di gas; la conchiglia ha camere piene di aria antica che usa per galleggiare nel vuoto',
+   mate:'le conchiglie si toccano e suonano come campane',prole:'uova a spirale lasciate nelle code delle comete',
+   cycle:'Ogni anno aggiunge una camera alla conchiglia; contarle dice l’età. Da morta la conchiglia resta per milioni di anni, e qualcuno ci abita.',lore:'I gusci vuoti sono le case preferite dei pirati di quelle galassie: nessuno ci cerca dentro.'},
+  {k:'fioritura',n:'Fioritura',far:1,body:'#2b1a2a',glow:'#ff9ad8',shape:'bloom',seg:8,fat:1,hab:'inner',life:900,min:20,max:260,pod:[1,4],calves:5,period:30,
+   diet:'vento stellare, che raccoglie aprendo i petali',char:'mansueta e vanitosa',beh:'si apre al sole e si chiude all’ombra dei pianeti; i petali cambiano colore con l’umore',
+   mate:'fiorisce tutta insieme, in sincronia con il resto del branco, una volta ogni trent’anni',prole:'spore luminose che il vento stellare porta lontano',
+   cycle:'Vive poco, per un leviatano: novecento anni. Muore aprendosi del tutto, e per un giorno il sistema è pieno di spore che brillano.',lore:'Assistere a una fioritura collettiva porta fortuna; perderla per un giorno, dicono, porta sette anni di rotte sbagliate.'},
+  {k:'specchio',n:'Specchio',far:1,body:'#1c2430',glow:'#d8f4ff',shape:'shard',seg:6,fat:1,hab:'outer',life:80000,min:50,max:420,pod:[1,1],calves:0,period:999,
+   diet:'nulla che si sappia: forse riflessi',char:'indifferente, ma imita chi lo guarda',beh:'un corpo di lame cristalline che riflettono le stelle; davanti a una nave ne copia la sagoma e la rotta',
+   mate:'nessuno l’ha mai visto accoppiarsi; si pensa che si divida quando si guarda in un altro specchio',prole:'schegge che si staccano e crescono da sole',
+   cycle:'Cresce per accrescimento, come un cristallo. Non muore: si opacizza, smette di riflettere e diventa un asteroide come gli altri.',lore:'Chi lo fissa troppo a lungo vede nella lama più grande la propria nave come sarà fra cent’anni.'},
+  {k:'sciame',n:'Sciame-che-è-uno',far:1,body:'#1d2a24',glow:'#9effc8',shape:'swarm',seg:24,fat:1,hab:'drift',life:3000,min:30,max:340,pod:[1,1],calves:0,period:60,
+   diet:'micrometeoriti',char:'giocoso, imprevedibile',beh:'migliaia di piccoli corpi che si muovono come un solo animale e prendono forme diverse: un pesce, un occhio, una mano',
+   mate:'due sciami si attraversano e si scambiano metà degli individui',prole:'non c’è un figlio: lo sciame cresce e si divide in due quando è troppo grande',
+   cycle:'Nasce da un pugno di individui e cresce per migliaia di anni. Quando si divide, le due metà restano vicine per un secolo, come gemelli.',lore:'Gli sciami imitano le forme che vedono: in un sistema dove passano molte navi, a volte prendono la forma di una nave.'},
+  {k:'bastione',n:'Bastione',far:1,body:'#2b2a20',glow:'#ffe39a',shape:'turtle',seg:10,fat:1.4,hab:'outer',life:120000,min:80,max:640,pod:[1,1],calves:1,period:999,
+   diet:'asteroidi interi, masticati lentamente',char:'calmo, paziente, quasi immortale',beh:'una tartaruga corazzata con un bosco e laghi sul guscio; intere civiltà minori vivono sulla sua schiena senza saperlo',
+   mate:'una sola volta in centomila anni',prole:'un unico piccolo, che la madre porta sotto il guscio per diecimila anni',
+   cycle:'Cresce lentissimo e vive più delle stelle che incontra. Quando muore il guscio resta, e sul guscio la civiltà che ci abitava continua senza accorgersene.',lore:'Su uno di questi gusci vive un popolo che crede di abitare un pianeta. Nessuno ha ancora avuto il coraggio di dirglielo.'},
+  {k:'pettine',n:'Anguilla a pettine',far:1,body:'#151c2a',glow:'#8af0ff',shape:'serpent',seg:22,fat:.55,hab:'drift',life:2500,min:20,max:300,pod:[2,5],calves:4,period:40,comb:1,
+   diet:'scariche elettriche delle tempeste di plasma',char:'nervosa e veloce',beh:'lungo il corpo corrono file di ciglia che scompongono la luce in arcobaleni; nuotano in branchi elettrici',
+   mate:'i maschi si caricano di elettricità e si illuminano fino a diventare bianchi',prole:'piccoli che nascono già carichi e fanno scintille',
+   cycle:'Vive di tempesta in tempesta. Quando le tempeste finiscono si spegne lentamente, come una lampada.',lore:'I motori delle navi di quelle galassie usano le ciglia morte delle anguille come conduttori.'},
+  {k:'seppia',n:'Seppia dei bagliori',far:1,body:'#2a1a18',glow:'#ffb070',shape:'manta',seg:12,fat:1,hab:'inner',life:1800,min:20,max:280,pod:[1,3],calves:3,period:50,chroma:1,
+   diet:'piccoli leviatani',char:'intelligente, ipnotica',beh:'onde di colore le corrono sulla pelle e ipnotizzano le prede; può imitare il colore dei pianeti per nascondersi',
+   mate:'si corteggiano a colori, in silenzio, per giorni',prole:'uova trasparenti nascoste negli anelli dei pianeti',
+   cycle:'Vive in fretta e muore dopo aver deposto le uova, in un ultimo lampo di tutti i colori.',lore:'Il suo linguaggio fatto di colori è stato tradotto: dice soprattutto «mio».'},
+  {k:'brina',n:'Respiro di brina',far:1,body:'#1c2632',glow:'#e0f6ff',shape:'jelly',seg:10,fat:1,hab:'outer',life:6000,min:20,max:240,pod:[3,6],calves:6,period:120,frost:1,
+   diet:'ghiaccio delle comete',char:'fragile, malinconico',beh:'meduse di ghiaccio che lasciano scie di neve; dove passano i pianeti hanno inverni più lunghi',
+   mate:'si fondono a due a due in un’unica medusa, poi si separano ghiacciate',prole:'fiocchi grandi come lune che si sciolgono in piccole meduse',
+   cycle:'Nasce dal ghiaccio e torna al ghiaccio: alla fine si ferma, si cristallizza e diventa una cometa.',lore:'Le comete più belle, dicono, sono meduse di brina che si sono addormentate.'},
+  {k:'ombra',n:'Ombra lunga',far:1,body:'#000000',glow:'#6c7cff',shape:'void',seg:14,fat:1.2,hab:'outer',life:400000,min:100,max:900,pod:[1,1],calves:0,period:999,
+   diet:'luce: dove passa, le stelle si spengono per un attimo',char:'sconosciuto',beh:'non si vede: si vede solo il buco che lascia tra le stelle e la luce che si piega attorno al suo corpo',
+   mate:'sconosciuto',prole:'sconosciuta',
+   cycle:'Nessuno sa quando nasca. Si pensa che le più vecchie abbiano visto nascere la loro galassia.',lore:'Gli astronomi di quelle galassie misurano la sua presenza contando le stelle che mancano.'}];
+
 
  const NAMES=['Vecchio Re','Madre Grigia','L’Ospite','Senzanome','Cicatrice','Lanterna','Il Lento','Vedova d’Ambra','Coro','Sette Lune','Ossa Bianche','Il Pellegrino','Ninnananna','Zanna di Brina','La Sposa','Tuono Sordo','Occhio Lungo','Ruggine','Ultimo Canto','Mareggiata','Fumo','Antica','Brace','Silenzio','Pietra Viva','Velo','Re dei Pozzi','Nonna Luna','Ferro Dolce','Eco'];
  const SP=Object.fromEntries(LEV.map(s=>[s.k,s]));
@@ -98,6 +140,8 @@
   // mandria di pellegrini che attraversa i sistemi di confine
   {const h=hs(si*313+17);if(h%5===0&&edgeSystem(si)){const sp=SP.pellegrino;mk(sp,h,sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1),{cross:true})}}
   // v6.28 · specie misteriose: una in un sistema su undici
+  // v6.32 · specie delle altre galassie: in ogni galassia oltre il varco ne vivono quattro, una in un sistema su tre
+  {let gi=-1;try{gi=galaxyOfSystem(si)}catch(e){}if(gi>=0){const h=hs(si*9133+77);if(h%3===0){const FAR=LEV.filter(s=>s.far).map(s=>s.k),k=FAR[(gi*3+hs(h+5)%4)%FAR.length],sp=SP[k];mk(sp,h,sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1),{})}}}
   {const h=hs(si*4441+29);if(h%11===0){const RARE=['tessitrice','eco','cartografo','orologiaio','matrioska'],sp=SP[RARE[hs(h+1)%RARE.length]];mk(sp,h,sp.pod[0]+hs(h+2)%(sp.pod[1]-sp.pod[0]+1),{})}}
   pods.set(si,out);return out;
  }
@@ -311,8 +355,76 @@
    drawBeast(c,x,y,ang,size,base,t,angry,A*.32,.6);
    for(let k=1;k<n;k++){const f=Math.pow(.68,k);drawBeast(c,x-Math.cos(ang)*s*1.55*(1-f),y-Math.sin(ang)*s*1.55*(1-f),ang+Math.sin(t*.5+k)*.12,size*f,base,t+k*1.3,false,A*(.3+k*.18),.6+k*.25)}
    c.strokeStyle=rgba(sp.glow,.15*gk);c.lineWidth=Math.max(.4,s*.02);c.beginPath();c.ellipse(x-Math.cos(ang)*s*1.6,y-Math.sin(ang)*s*1.6,s*1.9,s*.62,ang,0,TAU);c.stroke();
+  }else if(sh==='tree'){
+   // radicante: albero capovolto, radici di luce verso la direzione di marcia, chioma scura dietro
+   const ca=Math.cos(ang),sa=Math.sin(ang),nx=-sa,ny=ca;
+   for(let k=0;k<9;k++){const sd=(k-4)/4,len=s*(1.4+((k*37)%5)*.15);c.strokeStyle=rgba(sp.glow,(.35+.25*Math.sin(t*1.5+k))*gk);c.lineWidth=Math.max(.5,s*.05*(1-Math.abs(sd)*.5));c.beginPath();c.moveTo(x+ca*s*.3,y+sa*s*.3);
+    const mx=x+ca*len*.6+nx*sd*s*.5+Math.sin(t+k)*s*.08,my=y+sa*len*.6+ny*sd*s*.5,ex=x+ca*len+nx*sd*s*1.1,ey=y+sa*len+ny*sd*s*1.1;c.quadraticCurveTo(mx,my,ex,ey);c.stroke()}
+   c.fillStyle=shade(sp.body,1.1);c.beginPath();c.moveTo(x+ca*s*.4+nx*s*.12,y+sa*s*.4+ny*s*.12);c.lineTo(x-ca*s*.6+nx*s*.2,y-sa*s*.6+ny*s*.2);c.lineTo(x-ca*s*.6-nx*s*.2,y-sa*s*.6-ny*s*.2);c.lineTo(x+ca*s*.4-nx*s*.12,y+sa*s*.4-ny*s*.12);c.fill();
+   for(let k=0;k<14;k++){const a=ang+Math.PI+((k*2.399)%2.2-1.1),r=s*(.6+((k*53)%10)/14),cx2=x-ca*s*.7+Math.cos(a)*r*.7,cy2=y-sa*s*.7+Math.sin(a)*r*.7,rr=s*(.32+((k*29)%7)/20);
+    const g=c.createRadialGradient(cx2,cy2,0,cx2,cy2,rr);g.addColorStop(0,shade(sp.body,1.6));g.addColorStop(1,shade(sp.body,.6));c.fillStyle=g;c.globalAlpha=A*.9;c.beginPath();c.arc(cx2,cy2,rr,0,TAU);c.fill()}
+   c.globalAlpha=A;for(let k=0;k<12;k++){const a=t*.3+k*.52,r=s*(.5+(k%4)*.25);c.fillStyle=sp.glow;c.globalAlpha=A*(.3+.4*Math.sin(t*3+k))*gk;c.beginPath();c.arc(x-ca*s*.8+Math.cos(a)*r,y-sa*s*.8+Math.sin(a)*r,Math.max(.6,s*.025),0,TAU);c.fill()}c.globalAlpha=A;
+   if(angry){c.fillStyle='#ff3020';c.beginPath();c.arc(x+ca*s*.35,y+sa*s*.35,Math.max(1,s*.07),0,TAU);c.fill()}
+  }else if(sh==='spiral'){
+   // ammonite: conchiglia a spirale a camere, tentacoli che pulsano davanti
+   const ca=Math.cos(ang),sa=Math.sin(ang),cx2=x-ca*s*.3,cy2=y-sa*s*.3;
+   c.strokeStyle=rgba(sp.glow,.5*gk);c.lineWidth=Math.max(.6,s*.05);for(let k=0;k<8;k++){const off=(k-3.5)*s*.08,pl=Math.sin(t*4+k)*s*.12;c.beginPath();c.moveTo(x+ca*s*.4-sa*off,y+sa*s*.4+ca*off);c.quadraticCurveTo(x+ca*s*.9-sa*(off+pl),y+sa*s*.9+ca*(off+pl),x+ca*s*(1.3+.1*Math.sin(t*3+k))-sa*off*1.5,y+sa*s*(1.3+.1*Math.sin(t*3+k))+ca*off*1.5);c.stroke()}
+   const turns=2.6,N=90;c.beginPath();for(let i=0;i<=N;i++){const u=i/N,th=ang+Math.PI+u*turns*TAU,rr=s*1.05*Math.exp(-u*1.15);const px=cx2+Math.cos(th)*rr,py=cy2+Math.sin(th)*rr;i?c.lineTo(px,py):c.moveTo(px,py)}
+   const g=c.createRadialGradient(cx2-s*.3,cy2-s*.3,s*.1,cx2,cy2,s*1.1);g.addColorStop(0,shade(sp.body,2.2));g.addColorStop(.6,sp.body);g.addColorStop(1,shade(sp.body,.5));c.fillStyle=g;c.beginPath();c.arc(cx2,cy2,s*1.05,0,TAU);c.fill();
+   c.strokeStyle=shade(sp.body,.45);c.lineWidth=Math.max(.6,s*.04);c.beginPath();for(let i=0;i<=N;i++){const u=i/N,th=ang+u*turns*TAU,rr=s*1.05*Math.exp(-u*1.15);const px=cx2+Math.cos(th)*rr,py=cy2+Math.sin(th)*rr;i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();
+   for(let i=1;i<18;i++){const u=i/18,th=ang+u*turns*TAU,r1=s*1.05*Math.exp(-u*1.15),r0=s*1.05*Math.exp(-(u+1/turns)*1.15);c.strokeStyle=rgba(sp.glow,.22*gk);c.beginPath();c.moveTo(cx2+Math.cos(th)*r0,cy2+Math.sin(th)*r0);c.lineTo(cx2+Math.cos(th)*r1,cy2+Math.sin(th)*r1);c.stroke()}
+   c.fillStyle=angry?'#ff3020':sp.glow;c.beginPath();c.arc(x+ca*s*.38-sa*s*.12,y+sa*s*.38+ca*s*.12,Math.max(1,s*.07),0,TAU);c.fill();
+  }else if(sh==='bloom'){
+   // fioritura: corolla che si apre e si chiude col respiro
+   const open=.55+.45*Math.sin(t*.6),N=9;
+   for(let ring=0;ring<2;ring++)for(let k=0;k<N;k++){const a=ang+k/N*TAU+ring*Math.PI/N+t*.05,L=s*(ring?.85:1.25)*(.55+.45*open),w=s*(ring?.28:.38);const px=x+Math.cos(a)*L,py=y+Math.sin(a)*L;
+    const g=c.createLinearGradient(x,y,px,py);g.addColorStop(0,shade(sp.body,1.4));g.addColorStop(1,ring?sp.glow:shade(sp.body,2.6));c.fillStyle=g;c.globalAlpha=A*(ring?.85:.75);
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a-.5)*L*.6,y+Math.sin(a-.5)*L*.6,px,py);c.quadraticCurveTo(x+Math.cos(a+.5)*L*.6,y+Math.sin(a+.5)*L*.6,x,y);c.fill();
+    if(!ring){c.strokeStyle=rgba(sp.glow,.35*gk);c.lineWidth=Math.max(.4,s*.015);c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke()}}
+   c.globalAlpha=A;const cg=c.createRadialGradient(x,y,0,x,y,s*.35);cg.addColorStop(0,'#fff3c0');cg.addColorStop(.5,sp.glow);cg.addColorStop(1,shade(sp.body,.8));c.fillStyle=cg;c.beginPath();c.arc(x,y,s*.3,0,TAU);c.fill();
+   for(let k=0;k<10;k++){const a=k*.63+t*.4,r=s*(.4+.9*((t*.2+k*.1)%1));c.fillStyle=sp.glow;c.globalAlpha=A*.5*(1-((t*.2+k*.1)%1))*gk;c.beginPath();c.arc(x+Math.cos(a)*r*1.6,y+Math.sin(a)*r*1.6,Math.max(.5,s*.02),0,TAU);c.fill()}c.globalAlpha=A;
+   if(angry){c.strokeStyle='#ff3020';c.lineWidth=Math.max(.6,s*.04);c.beginPath();c.arc(x,y,s*.34,0,TAU);c.stroke()}
+  }else if(sh==='shard'){
+   // specchio: lame cristalline che riflettono le stelle
+   const N=11;for(let k=0;k<N;k++){const a=ang+((k*2.399)%TAU),L=s*(.7+((k*41)%10)/9),w=s*(.1+((k*17)%5)/40),px=x+Math.cos(a)*L,py=y+Math.sin(a)*L,nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
+    const g=c.createLinearGradient(x+nx,y+ny,x-nx,y-ny),fl=.5+.5*Math.sin(t*1.2+k*1.7);g.addColorStop(0,'rgba(230,246,255,'+(.25+.6*fl).toFixed(2)+')');g.addColorStop(.5,shade(sp.body,1.8));g.addColorStop(1,'#0a0f16');
+    c.fillStyle=g;c.globalAlpha=A*.92;c.beginPath();c.moveTo(x+nx,y+ny);c.lineTo(px,py);c.lineTo(x-nx,y-ny);c.closePath();c.fill();c.strokeStyle=rgba(sp.glow,.5*gk);c.lineWidth=Math.max(.4,s*.012);c.stroke()}
+   c.globalAlpha=A;const tw=Math.max(0,Math.sin(t*2.3))**20;if(tw>.1){c.strokeStyle=rgba('#ffffff',tw*.9);c.lineWidth=Math.max(.5,s*.02);c.beginPath();c.moveTo(x-s*.5,y);c.lineTo(x+s*.5,y);c.moveTo(x,y-s*.5);c.lineTo(x,y+s*.5);c.stroke()}
+   c.fillStyle=angry?'#ff3020':'rgba(255,255,255,.85)';c.beginPath();c.arc(x,y,Math.max(1,s*.08),0,TAU);c.fill();
+  }else if(sh==='swarm'){
+   // sciame: migliaia di corpi che fanno una forma sola (pesce, occhio, mano…)
+   const form=Math.floor(t/9)%3,ph=(t%9)/9,N=60;
+   for(let i=0;i<N;i++){const u=i/N;let px,py;const h=(i*2654435761>>>0)/4294967296;
+    if(form===0){const tt=u*TAU,r=s*(1.1+.25*Math.sin(tt*2));px=Math.cos(tt)*r*1.3*(1-.5*(Math.cos(tt)<-.4?1:0));py=Math.sin(tt)*r*.55}
+    else if(form===1){const tt=u*TAU*3,r=s*(.2+u*.9);px=Math.cos(tt)*r;py=Math.sin(tt)*r*.6}
+    else{const f=Math.floor(u*5),v=(u*5)%1;px=-s*.5+v*s*1.6;py=(f-2)*s*.3*(1-v*.3)}
+    const cs=Math.cos(ang),sn=Math.sin(ang),jx=Math.sin(t*3+i)*s*.08,jy=Math.cos(t*2.6+i*1.3)*s*.08,rx=x+(px+jx)*cs-(py+jy)*sn,ry=y+(px+jx)*sn+(py+jy)*cs;
+    c.fillStyle=h<.2?sp.glow:shade(sp.body,1.3+h);c.globalAlpha=A*(.6+.4*Math.sin(t*4+i));c.beginPath();c.ellipse(rx,ry,Math.max(.6,s*.06),Math.max(.4,s*.035),ang,0,TAU);c.fill()}
+   c.globalAlpha=A;if(angry){c.fillStyle='#ff3020';c.beginPath();c.arc(x,y,Math.max(1,s*.08),0,TAU);c.fill()}
+  }else if(sh==='turtle'){
+   // bastione: tartaruga corazzata con boschi e laghi sul guscio
+   const ca=Math.cos(ang),sa=Math.sin(ang),nx=-sa,ny=ca,pd=Math.sin(t*.8);
+   c.fillStyle=shade(sp.body,.9);for(const [f,sd] of [[.55,1],[.55,-1],[-.55,1],[-.55,-1]]){const px=x+ca*s*f+nx*s*.95*sd,py=y+sa*s*f+ny*s*.95*sd,a=ang+sd*(f>0?.6+.3*pd*sd:2.4-.3*pd*sd);c.beginPath();c.ellipse(px+Math.cos(a)*s*.25,py+Math.sin(a)*s*.25,s*.42,s*.16,a,0,TAU);c.fill()}
+   c.beginPath();c.ellipse(x+ca*s*1.25,y+sa*s*1.25,s*.32,s*.26,ang,0,TAU);c.fill();
+   const g=c.createRadialGradient(x-ca*s*.2-nx*s*.3,y-sa*s*.2-ny*s*.3,s*.1,x,y,s*1.15);g.addColorStop(0,shade(sp.body,2.2));g.addColorStop(.7,sp.body);g.addColorStop(1,shade(sp.body,.5));c.fillStyle=g;c.beginPath();c.ellipse(x,y,s*1.15,s*.95,ang,0,TAU);c.fill();
+   c.strokeStyle=shade(sp.body,.55);c.lineWidth=Math.max(.5,s*.03);for(let k=0;k<6;k++){const a=k/6*TAU+ang;c.beginPath();c.moveTo(x+Math.cos(a)*s*.35,y+Math.sin(a)*s*.3);c.lineTo(x+Math.cos(a)*s*1.05,y+Math.sin(a)*s*.88);c.stroke()}c.beginPath();c.ellipse(x,y,s*.4,s*.33,ang,0,TAU);c.stroke();
+   for(let k=0;k<16;k++){const h=(k*2654435761>>>0)/4294967296,a=h*TAU,r=s*(.2+.6*((k*0.37)%1)),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.82;c.fillStyle=k%5===0?'rgba(120,180,220,.8)':'rgba(70,110,60,.85)';c.beginPath();c.arc(px,py,Math.max(.6,s*(k%5===0?.09:.06)),0,TAU);c.fill()}
+   for(let k=0;k<5;k++){const a=k*1.3+t*.1,px=x+Math.cos(a)*s*.5,py=y+Math.sin(a)*s*.4;c.fillStyle=sp.glow;c.globalAlpha=A*(.4+.4*Math.sin(t*2+k))*gk;c.beginPath();c.arc(px,py,Math.max(.5,s*.02),0,TAU);c.fill()}c.globalAlpha=A;
+   c.fillStyle=angry?'#ff3020':sp.glow;for(const sd of [-1,1]){c.beginPath();c.arc(x+ca*s*1.38+nx*s*.12*sd,y+sa*s*1.38+ny*s*.12*sd,Math.max(.6,s*.04),0,TAU);c.fill()}
+  }else if(sh==='void'){
+   // ombra lunga: un buco tra le stelle, con la luce che si piega attorno
+   const ca=Math.cos(ang),sa=Math.sin(ang);
+   for(let r=3;r>=1;r--){c.strokeStyle=rgba(sp.glow,(.06*r)*gk);c.lineWidth=Math.max(1,s*.06*r);c.beginPath();c.ellipse(x-ca*s*.5,y-sa*s*.5,s*(1.7+r*.12),s*(.65+r*.08),ang,0,TAU);c.stroke()}
+   c.fillStyle='#000';c.globalAlpha=A;c.beginPath();c.ellipse(x-ca*s*.5,y-sa*s*.5,s*1.7,s*.62,ang,0,TAU);c.fill();
+   c.beginPath();c.moveTo(x-ca*s*2.1,y-sa*s*2.1);c.lineTo(x-ca*s*2.9+sa*s*.5*Math.sin(t*.7),y-sa*s*2.9-ca*s*.5);c.lineTo(x-ca*s*2.9-sa*s*.5,y-sa*s*2.9+ca*s*.5*Math.sin(t*.7+1));c.fill();
+   for(let k=0;k<8;k++){const a=t*.15+k*.785,px=x-ca*s*.5+Math.cos(a)*s*1.9,py=y-sa*s*.5+Math.sin(a)*s*.8;c.fillStyle='rgba(200,210,255,'+(.4+.3*Math.sin(t+k)).toFixed(2)+')';c.fillRect(px,py,Math.max(1,s*.025),Math.max(1,s*.006))}
+   if(angry){c.fillStyle='#ff3020';for(const sd of [-1,1]){c.beginPath();c.arc(x+ca*s*.9+(-sa)*sd*s*.15,y+sa*s*.9+ca*sd*s*.15,Math.max(.8,s*.04),0,TAU);c.fill()}}
   }
-  if(angry&&!['jelly','weaver','ghost','map','clock','nested'].includes(sh)){c.globalAlpha=.35+.25*Math.sin(t*9);c.strokeStyle='#ff3020';c.lineWidth=Math.max(1,size*.04);c.beginPath();c.arc(x-Math.cos(ang)*s,y-Math.sin(ang)*s,size*2,0,TAU);c.stroke()}
+  // v6.32 · rifiniture di specie: ciglia iridescenti, onde di colore, brina
+  if(sp.comb){const ca=Math.cos(ang),sa=Math.sin(ang);for(let i=0;i<26;i++){const u=i/26,d=s*.3+u*s*3.6,w=Math.sin(u*6-t*3)*s*.18,px=x-ca*d-sa*w,py=y-sa*d+ca*w;c.fillStyle='hsla('+((i*24+t*120)%360)+',90%,70%,'+(.55*gk).toFixed(2)+')';c.beginPath();c.arc(px,py,Math.max(.5,s*.035),0,TAU);c.fill()}}
+  if(sp.chroma){const ca=Math.cos(ang),sa=Math.sin(ang);for(let r=4;r>=1;r--){c.strokeStyle='hsla('+((t*90+r*50)%360)+',85%,60%,'+(.25*gk).toFixed(2)+')';c.lineWidth=Math.max(.6,s*.06);c.beginPath();c.ellipse(x-ca*s*.4,y-sa*s*.4,s*.25*r,s*.16*r,ang,0,TAU);c.stroke()}}
+  if(sp.frost){for(let i=0;i<10;i++){const a=i*.63+t*.2,r=s*(1+((t*.3+i*.1)%1)*1.6);c.strokeStyle=rgba('#e8f8ff',(.5*(1-((t*.3+i*.1)%1)))*gk);c.lineWidth=Math.max(.4,s*.015);const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.6+s*.4,q=s*.05;c.beginPath();c.moveTo(px-q,py);c.lineTo(px+q,py);c.moveTo(px,py-q);c.lineTo(px,py+q);c.stroke()}}
+  if(angry&&!['jelly','weaver','ghost','map','clock','nested','tree','spiral','bloom','shard','swarm','turtle','void'].includes(sh)){c.globalAlpha=.35+.25*Math.sin(t*9);c.strokeStyle='#ff3020';c.lineWidth=Math.max(1,size*.04);c.beginPath();c.arc(x-Math.cos(ang)*s,y-Math.sin(ang)*s,size*2,0,TAU);c.stroke()}
   c.restore()}
  // anello vivente attorno a un pianeta o a una stella: banda liscia a spessore variabile, creste, luci, testa con occhio; la corona ha fiamme
  function drawRing(c,cx,cy,R,rot,size,sp,t,glowK){
