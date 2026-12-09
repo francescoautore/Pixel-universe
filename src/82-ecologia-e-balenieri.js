@@ -93,7 +93,7 @@
  function poachKill(P){const w=Math.floor(day()/7),m=poachTarget(P);if(!m||hs(P.seed+w*7)%10>=3||day()<w*7+5)return;const pm=window.__levPosMap.get(m.id);
   (state.levDead??={})[m.id]={day:day(),si:P.si,k:P.sp.k,name:m.name||P.sp.n,x:pm?pm.x:null,y:pm?pm.y:null,a:pm?pm.a:0,size:pm?pm.size:100,by:'poachers'};
   if(pm)toast('🩸 I balenieri hanno ucciso '+(m.name||'un esemplare di '+P.sp.n.toLowerCase()))}
- const sprites=new Map();function whalerSprite(k){if(!sprites.has(k)){try{sprites.set(k,npcSprite(-1,'#c9a36a','Pirata',k+11))}catch(e){sprites.set(k,null)}}return sprites.get(k)}
+ const sprites=new Map();function whalerSprite(k){if(!sprites.has(k)){try{sprites.set(k,(window.__whalerSprite?window.__whalerSprite('#c9a36a',['mixed','brute','bio'][k%3],['hunter','whaler','factory'][k%3],k+11):npcSprite(-1,'#c9a36a','Pirata',k+11)))}catch(e){sprites.set(k,null)}}return sprites.get(k)}
  const marks=[]; // bersagli toccabili disegnati in questo fotogramma
  function amberMarket(id){const html='<h2>🏴‍☠️ Balenieri</h2><p>Arpioni, cavi e stive piene di ambra di leviatano. Fanno affari con chiunque paghi.</p><div class="actions">'+
    '<button id="lvB">⚔️ Scacciali</button>'+(state.credits>=1400?'<button id="lvBuy">Compra ambra · 1.400 cr</button>':'')+((state.levAmber||0)>0?'<button id="lvSell">Vendi ambra ('+state.levAmber+') · 1.100 cr l’una</button>':'')+'</div>';
