@@ -212,9 +212,9 @@
    'Comportamento: '+s.beh+'.','Ciclo della vita: '+s.cycle,'Amore: '+s.mate+'. Prole: '+s.prole+'.',
    s.lore+' '+(where.length?'Avvistamenti: '+where.join(', ')+'.':'Nessun avvistamento certo da queste parti.')]}}
  if(typeof window.fortressLoreBooks==='function'){const _fl=window.fortressLoreBooks;window.fortressLoreBooks=function(seed,count,skip){const out=_fl.apply(this,arguments);
-  try{const seen=new Set(skip||[]),titles=new Set(out.map(b=>b.title)),extra=[];const COL=['#5a3e2b','#2b4a5a','#4a2b5a','#3a5a2b','#5a2b33'];
+  try{const seen=new Set(skip||[]),titles=new Set(out.map(b=>b.title)),extra=[];const COL=[[90,62,43],[43,74,90],[74,43,90],[58,90,43],[90,43,51]];
    for(let k=0;k<3;k++){const b=aboutYou(k+Math.abs(seed|0));if(b)extra.push(b)}for(let k=0;k<4;k++){const b=pendingBook(k);extra.push(b)}for(let k=0;k<6;k++){const b=speciesBook(k+Math.abs(seed|0)*5);if(b)extra.push(b)}
-   let slot=3;for(const b of extra){if(!b||seen.has(b.title)||titles.has(b.title))continue;titles.add(b.title);b.col=b.col||COL[hs(b.title.length*7)%COL.length];b.lore=1;if(slot<out.length){out[slot]=b;slot+=3}else break}}catch(e){}
+   let slot=3;for(const b of extra){if(!b||seen.has(b.title)||titles.has(b.title))continue;titles.add(b.title);b.col=Array.isArray(b.col)?b.col:COL[hs(b.title.length*7)%COL.length];b.lore=1;if(slot<out.length){out[slot]=b;slot+=3}else break}}catch(e){}
   return out}}
 
  window.__live={L,deed,rivals,talk,invite,party,bulletin,chatter,rumor,deform,radioMenu,aboutYou,speciesBook,pendingBook,rivalDay};

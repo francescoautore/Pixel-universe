@@ -64,7 +64,7 @@
   C.season=(C.season||0)+1;C.entrants=E;C.rounds=[[[order[0],order[1]],[order[2],order[3]],[order[4],order[5]],[order[6],order[7]]]];C.res=[[]];C.done=false;C.lastSim=day();
   try{log('🏟️ Inizia la stagione '+C.season+' del Campionato dei Leviatani a '+sysName(champSystem()))}catch(e){}}
  function current(){const C=LG();if(!C.rounds||C.done)return null;const r=C.rounds.length-1,res=C.res[r],m=C.rounds[r][res.length];return m?{r,i:res.length,a:C.entrants[m[0]],b:C.entrants[m[1]]}:null}
- function record(winId){const C=LG(),r=C.rounds.length-1,m=C.rounds[r][C.res[r].length];if(!m)return;C.res[r].push(winId);const lose=m[0]===winId?m[1]:m[0];C.entrants[winId].w++;C.entrants[lose].l++;
+ function record(winId){const C=LG(),r=C.rounds.length-1,m=C.rounds[r][C.res[r].length];if(!m)return;C.res[r].push(winId);const lose=m[0]===winId?m[1]:m[0];C.entrants[winId].w++;C.entrants[lose].l++;try{const W0=C.entrants[winId],L0=C.entrants[lose];if(W0.player&&window.__levTrophy)window.__levTrophy({k:L0.k,name:L0.name,owner:L0.owner,how:TIERS[LI].name})}catch(x){}
   if(C.res[r].length===C.rounds[r].length){if(C.res[r].length===1){C.done=true;C.champion=winId;C.next=day()+3;const e=C.entrants[winId];(C.roll??=[]).unshift({s:C.season,name:e.name,owner:e.owner,k:e.k});C.roll.length=Math.min(12,C.roll.length);
     try{toast('🏆 '+e.name+' di '+e.owner+' vince il Campionato dei Leviatani')}catch(x){}try{log('🏆 Stagione '+C.season+': vince '+e.name+' ('+e.owner+')')}catch(x){}
     if(e.player){C.playerWins=(C.playerWins||0)+1;givePrize(LI);try{window.__live&&window.__live.deed('win','ha vinto '+TIERS[LI].name+' con '+e.name,champSystem())}catch(x){}}}

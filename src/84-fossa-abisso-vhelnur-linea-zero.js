@@ -47,7 +47,7 @@
     menu('arena',arenaMenu,'<h2>🪨 Pietra Viva</h2><p>Il geode prende il cristallo con la bocca, piano. Un cantore in una gabbia accanto traduce, a modo suo: «Questa Fossa era la testa di mia madre. Mi hanno fatto combattere dentro di lei per seicento anni.»</p><p>«Combatterò un’ultima volta. Contro uno che non è nato qui.»</p>')}}
   if(a.step===3){html+=B('arPet','🐋 Fai combattere '+(state.levPet?state.levPet.name:'il tuo leviatano')+' contro Pietra Viva',!state.levPet);
    binds.arPet=()=>{const p=state.levPet,sp=LD().SP[p.k],me={name:p.name,k:p.k,sp,size:LD().sizeAt(sp,Math.max(1,day()-p.born))*1.4},champ=fighters()[0];
-    fight(me,champ,null,0,(win)=>{a.step=4;a.petFight=win?'win':'lose';state.credits+=win?3000:800;toast(win?'🏆 '+p.name+' ha vinto contro Pietra Viva':'🐋 '+p.name+' si è ritirato dopo 8 morsi: Pietra Viva lo ha lasciato andare');arenaMenu()})}}
+    fight(me,champ,null,0,(win)=>{if(win)try{window.__levTrophy&&window.__levTrophy({k:champ.k||'geode',name:champ.name||'Pietra Viva',owner:'la Fossa di Vetro',how:'Fossa di Vetro'})}catch(x){}a.step=4;a.petFight=win?'win':'lose';state.credits+=win?3000:800;toast(win?'🏆 '+p.name+' ha vinto contro Pietra Viva':'🐋 '+p.name+' si è ritirato dopo 8 morsi: Pietra Viva lo ha lasciato andare');arenaMenu()})}}
   if(a.step===4&&!a.end){html+=B('arFree','🔓 Apri le gabbie e libera tutti i leviatani della Fossa')+B('arBuy','💰 Compra la Fossa da Madama Sale · 60.000 cr',state.credits<60000);
    binds.arFree=()=>{a.end='free';a.endDay=day();state.levFriends??={};for(const P of pods(si))state.levFriends[P.id]=day()+30;try{vhelRep(+25)}catch(e){}
     log('🔓 Hai liberato i leviatani della Fossa di Vetro');toast('🔓 Le gabbie si aprono: i leviatani tornano liberi');close();

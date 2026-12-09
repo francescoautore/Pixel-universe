@@ -250,7 +250,7 @@ body:has(#fortress.on) #toast{z-index:96}
   quad(sc,[[x1,SL,z0],[x1,SL,z1],[x1,h,z1],[x1,h,z0]],[170,200,215],'glass',{wall:'e'});
   // palafitte esterne e terrazzino (visibili guardando in basso)
   box(sc,x0-.3,GY-.05,z0-.3,x1-.6,-.7,z1-.6,[[112,110,104],[96,94,90]],'outside','nsew'); /* v5.9.5: basamento del monolite (visibile guardando in basso) */
-  buildGallery(sc);buildUpper(sc);buildWing(sc);buildReveals(sc);buildReadingChair(sc);buildTrophies(sc);buildJukebox(sc);
+  buildGallery(sc);buildUpper(sc);buildWing(sc);buildReveals(sc);buildReadingChair(sc);buildTrophies(sc);try{window.__fzDecor&&window.__fzDecor(sc,{box,quad,dk,project:p=>project(sc.cam,p),F:()=>F,WG,ROOM,GAL})}catch(e){console.warn(e)}buildJukebox(sc);
   box(sc,-2.7,0,1.92,-2.4,.07,2.18,[[200,60,60],[160,40,40]],'solid','tnsew');box(sc,-2.67,.07,1.95,-2.43,.075,2.15,[150,100,60],'solid','t'); // ciotola di Micu
  }
  /* v5.9.13 · galleria nell'ala ovest: stessa altezza del piano terra, vetrata a nord sul panorama,
@@ -1177,7 +1177,7 @@ quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil
    if(it.clips){c.save();for(const k of it.clips){const ps=k==='void'?CL.void:[CL[k]];c.beginPath();for(const pp of ps){c.moveTo(pp[0][0],pp[0][1]);for(let i=1;i<pp.length;i++)c.lineTo(pp[i][0],pp[i][1]);c.closePath()}c.clip()}drawIt();c.restore();continue}
    if(it.below){if(!hole||hole.length<3)continue;c.save();c.beginPath();c.moveTo(hole[0][0],hole[0][1]);for(let i=1;i<hole.length;i++)c.lineTo(hole[i][0],hole[i][1]);c.closePath();c.clip();drawIt();c.restore()}else drawIt();
   }
-  if(inW){sc.catScreen=null;try{drawBulbs(c,sc,wz==='b'?['rail']:null,CL||(CL=wingClips(cam)))}catch(e){}return}
+  if(inW){sc.catScreen=null;try{drawBulbs(c,sc,wz==='b'?['rail']:null,CL||(CL=wingClips(cam)))}catch(e){}if(wz==='b'&&sc.catMode==='bed')try{drawCat(c,sc,sun)}catch(e){}return}
   try{if(!view&&(wz==='g'||(wz==='h'&&up)))drawBulbs(c,sc,wz==='g'?['void']:['arch'],CL||(CL=wingClips(cam)))}catch(e){}
   {const cy=catPt(sc)[1],cl=cy>ROOM.h-.1?1:cy>1.3?2:0;if(cl===2||(cl===1)===up)drawCat(c,sc,sun);else sc.catScreen=null}
   if(!up)drawSteam(c,sc);
@@ -1376,6 +1376,8 @@ quad(sc,[[x0+WG.NW,U+H2,z0],[x1,U+H2,z0],[x1,U+H2,z1],[x0+WG.NW,U+H2,z1]],P.ceil
  }
  function stepCatAI(sc,dt){
   sc.catPos=sc.catPos||CAT.slice();sc.catMode=sc.catMode||'sofa';sc.catT=(sc.catT||0)-dt;
+  if(sc.lie){sc.lie.t0=sc.lie.t0||performance.now();if(!sc.lie.catOn&&performance.now()-sc.lie.t0>2200&&!sc.party){sc.lie.catOn=true;try{toast('🐈 '+sc.catName+' salta sul letto e si acciambella accanto a te')}catch(e){}}if(sc.lie.catOn){sc.catWalk=false;sc.catPath=null;sc.catMode='bed';sc.catPos=sc.lie.cat.slice()}return}
+  if(sc.catMode==='bed'){sc.catMode='beside';sc.catT=3}
   if(sc.sit&&!sc.party&&!sc.outside&&sc.catMode!=='lap'){sc.catSitT=(sc.catSitT??2.5)-dt;if(sc.catSitT<=0){sc.catMode='lap';sc.catWalk=false;sc.catPath=null;sc.catSitT=null;toast('🐈 '+sc.catName+' ti salta in grembo')}}else if(!sc.sit)sc.catSitT=null;
   if(sc.catMode==='lap'&&sc.sit)return;
   if(sc.catMode==='walk'&&sc.catPath&&sc.catPath.length){
@@ -1456,6 +1458,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   if(keys.w)vx+=fx*sp,vz+=fz*sp;if(keys.s)vx-=fx*sp,vz-=fz*sp;if(keys.d)vx+=rx*sp,vz+=rz*sp;if(keys.a)vx-=rx*sp,vz-=rz*sp;
   if(keys.ArrowLeft)cam.yaw-=dt*1.6;if(keys.ArrowRight)cam.yaw+=dt*1.6;
   sc.level=sc.level||0;
+  if(sc.lie&&window.__fzBed){window.__fzBed.step(sc,dt);return}
   if(sc.wing){stepWing(sc,vx,vz,dt);return}
   // v6.14: dal piano di sopra, attraverso l'arco, si passa all'ala alta
   if(sc.level===1&&!sc.onSt&&!sc.sit){const tx=cam.x+vx*dt,tz=cam.z+vz*dt;if(tx<ROOM.x0+.32&&tz>WG.PZ0&&tz<WG.PZ1&&vx<0){sc.wing=true;stepWing(sc,vx,vz,dt);return}}
@@ -1906,11 +1909,12 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
    if(p&&S.modules.roomAt(p.x,p.z)===at&&Math.hypot(p.x-S.cam.x,p.z-S.cam.z)<3){openTalk(p);return}
   }
   if(!S.outside&&!S.modules){const hp=hitPerson(px,py);S.pendTalk=hp?{p:hp,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}:null; // v6.18: si parla solo con un tocco sulla testa, non mentre ti guardi intorno
+   if(window.__fzDecorTap&&window.__fzDecorTap(px,py))return;
    if(hitGift(px,py)){takeGift();return}
    if(hitJuke(px,py)){tapJuke();return}
    {const g=hitArcade(px,py);if(g>=0&&window.__fzArcade){window.__fzArcade(g);return}}
    if(S&&S.elev&&S.cam.y<ROOM.h&&S.cam.x<ROOM.x0+.2&&window.__fzHangar){const q=project(S.cam,[S.elev.x,S.elev.y,S.elev.z]);if(q&&q.z<4.5&&Math.abs(q.x-px)<Math.max(18,F/q.z*.45)&&Math.abs(q.y-py)<Math.max(24,F/q.z*.9)){window.__fzHangar();return}}
-   if(hitLibrary(px,py)||hitBigLib(px,py)){openShelf();return}
+   if(hitLibrary(px,py)||hitBigLib(px,py)){if(S.cam.y>WG.BF-.2&&window.__fzBed&&window.__fzBed.libTap())return;openShelf();return}
    if(hitDoor(px,py)){tapDoor();return}
    if(!S.sit){const st=hitSeat(px,py);if(st){sitOn(st);return}}
    for(const t of S.trophies||[]){if((S.cam.y>ROOM.h+.15)!==true)break;const q=project(S.cam,[t.x,t.y,t.z]);if(q&&q.z<4&&Math.hypot(q.x-px,q.y-py)<Math.max(14,F/q.z*.25)){toast('🦌 '+t.name+' · '+S.env.planet);return}}}
