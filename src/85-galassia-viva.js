@@ -157,8 +157,8 @@
  /* ═════ fumetto in sovrimpressione ═════ */
  let el=null,hideT=0;function bubble(title,text,isRadio){if(isRadio&&L().radioOff)return;if(!el){el=document.createElement('div');el.id='pu-live';
    el.style.cssText='position:fixed;left:10px;right:10px;bottom:178px;max-width:420px;margin:0 auto;z-index:60;background:rgba(8,12,22,.86);border:1px solid rgba(160,200,255,.35);border-radius:12px;padding:8px 12px;color:#dfe8f5;font:12px/1.4 system-ui,sans-serif;transition:opacity .5s;opacity:0;pointer-events:auto';
-   document.body.appendChild(el);el.onclick=()=>{el.style.opacity=0;if(el.dataset.radio==='1')radioMenu()}}
-  el.dataset.radio=isRadio?'1':'0';el.innerHTML='<b style="color:#9fd0ff">'+esc2(title)+'</b><br>'+esc2(text);el.style.opacity=1;clearTimeout(hideT);hideT=setTimeout(()=>{el.style.opacity=0},isRadio?15000:11000)}
+   document.body.appendChild(el);el.onclick=()=>{el.style.opacity=0;el.style.pointerEvents='none';if(el.dataset.radio==='1')radioMenu()}}
+  el.dataset.radio=isRadio?'1':'0';el.innerHTML='<b style="color:#9fd0ff">'+esc2(title)+'</b><br>'+esc2(text);el.style.opacity=1;el.style.pointerEvents='auto';clearTimeout(hideT);hideT=setTimeout(()=>{el.style.opacity=0;el.style.pointerEvents='none'},isRadio?15000:11000)}
 
  /* ═════ ritmo ═════ */
  let lastDay=-1,nextChat=Date.now()+90000,nextRadio=Date.now()+150000;

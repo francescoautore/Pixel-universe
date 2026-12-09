@@ -640,6 +640,7 @@ function landingInfo(si,pi,d){
  return {v,city,dist,terrain:t.name||'Terreno',benefit:t.benefit,
   approach:dist<5*DEG?'close':dist>11*DEG?'far':'normal'};
 }
+window.__autoLanding=(si,pi)=>{try{const d=surfaceData(si,pi);if(d.landing)return true;const plan=cityPlan(si,pi);if(!plan.cities.length)return false;let ci=plan.cities.findIndex(c=>c.capital);if(ci<0)ci=0;d.landing={city:ci,lat:0,lon:0};if(!suggestLanding(si,pi,d)){delete d.landing;return false}previewCache=null;return true}catch(e){return false}};
 const approachText={close:'Sbarco a ridosso: attacco di sorpresa, ma subito sotto il tiro delle postazioni',
  normal:'Distanza equilibrata dalle difese',far:'Sbarco sicuro: nessun fuoco iniziale, ma i difensori si trincerano (+15%)'};
 const benefitText={advance:'favorisce l’avanzata',flank:'favorisce l’aggiramento',cover:'favorisce la copertura',bombard:'favorisce il bombardamento'};
