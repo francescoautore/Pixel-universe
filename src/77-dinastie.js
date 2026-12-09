@@ -19,11 +19,11 @@
   return state.dynasties={people,last:state.day-1,events:[]};
  }
  function strength(p){return p.fleet*12+p.army*2+p.assets*3}
- function wealth(p){return p.cash+p.fleet*3200+p.army*110+p.assets*4800}
+ function wealth(p){return p.cash+p.fleet*6400+p.army*110+p.assets*4800}
  function record(t){const e=ledger().events;e.unshift('G'+state.day+' · '+t);e.length=Math.min(12,e.length)}
  function world(p){return systems[p.home]?.planets.find(q=>!q.gone&&q.stock&&q.population>0)}
  function invest(p,risk){
-  const price=risk?3200:4800;
+  const price=risk?6400:4800; // v6.40: le navi costano il doppio
   if(p.cash<price*3)return;
   p.cash-=price;
   if(risk){p.fleet++;p.army+=4}else p.assets++;
@@ -81,8 +81,8 @@
   if(day%8===0){const a=d.people[Math.floor(rand(day*31)*population)],b=d.people[(a.id+1+day%91)%population];conflict(a,b)}
   if(force>=600&&day%7===0){
    const id=(day/7|0)%civs.length,f=civs[id];
-   if(f&&(state.rep?.[id]??0)<30&&f.wealth>=200){
-    f.wealth-=200;f.fleetStrength=(f.fleetStrength||0)+4;
+   if(f&&(state.rep?.[id]??0)<30&&f.wealth>=400){
+    f.wealth-=400;f.fleetStrength=(f.fleetStrength||0)+4;
     record(f.name+' mobilita rinforzi in risposta alla tua flotta.');
    }
   }

@@ -176,7 +176,7 @@
  if(typeof draw==='function'){const _d=draw;draw=function(){_d.apply(this,arguments);marks.length=0;
   try{const t=performance.now()/1000;
    if(state.mode==='system'){const cam=systemCameraCenter(),z=state.zoom;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-    for(const r of rivals()){if(r.si!==state.system||!r.alive)continue;const p=rivalPos(r),sx=(p.x-cam.x)*z+W/2,sy=(p.y-cam.y)*z+H/2,s=Math.max(14,60*z);if(sx<-80||sy<-80||sx>W+80||sy>H+80)continue;
+    for(const r of rivals()){if(r.si!==state.system||!r.alive)continue;const p=rivalPos(r),sx=(p.x-cam.x)*z+W/2,sy=(p.y-cam.y)*z+H/2,s=Math.max(14,60*z*Math.min(4,typeof shipClassScale==='function'?shipClassScale(r.ship)||1:1));if(sx<-80||sy<-80||sx>W+80||sy>H+80)continue;
      let spr=null;try{spr=spriteForShip({type:r.ship,name:r.org})}catch(e){}
      ctx.save();ctx.translate(sx,sy);ctx.rotate(p.a+Math.PI/2);if(spr)ctx.drawImage(spr,-s/2,-s*.58,s,s*1.17);else{ctx.fillStyle='#e0c070';ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(s/3,s/2);ctx.lineTo(-s/3,s/2);ctx.fill()}ctx.restore();
      ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle=r.rel<-20?'rgba(255,140,110,.95)':'rgba(240,215,150,.95)';ctx.fillText('👤 '+r.name+' · '+r.org,sx,sy-s*.7-4);marks.push({r,x:sx,y:sy,rad:Math.max(28,s),wx:p.x,wy:p.y})}
