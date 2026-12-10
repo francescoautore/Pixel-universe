@@ -152,7 +152,7 @@
    // brillamenti della stella
    if(raging(si)){const S=W2S(0,0),R=sunR(si)*z;ctx.save();ctx.globalCompositeOperation='lighter';for(let k=0;k<5;k++){const a=t*.2+k*1.3,ph=(t*.35+k*.2)%1,L=R*(1.3+ph*1.6);ctx.strokeStyle='rgba(255,190,90,'+(.45*(1-ph)).toFixed(2)+')';ctx.lineWidth=Math.max(1.5,R*.06*(1-ph));
      ctx.beginPath();ctx.moveTo(S.x+Math.cos(a)*R,S.y+Math.sin(a)*R);ctx.quadraticCurveTo(S.x+Math.cos(a+.25)*L,S.y+Math.sin(a+.25)*L,S.x+Math.cos(a+.5)*R*1.02,S.y+Math.sin(a+.5)*R*1.02);ctx.stroke()}ctx.restore();
-    if(Math.hypot(state.x,state.y)<sunR(si)*5&&now>flareAt){flareAt=now+5000;try{const s=state.ships[0];s.crew.condition=Math.max(10,(s.crew.condition??100)-1)}catch(e){}if(now>flareToast){flareToast=now+60000;toast('☀️ Brillamento: i motori soffrono vicino alla stella')}}}
+    if(Math.hypot(state.x,state.y)<sunR(si)*5&&now>flareAt){flareAt=now+5000;try{const s=state.ships[0];s.crew.condition=Math.max(10,(s.crew.condition??100)-1)}catch(e){}/* v6.51: niente più avviso sui motori durante i brillamenti */}}
    // carcasse
    for(const o of carcasses(si)){const p=W2S(o.x,o.y),sz=Math.max(6,o.size*z*.6);if(p.x<-sz*6||p.y<-sz*6||p.x>W+sz*6||p.y>H+sz*6)continue;drawCarcass(ctx,o,p.x,p.y,sz,t);if(o.ringR){const R=o.ringR*z,ha=o.ang+.2;marks.push({kind:'carc',o,x:p.x+Math.cos(ha)*R,y:p.y+Math.sin(ha)*R,r:24})}else marks.push({kind:'carc',o,x:p.x,y:p.y,r:Math.max(26,sz*1.5)})}
    // balenieri al lavoro
