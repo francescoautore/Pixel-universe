@@ -106,8 +106,9 @@
   if(pm)toast('🩸 I balenieri hanno ucciso '+(m.name||'un esemplare di '+P.sp.n.toLowerCase()))}
  const sprites=new Map();function whalerSprite(k){if(!sprites.has(k)){try{sprites.set(k,(window.__whalerSprite?window.__whalerSprite('#c9a36a',['mixed','brute','bio'][k%3],['hunter','whaler','factory'][k%3],k+11):npcSprite(-1,'#c9a36a','Pirata',k+11)))}catch(e){sprites.set(k,null)}}return sprites.get(k)}
  const marks=[]; // bersagli toccabili disegnati in questo fotogramma
- function amberMarket(id){const html='<h2>🏴‍☠️ Balenieri</h2><p>Arpioni, cavi e stive piene di ambra di leviatano. Fanno affari con chiunque paghi.</p><div class="actions">'+
-   '<button id="lvB">⚔️ Scacciali</button>'+(state.credits>=1400?'<button id="lvBuy">Compra ambra · 1.400 cr</button>':'')+((state.levAmber||0)>0?'<button id="lvSell">Vendi ambra ('+state.levAmber+') · 1.100 cr l’una</button>':'')+'</div>';
+ function amberMarket(id){const P0=pods(state.system).find(p=>p.id===id),prey=P0&&poachTarget(P0);
+  const html='<h2>🏴‍☠️ Balenieri</h2>'+(prey?'<p>🎯 Stanno cacciando <b>'+(prey.name||P0.sp.n)+'</b> ('+P0.sp.n+'): i cavi degli arpioni sono già tesi.</p>':'')+'<p>Arpioni, cavi e stive piene di ambra di leviatano. Fanno affari con chiunque paghi.</p><div class="actions">'+
+   '<button id="lvB">⚔️ Attacca i balenieri'+(prey?' e salva '+(prey.name||'il leviatano'):'')+'</button>'+(state.credits>=1400?'<button id="lvBuy">Compra ambra · 1.400 cr</button>':'')+((state.levAmber||0)>0?'<button id="lvSell">Vendi ambra ('+state.levAmber+') · 1.100 cr l’una</button>':'')+'</div>';
   openMenu('whalers:'+id,()=>amberMarket(id),html);
   const P=pods(state.system).find(p=>p.id===id),owner=systems[state.system].owner,shame=()=>{try{if(owner>=0)improvePlayerStanding(owner,-3)}catch(e){}};
   const q=s=>document.getElementById(s);
@@ -134,6 +135,7 @@
 
  /* ── tocco su un leviatano: colonia sul geode, fuocina ── */
  window.__levTapHook=q=>{if(q.calf)return false;const m=q.m,P=q.P,sp=P.sp,pm=window.__levPosMap.get(m.id);if(!pm)return false;
+  try{const prey=poachTarget(P);if(prey&&!hunt){amberMarket(P.id);return true}}catch(e){}
   const d=Math.hypot(pm.x-state.x,pm.y-state.y),near=d<900,colony=sp.k==='geode'&&m.age+day()>sp.life*.5,canHunt=whalers()>0&&!hunt;
   if(!(colony||canHunt))return false;if(!near){toast('🐋 '+(m.name||sp.n)+' · avvicinati'+(colony?' per attraccare alla colonia':' per la fuocina'));return true}
   let html='<h2>🐋 '+(m.name||sp.n)+'</h2><p>'+sp.n+' · '+fmt(m.age+day())+' anni.</p><div class="actions">';
@@ -216,7 +218,7 @@
   for(const n of traffic){if(n.role!=='Pirata'||n.hidden||n.dead)continue;const p=npcPosition(n),d=Math.hypot(p.x-state.x,p.y-state.y);const key=state.system+':'+n.id+':'+day();
    if(d<3000&&!warned.has(key)){warned.set(key,1);const a=Math.atan2(p.y-state.y,p.x-state.x),dir=['➡️ a est','↘️ a sud-est','⬇️ a sud','↙️ a sud-ovest','⬅️ a ovest','↖️ a nord-ovest','⬆️ a nord','↗️ a nord-est'][((Math.round(a/(Math.PI/4))%8)+8)%8];
     toast('🎵 Il cantore ha sentito dei pirati '+dir);break}}}catch(e){}},6000);
- window.__whaler={type:WHALER,hunt:()=>hunt,carcasses,raging};
+ window.__whaler={type:WHALER,hunt:()=>hunt,carcasses,raging,poach:poachTarget,amber:amberMarket};
 
  /* ── il leviatano allevato in battaglia: non muore mai, cresce e combatte con te ── */
  // v6.26: il leviatano allevato resta con te per sempre; in battaglia, dopo 8 colpi presi, si allontana dallo scontro

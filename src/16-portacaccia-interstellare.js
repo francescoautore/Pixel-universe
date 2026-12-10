@@ -159,4 +159,22 @@ shipOrders=function(i){
 const css=document.createElement('style');
 css.textContent='.carrier-cfg{border:2px solid #4a7aa0;background:rgba(80,140,200,.08);padding:6px 8px;margin:8px 0}.carrier-cfg h3{margin:6px 0}.cfg-val{min-width:54px;text-align:center;display:inline-block}.carrier-total{font-size:14px;color:#ffe7a8}';
 document.head.appendChild(css);
+/* ── v6.53: stormi doppi, caccia due volte più resistenti, piccoli siluri a ricerca con la scia ── */
+const _dep2=deployBattle;
+deployBattle=function(config){const r=_dep2.apply(this,arguments);
+ try{const b=battle;if(b&&!b.result&&!b.wingsDoubled){b.wingsDoubled=true;for(const u of [...b.allies,...b.enemies])if(u&&u.capital&&u.fighters!=null&&!u.drone){u.fighters=Math.round(u.fighters*2);u.fightersLeft=undefined}}}catch(e){}
+ return r};
+const _lcf2=launchCarrierFighters;
+launchCarrierFighters=function(b,carrier,count){const before=new Set(carrier.hostile?b.enemyDrones:b.friendlyDrones);const r=_lcf2.apply(this,arguments);
+ try{for(const f of (carrier.hostile?b.enemyDrones:b.friendlyDrones))if(!before.has(f)&&f.mothership===carrier&&!f.toughened){f.toughened=true;f.hull=Math.round(f.hull*2);f.maxHull=Math.round((f.maxHull||f.hull/2)*2);if(f.maxHull<f.hull)f.maxHull=f.hull;f.torpAt=(b.time||0)+2+Math.random()*3}}catch(e){}
+ return r};
+const _scF=stepCombat;
+stepCombat=function(b,dt){const r=_scF.apply(this,arguments);
+ try{if(!r&&b&&!b.result){const all=[...(b.friendlyDrones||[]),...(b.enemyDrones||[])];
+   for(const f of all){if(!f.starfighter||!(f.hull>0)||f.torpAt==null||b.time<f.torpAt)continue;if(f.disabledUntil>b.time)continue;
+    const foes=(f.hostile?b.friendlyTargets:b.hostileTargets)||[];let t=null,bd=460;for(const u of foes){if(!(u.hull>0)||u.drone)continue;const d=Math.hypot(u.x-f.x,u.y-f.y);if(d<bd){bd=d;t=u}}
+    if(!t){f.torpAt=b.time+1.2;continue}
+    f.torpAt=b.time+5+Math.random()*2.5;
+    b.bolts.push({x:f.x,y:f.y,angle:Math.atan2(t.y-f.y,t.x-f.x),speed:110,maxSpeed:250,turn:3.4,ttl:4.2,hostile:f.hostile,damage:Math.round(6+(f.power||3)*1.6),missile:true,cls:'S',target:t,shooter:f,tint:f.hostile?'#ff9a6a':'#9ff0ff',trail:[],armed:.12,small:true})}}}catch(e){}
+ return r};
 })();
