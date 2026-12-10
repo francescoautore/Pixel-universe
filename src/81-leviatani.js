@@ -513,6 +513,8 @@
   const want=Math.atan2(ty-L.y,tx-L.x);let d=want-L.ang;d=Math.atan2(Math.sin(d),Math.cos(d));L.ang+=clampV(d,-dt*1.1,dt*1.1);
   L.x+=Math.cos(L.ang)*sp*dt;L.y+=Math.sin(L.ang)*sp*dt;
   if(!L.angry&&Math.hypot(L.x-L.tx,L.y-L.ty)<L.size*2)L.gone=true}
+ // v6.43: il leviatano si muove, morde e si ritira anche quando la battaglia è simulata (⏩ Salta)
+ if(typeof stepCombat==='function'){const _sc=stepCombat;stepCombat=function(b){const r=_sc.apply(this,arguments);try{if(b&&b.lev&&!b.lev.gone&&!b.result)stepLev(b)}catch(e){}return r}}
  if(typeof drawBattleArena==='function'){const _a=drawBattleArena;drawBattleArena=function(c,b){
-  const r=_a.apply(this,arguments);try{const L=b&&b.lev;if(L&&!L.gone){if(!b.result)stepLev(b);drawBeast(c,L.x,L.y,L.ang,L.size,L.sp,b.time,!!L.angry,1,1)}}catch(e){}return r}}
+  const r=_a.apply(this,arguments);try{const L=b&&b.lev;if(L&&!L.gone){drawBeast(c,L.x,L.y,L.ang,L.size,L.sp,b.time,!!L.angry,1,1)}}catch(e){}return r}}
 })();

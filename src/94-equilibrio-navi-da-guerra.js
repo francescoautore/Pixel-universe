@@ -34,7 +34,7 @@
  const gunsOf=k=>Math.max(1,Math.min(60,Math.round(Math.pow(k,TU().g))));
  if(typeof deployBattle==='function'){const _db=deployBattle;deployBattle=function(){const r=_db.apply(this,arguments);
   try{if(battle&&battle.allies)for(const u of battle.allies){const sh=u.deckShip;if(!sh||u.drone||!isWar(sh.type))continue;const sp=shipTypes[sh.type];
-   const base=typeof shipPower==='function'?shipPower(sh):sp.power,mods=Math.max(1,base/Math.max(1,sp.power)),k=sp.power/BASE*mods*(sp.family==='Portaerei'?(TU().c??1):1),crew=u.power/Math.max(1,base),g=gunsOf(k);
+   const base=typeof shipPower==='function'?shipPower(sh):sp.power,mods=Math.max(1,base/Math.max(1,sp.power)),k=sp.power/BASE*mods*(sp.family==='Portaerei'?(TU().c??1)*Math.pow(Math.max(1,sp.price/REF/50),-.15):1),crew=u.power/Math.max(1,base),g=gunsOf(k);
    const ex=Math.pow(k,TU().h-1);u.maxHull=u.hull=Math.round(85*k*ex);u.maxShield=u.shield=Math.round(u.shield*Math.sqrt(k));
    u._k=k;u.guns=g;u.power=Math.round(outInv(41*k*crew*Math.pow(k,TU().d-1)/g))}}catch(e){}return r}}
  // batterie: ogni colpo di una nave con più batterie parte anche verso altri bersagli vicini
