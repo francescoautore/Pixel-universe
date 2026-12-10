@@ -474,7 +474,7 @@
   try{const t=performance.now()/1000,sp=SP.pellegrino,z=state.galaxyZoom||1;ctx.save();ctx.translate(W/2-state.galaxyX*z,H/2-state.galaxyY*z);ctx.scale(z,z);
    for(let h=0;h<3;h++){const g=neighbourGalaxies[(h*2+1)%neighbourGalaxies.length],L=Math.hypot(g.x,g.y),ux=g.x/L,uy=g.y/L,a0=galaxyRadius*1.05,a1=L-g.size*.9,per=900+h*300,k=((t/per)+h*.37)%1,dirOut=h%2===0;
     const d=a0+(a1-a0)*(dirOut?k:1-k),cx=ux*d-uy*400*(h-1),cy=uy*d+ux*400*(h-1),ang=Math.atan2(uy,ux)+(dirOut?0:Math.PI);
-    const U=Math.max(1,16/(110*z));for(let i=0;i<6;i++){const row=Math.ceil(i/2),side=i%2?1:-1,size=(i===0?110:70+((h*7+i*3)%4)*10)*(i>4?.45:1)*U;
+    const U=Math.max(1,16/(110*z))*.4;/* v6.49: pellegrini in migrazione più piccoli del 60% */for(let i=0;i<6;i++){const row=Math.ceil(i/2),side=i%2?1:-1,size=(i===0?110:70+((h*7+i*3)%4)*10)*(i>4?.45:1)*U;
      drawBeast(ctx,cx-Math.cos(ang)*row*170*U-Math.sin(ang)*side*row*110*U,cy-Math.sin(ang)*row*170*U+Math.cos(ang)*side*row*110*U,ang,size,sp,t,false,.85,1)}
     if(z>.02){ctx.save();ctx.font=(12/z)+'px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(170,195,255,.8)';ctx.fillText('🐋 Pellegrini in migrazione verso '+(dirOut?g.name:'la nostra galassia'),cx,cy+260*U);ctx.restore()}}ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
   return r}}
