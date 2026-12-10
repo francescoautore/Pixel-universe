@@ -179,8 +179,8 @@
  function banner(f,txt){fx({type:'label',follow:f,txt,col:f.sp.glow,dur:1.4})}
  // un passo di simulazione
  function step(dt){if(!F)return;F.t+=dt;const A=F.a,B=F.b;
-  if(F.phase==='intro'){for(const f of [A,B]){f.x+=(Math.sign(f.x)*.55-f.x)*dt;f.ang=angTo(f,f.foe)}if(F.t>2.2)F.phase='fight';return}
-  if(F.phase==='ko'){const L=F.result.foe;L.alpha=Math.max(0,L.alpha-dt*.5);const a=Math.atan2(L.y,L.x)||0;L.x+=Math.cos(a)*dt*.35;L.y+=Math.sin(a)*dt*.35;L.ang=a;F.result.ang+=dt*1.5;if(F.t-F.koT>4)endMatch();return}
+  if(F.phase==='intro'){for(const f of [A,B]){f.x+=(Math.sign(f.x)*.55-f.x)*dt;f.ang=angTo(f,f.foe);f.swimT=(f.swimT||0)+dt*.8}if(F.t>2.2)F.phase='fight';return}
+  if(F.phase==='ko'){for(const f of [A,B])f.swimT=(f.swimT||0)+dt*(f===F.result?.6:1.6);const L=F.result.foe;L.alpha=Math.max(0,L.alpha-dt*.5);const a=Math.atan2(L.y,L.x)||0;L.x+=Math.cos(a)*dt*.35;L.y+=Math.sin(a)*dt*.35;L.ang=a;F.result.ang+=dt*1.5;if(F.t-F.koT>4)endMatch();return}
   if(F.t>80&&F.phase==='fight'){const w=A.hp/A.max>=B.hp/B.max?A:B;F.phase='ko';F.koT=F.t;F.result=w;crowd(.7);say('Tempo scaduto! I giudici danno la vittoria a '+w.e.name+'.');return}
   for(const f of [A,B]){const o=f.foe;f.hist.push({t:F.t,hp:f.hp});while(f.hist.length&&f.hist[0].t<F.t-4)f.hist.shift();
    for(const k of ['atk','def','bite'])f.cd[k]-=dt*(has(f,'freeze')?0:1);
@@ -191,15 +191,30 @@
    let spd=f.K.spd*stV(f,'slow',1)*(f.fury>F.t?1.2:1);if(F.field&&F.field.until>F.t&&f!==F.field.owner&&Math.hypot(f.x-F.field.x,f.y-F.field.y)<F.field.r)spd*=.35;
    if(!frozen){
     const d=near(f,o),pref=f.K.pref+f.r+o.r;let want=angTo(f,o);
+    // v6.44: verso di rotazione scelto in modo da girare verso il centro (non verso il filo), rivalutato ogni 1-2,5 s
+    if(!f.orbT||F.t>f.orbT){const a0=angTo(f,o),g=s1=>Math.cos(a0+s1*Math.PI/2)*-f.x+Math.sin(a0+s1*Math.PI/2)*-f.y;f.orb=g(1)>=g(-1)?1:-1;f.orbT=F.t+1+R()*1.5}
     if(has(o,'invis')&&R()<.4)want+=(R()-.5)*2;
-    if(has(f,'confuse'))want+=Math.sin(F.t*7+f.r*99)*2.2;
-    else if(d<pref*.8&&f.K.pref>.3)want+=Math.PI*.6*(f===A?1:-1);
-    else if(d<pref*1.4)want+=(f===A?1:-1)*.9;// gira attorno
+    const conf=has(f,'confuse');
+    if(conf)want+=Math.sin(F.t*7+f.r*99)*2.2;
+    // si studiano girandosi attorno, poi uno scatta: carica dritta sull'avversario (al centro dell'arena, non contro il filo)
+    if(f.chT==null)f.chT=F.t+1.5+R()*2.5;
+    const charging=f.charge>F.t;
+    if(!charging&&F.t>f.chT&&d<1.1&&!conf){f.chT=F.t+(f.K.pref>.3?4.5:2.6)+R()*2.5;if(Math.max(Math.abs(o.x),Math.abs(o.y))<.85||R()<.3){f.charge=F.t+.7;f.dash=Math.max(f.dash||0,.32);f.anim=Math.max(f.anim,.6)}}
+    if(f.charge>F.t){}
+    else if(d<pref*.8&&f.K.pref>.3)want+=Math.PI*.6*f.orb;
+    else if(d<pref*1.4)want+=f.orb*.9;// gira attorno
+    // il filo fa paura: avvicinandosi al bordo la rotta piega verso il centro; in mezzo all'arena un richiamo leggero
+    const rr=Math.max(Math.abs(f.x),Math.abs(f.y)),edge=clamp((rr-.58)/.3,0,1),c0=Math.atan2(-f.y,-f.x),dc=Math.atan2(Math.sin(c0-want),Math.cos(c0-want));
+    if(!conf){if(edge>0)want+=dc*Math.min(1,edge*(f.wireT&&F.t-f.wireT<4?1.3:1));else{const cd=Math.hypot(f.x,f.y);if(cd>.25)want+=dc*.2*cd}}
     const da=Math.atan2(Math.sin(want-f.ang),Math.cos(want-f.ang));f.ang+=clamp(da,-3*dt,3*dt);
-    let v=spd;if(f.dash>0){v*=3.2;f.dash-=dt}
-    if(!has(f,'root')){f.vx=Math.cos(f.ang)*v;f.vy=Math.sin(f.ang)*v;f.x+=f.vx*dt;f.y+=f.vy*dt}else{f.vx=f.vy=0}
-    // il filo dà la scossa
-    if(Math.abs(f.x)>.95||Math.abs(f.y)>.95){f.x=clamp(f.x,-.95,.95);f.y=clamp(f.y,-.95,.95);f.ang+=Math.PI*.8;if(!f.wireT||F.t-f.wireT>1){f.wireT=F.t;hurt(null,f,f.max*.03,{col:'#8cf'});fx({type:'zap',x:f.x,y:f.y,dur:.5});sfx('ion');if(R()<.4)say(f.e.name+' tocca il filo e si prende la scossa!')}}
+    f.bank=(f.bank||0)+(clamp(da,-1.2,1.2)-(f.bank||0))*Math.min(1,dt*5);
+    // velocità con inerzia: frena in curva e se punta verso il filo, accelera in rettilineo
+    const out=Math.max(0,(Math.cos(f.ang)*f.x+Math.sin(f.ang)*f.y)/(Math.hypot(f.x,f.y)||1));
+    let v=spd*(1-.45*Math.min(1,Math.abs(da)/Math.PI))*(1-.7*edge*out);if(f.dash>0){v=spd*3.2;f.dash-=dt}
+    f.cur=f.cur==null?v:f.cur+(v-f.cur)*Math.min(1,dt*(f.dash>0?12:2.6));
+    if(!has(f,'root')){f.vx=Math.cos(f.ang)*f.cur;f.vy=Math.sin(f.ang)*f.cur;f.x+=f.vx*dt;f.y+=f.vy*dt}else{f.vx=f.vy=0;f.cur*=.9}
+    // il filo dà la scossa: rimbalzo verso il centro, sussulto e un attimo di stordimento
+    if(Math.abs(f.x)>.95||Math.abs(f.y)>.95){f.x=clamp(f.x,-.95,.95);f.y=clamp(f.y,-.95,.95);f.ang=Math.atan2(-f.y,-f.x)+(R()-.5)*.8;f.cur*=.35;f.dash=0;f.shockT=F.t;if(!f.wireT||F.t-f.wireT>1){f.wireT=F.t;hurt(null,f,f.max*.03,{col:'#8cf'});fx({type:'zap',x:f.x,y:f.y,dur:.5});sfx('ion');if(R()<.4)say(f.e.name+' tocca il filo e si prende la scossa!')}}
     // morso
     if(d<f.r+o.r+.05&&f.cd.bite<=0){f.cd.bite=1.1+R()*.5;f.lunge=1;const v2=hurt(f,o,f.bite*(.85+R()*.3),{bite:1});if(v2>0){sfx('hit');const ka=angTo(f,o);o.x+=Math.cos(ka)*.06;o.y+=Math.sin(ka)*.06;for(let k=0;k<3;k++)F.deb.push({x:o.x,y:o.y,vx:(R()-.5)*.4,vy:(R()-.5)*.4,t:F.t});if(F.deb.length>30)F.deb.splice(0,F.deb.length-30);if(v2>14&&R()<.5)say(pick(['Che morso!','Morso al fianco!','Questo si sentirà fino in tribuna!',f.e.name+' affonda i denti!']))}}
     // planata e mandria: colpiscono passando
@@ -210,7 +225,9 @@
     if(ai||R()<.002){if(d<f.K.pref+1&&R()<dt*1.8)useAtk(f,o);
      const recent=f.hist.length?(f.hist[0].hp-f.hp)/f.max:0;if((f.hp<f.max*.7&&recent>.1)||(o.anim>.5&&R()<.3))useDef(f,o)}
    }
-   f.lunge=Math.max(0,f.lunge-dt*3);f.anim=Math.max(0,f.anim-dt*1.5);}
+   f.lunge=Math.max(0,f.lunge-dt*3);f.anim=Math.max(0,f.anim-dt*1.5);
+   f.swimT=(f.swimT||0)+dt*(.55+1.6*Math.min(2.5,Math.hypot(f.vx||0,f.vy||0)/Math.max(.1,f.K.spd)));
+   const tr=f.trail??=[];if(!tr.length||F.t-tr[tr.length-1].t>.04)tr.push({x:f.x,y:f.y,t:F.t,v:Math.hypot(f.vx||0,f.vy||0)});while(tr.length&&tr[0].t<F.t-1.6)tr.shift();}
   // antenato evocato
   const S2=F.summon;if(S2&&S2.until>F.t){const o=S2.from.foe;const a=angTo(S2,o);S2.ang=a;S2.x+=Math.cos(a)*.7*dt;S2.y+=Math.sin(a)*.7*dt;S2.cd-=dt;if(near(S2,o)<S2.r+o.r&&S2.cd<=0){S2.cd=.8;hurt(S2.from,o,S2.from.bite*.6,{bite:1});sfx('hit')}}
   // proiettili e rottami
@@ -245,9 +262,20 @@
   const P=(u,v)=>L2S(u,v);
   if(F.field&&F.field.until>F.t){const p=P(F.field.x,F.field.y);c.strokeStyle=rgba('#ffe2a0',.35);c.setLineDash([4,6]);c.beginPath();c.arc(p.x,p.y,F.field.r*ppu,0,TAU);c.stroke();c.setLineDash([])}
   for(const d of F.deb){const p=P(d.x,d.y);c.fillStyle='rgba(180,160,130,.7)';c.fillRect(p.x,p.y,Math.max(1,ppu*.01),Math.max(1,ppu*.006))}
-  for(const f of [F.a,F.b]){const p=P(f.x,f.y),s=f.r*ppu*1.35,tt=has(f,'freeze')?f.frozenT||(f.frozenT=t):(f.frozenT=0,t);let al=f.alpha*(has(f,'invis')?(F.player&&F[F.player]===f?.45:.15):1)*(has(f,'dive')?.55:1);
+  // v6.44: scia luminosa dietro chi nuota (più lunga e viva quando va veloce)
+  c.save();c.globalCompositeOperation='lighter';for(const f of [F.a,F.b]){const tr=f.trail||[];for(let i=0;i<tr.length;i++){const q=tr[i],k=1-(F.t-q.t)/1.6;if(k<=0||Math.hypot(q.x-f.x,q.y-f.y)<f.r*3.6)continue;const p=P(q.x,q.y),rr=Math.max(1,f.r*ppu*(.18+.35*k)*Math.min(1.6,.4+q.v/Math.max(.1,f.K.spd)));
+   c.fillStyle=rgba(f.sp.glow,.10*k*f.alpha);c.beginPath();c.arc(p.x+Math.sin(q.t*13+i)*rr*.3,p.y+Math.cos(q.t*11+i)*rr*.3,rr,0,TAU);c.fill()}}c.restore();
+  for(const f of [F.a,F.b]){const p=P(f.x,f.y),s=f.r*ppu*1.35,tt=has(f,'freeze')?f.frozenT||(f.frozenT=t):(f.frozenT=0,f.swimT||t);let al=f.alpha*(has(f,'invis')?(F.player&&F[F.player]===f?.45:.15):1)*(has(f,'dive')?.55:1);
    if(has(f,'decoy'))for(let k=0;k<f.st.decoy.val;k++){const a=t*1.3+k*TAU/3,q=P(f.x+Math.cos(a)*.16,f.y+Math.sin(a)*.16);LD().drawBeast(c,q.x,q.y,f.ang,s,f.sp,t+k,false,al*.55,1)}
-   const flash=F.t-f.hitT<.12;LD().drawBeast(c,p.x+Math.cos(f.ang)*f.lunge*s*.4,p.y+Math.sin(f.ang)*f.lunge*s*.4,f.ang,s,f.sp,tt,f.fury>F.t||flash,al,1+f.anim*.8+(flash?1:0));
+   const flash=F.t-f.hitT<.12,shk=f.shockT!=null&&F.t-f.shockT<.6?1-(F.t-f.shockT)/.6:0,jx=shk?(R()-.5)*s*.25*shk:0,jy=shk?(R()-.5)*s*.25*shk:0;
+   const bx=p.x+Math.cos(f.ang)*f.lunge*s*.4+jx,by=p.y+Math.sin(f.ang)*f.lunge*s*.4+jy,bank=clamp(f.bank||0,-1.2,1.2);
+   // inclinazione in curva: il corpo si schiaccia sul lato interno, come un animale che vira
+   c.save();c.translate(bx,by);c.rotate(f.ang);c.scale(1+.04*Math.sin((f.swimT||t)*2.2),1-.22*Math.abs(bank));c.translate(0,bank*s*.08);c.rotate(-f.ang);c.translate(-bx,-by);
+   LD().drawBeast(c,bx,by,f.ang+bank*.18,s,f.sp,tt,f.fury>F.t||flash||shk>.5,al,1+f.anim*.8+(flash?1:0)+shk*1.5+.12*Math.sin(t*2+f.r*50));c.restore();
+   // morso: fauci che si chiudono davanti al muso
+   if(f.lunge>.15){const mx=bx+Math.cos(f.ang)*s*.35,my=by+Math.sin(f.ang)*s*.35,op=f.lunge*.9;c.strokeStyle=rgba('#ffffff',.75*f.lunge);c.lineWidth=Math.max(1,s*.06);for(const sd of [1,-1]){c.beginPath();c.arc(mx,my,s*.32,f.ang+sd*(op+.15)-.5,f.ang+sd*(op+.15)+.5);c.stroke()}}
+   // scossa del filo: archi elettrici sul corpo
+   if(shk){c.strokeStyle=rgba('#bfe8ff',.9*shk);c.lineWidth=Math.max(1,s*.04);for(let k=0;k<4;k++){let x0=bx+(R()-.5)*s*1.2,y0=by+(R()-.5)*s*1.2;c.beginPath();c.moveTo(x0,y0);for(let j=0;j<4;j++){x0+=(R()-.5)*s*.6;y0+=(R()-.5)*s*.6;c.lineTo(x0,y0)}c.stroke()}}
    if(has(f,'stun')||has(f,'sleep')){for(let k=0;k<3;k++){const a=t*4+k*2.1;c.fillStyle='#ffe066';c.font=Math.max(8,s*.35)+'px sans-serif';c.fillText(has(f,'sleep')?'z':'✦',p.x+Math.cos(a)*s*.7,p.y-s*.9+Math.sin(a)*s*.2)}}
    if(has(f,'confuse')){c.fillStyle='#ff7ad9';c.font=Math.max(8,s*.4)+'px sans-serif';c.fillText('?',p.x+Math.sin(t*5)*s*.4,p.y-s*1.1)}
    if(f.dots.length){c.fillStyle=rgba(f.dots[0].col,.6);for(let k=0;k<3;k++)c.fillRect(p.x+(R()-.5)*s,p.y+(R()-.5)*s,2,2)}

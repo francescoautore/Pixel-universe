@@ -58,7 +58,7 @@
   else if(h<.1){rlog(r,'ha perso una nave contro i pirati a '+sysName(r.si));if(P)P.fleet=Math.max(0,P.fleet-1)}
   else if(h<.115&&!r.spouse){const o=pick(people());r.spouse=o.name;rlog(r,'ha sposato '+o.name+' della casa '+o.house);invite(r,'wedding')}
   else if(h<.13&&r.spouse&&(r.kids||[]).length<3){const n=pick(['Ilan','Mara','Teodor','Sefa','Oren','Lia','Kasimir','Noor']);(r.kids??=[]).push(n);rlog(r,'ha avuto un figlio: '+n)}
-  else if(h<.15){rlog(r,'ha varato una nave nuova, la «'+pick(['Seconda Occasione','Ostinata','Senza Rimorsi','Figlia del Vento','Contabile','Ultimo Brindisi'])+'»');invite(r,'launch')}
+  else if(h<.15){r.launched=(r.launched||0)+1}// v6.44: niente più notizie né inviti per i vari delle navi
   else if(h<.16&&state.arena)rlog(r,pick(['ha vinto 8.000 crediti alla Fossa di Vetro','ha perso una fortuna alla Fossa di Vetro']));
   else if(h<.17){const d=lastDeed();if(d)rlog(r,'ha brindato a te dicendo che '+me()+' '+d.s)}
   // vecchiaia e successione
@@ -99,7 +99,7 @@
  function invite(r,kind){const S=L();if(S.invites.some(v=>!v.done&&v.rid===r.id))return;const si=r.si,d=day()+2+Math.floor(Math.random()*4);
   S.invites.push({rid:r.id,kind,si,d,host:r.name});toast(KIND[kind][0]+' Invito: '+KIND[kind][1]+' '+r.name+' a '+sysName(si)+', giorno '+d);try{log(KIND[kind][0]+' Invito a '+sysName(si)+' per il giorno '+d)}catch(e){}
   try{if(!state.discovered.includes(si))discoverSystem(si)}catch(e){}}
- function checkInvites(){const S=L();for(const v of S.invites){if(v.done)continue;
+ function checkInvites(){const S=L();S.invites=S.invites.filter(v=>v.kind!=='launch');for(const v of S.invites){if(v.done)continue;
   if(state.system===v.si&&day()>=v.d&&day()<=v.d+1){v.done='went';party(v);return}
   if(day()>v.d+1){v.done='missed';const r=rivalOf(v.rid);if(r){r.rel=Math.max(-100,r.rel-10);r.missed=(r.missed||0)+1}}}
   S.invites=S.invites.filter(v=>!v.done||day()-v.d<30)}
@@ -167,8 +167,8 @@
   if(day()!==lastDay){if(lastDay>=0)for(const r of rivals())rivalDay(r);lastDay=day();checkRace();checkInvites();
    if(Math.random()<.05&&!L().invites.some(v=>!v.done)){const r=pick(rivals().filter(x=>x.alive));if(r)invite(r,'birthday')}}
   if(!free())return;
-  if(Date.now()>nextChat){nextChat=Date.now()+100000+Math.random()*80000;chatter()}
-  else if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;bulletin()}}catch(e){}},2000);
+  // v6.44: niente più commenti dell'equipaggio durante il gioco (chatter resta solo come API)
+  if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;bulletin()}}catch(e){}},2000);
  if(typeof jump==='function'){const _j=jump;jump=function(id){const from=state.system;const r=_j.apply(this,arguments);try{if(state.system!==from){checkRace();checkInvites();setTimeout(rumor,6000)}}catch(e){}return r}}
 
  /* ═════ i rivali sulla mappa ═════ */

@@ -11,15 +11,27 @@
  const S=(who,text)=>({who,text});
  Object.assign(novelCast,{
   sale:{name:'Madama Sale · la Fossa di Vetro',species:3,seed:9701,role:'Governatore',gender:'f',age:2,style:4},
-  pietra:{name:'Pietra Viva, geode',species:26,seed:9702,role:'Capitano'},
-  sordino:{name:'Sordino, cantore in gabbia',species:58,seed:9703,role:'Scienziato di bordo'},
+  pietra:{name:'Pietra Viva · leviatano geode, campione della Fossa',species:26,seed:9702,role:'Capitano'},
+  sordino:{name:'Sordino · cantore in gabbia, interprete della Fossa',species:58,seed:9703,role:'Scienziato di bordo'},
   ossame:{name:'Ossame dei Vhel’Nur',species:21,seed:9704,role:'Governatore'},
   corvo:{name:'Radio Corvo',species:3,seed:9705,role:'Addetto ai sensori',gender:'m',age:2,beard:2,glasses:3},
   cronista:{name:'Il cronista delle leghe',species:3,seed:9706,role:'Pilota',gender:'m',age:1,beard:3},
   orsat:{name:'Ilda Orsat · allevamento Orsat',species:3,seed:9707,role:'Pilota',gender:'f',age:0,style:2},
-  piccola:{name:'La piccola · matrioska',species:7,seed:9708,role:'Pilota'},
-  coro:{name:'Il Fondatore · duecento voci',species:21,seed:9709,role:'Governatore'}
+  piccola:{name:'La piccola · la matrioska orfana',species:7,seed:9708,role:'Pilota'},
+  coro:{name:'Il Fondatore · matrioska dei Vhel’Nur, duecento voci',species:21,seed:9709,role:'Governatore'}
  });
+ // v6.44: chi compare per la prima volta si presenta (chi è, cosa fa, perché conta)
+ const WHO={
+  ylem:'Prima che cominci: sono Ylem, l’intelligenza di bordo della tua nave. Ricordo tutto quello che i sensori hanno visto. Anche quello che preferiresti dimenticare.',
+  sale:'Ci presentiamo: Madama Sale. La Fossa di Vetro, l’arena clandestina dei leviatani, è mia. Le scommesse, i combattenti e le voci che girano là sotto passano tutti da me.',
+  sordino:'Sono Sordino, un cantore: un leviatano piccolo, di quelli che imparano le lingue. Madama Sale mi tiene in gabbia nella Fossa perché traduca i grandi. Quello che dicono loro, lo dico io.',
+  pietra:'Io sono Pietra Viva. Un geode: un leviatano di roccia, vecchio come una luna. Sono il campione della Fossa di Vetro e combatto per Madama Sale. Non parlo la tua lingua: Sordino presta la voce ai miei pensieri.',
+  ossame:'Sono Ossame, dei Vhel’Nur: il popolo nato dai leviatani, che vola su navi vive. Custodisco le ossa dei nostri morti, e le loro voci.',
+  cronista:'Per chi non mi conosce: sono il cronista delle leghe, la voce del Campionato dei Leviatani. Cinque leghe, cinque coppe, e io le racconto tutte da quarant’anni.',
+  orsat:'Ilda Orsat. Gli Orsat allevano leviatani da combattimento, e io sono la terza generazione: le mie serpi vincono le leghe da prima che tu nascessi.',
+  coro:'Siamo il Fondatore: la prima matrioska dei Vhel’Nur, e tutti quelli che ha portato dentro. Duecento voci in un solo guscio. I Vhel’Nur ci chiamano padre.'};
+ function introduce(lines){const n=state.novel;if(!n||!Array.isArray(lines))return lines;const met=n.met??=[];let out=null;
+  lines.forEach((l,i)=>{const w=l&&l.who;if(!w||!WHO[w]||met.includes(w)){if(out)out.push(l);return}met.push(w);out=out||lines.slice(0,i);out.push({who:w,text:WHO[w],intro:1},l)});return out||lines}
  const BALENIERI={name:'Lancia dei balenieri',count:1,hull:34,shield:6,power:5,color:'#c9a36a'};
  const chapters=[
  {title:'Una carcassa che canta',mood:'mistero',radio:'Ai margini di un sistema una carcassa di leviatano canta da sola da tre notti. I balenieri girano al largo.',
@@ -133,8 +145,10 @@
 
  {title:'Linea Zero',mood:'meraviglia',
   intro:[S('ylem','La Corona delle Maree è lontana. E i gusci giovani si incrinano nei salti: me l’ha detto Ossame.'),
+   S('ylem','Se saltiamo noi, lei resta indietro. Se la portiamo nel salto, il guscio si crepa. Nell’iperspazio una matrioska vuota non ha niente che la tenga insieme.'),
+   S('ylem','Ma la Linea Zero non salta: scivola tra le stelle sulla propria coda di cometa. Chi nuota nella scia viaggia con il treno, piano, senza rompersi. I leviatani migratori lo fanno da sempre.'),
    S('diario','Allora prendiamo il treno delle comete. Lei ci nuoterà accanto, fuori dal finestrino, per tutta la linea.')],
-  steps:[{type:'train',label:'Prendi la Linea Zero (comprando un biglietto qualsiasi): la piccola nuoterà accanto al convoglio',
+  steps:[{type:'train',label:'Prendi la Linea Zero fino alla Corona delle Maree: la piccola non può seguirti nei salti, ma può nuotare nella scia del treno',
     after:[S('diario','Nel vagone una bambina preme il naso contro il vetro. «Mamma, quel leviatano ci segue.» «No, tesoro. Ci accompagna.»'),
      S('diario','Non so chi delle due abbia ragione. Per tutta la notte la piccola resta all’altezza del mio finestrino.')]},
    {type:'point',target:'champ2',label:'Raggiungi la Corona delle Maree: {system}'},
@@ -261,6 +275,7 @@
  const alt=st=>st&&st.alt&&state.novel&&state.novel[st.alt.flag]?st.alt:null;
  // il passo alternativo (accordo con Madama Sale) cambia testo e scena finale
  function applyAlt(st){if(!st||!st.alt)return;st._orig=st._orig||{label:st.label,after:st.after};const a=alt(st);st.label=a?a.label:st._orig.label;st.after=a?a.after:st._orig.after}
+ const _ns=novelScene;novelScene=function(lines,done,mood,heading){if(isG()&&heading!=='Epilogo')try{lines=introduce(lines)}catch(e){}return _ns.call(this,lines,done,mood,heading)};
  const _begin=novelBeginStep;
  novelBeginStep=function(){
   if(isG())applyAlt(cur());
@@ -301,7 +316,7 @@
      if(bd>=contactRange){toast('Avvicinati alla nave che lampeggia');npcMenu(best);return}
      assistContact(best)}catch(e){}}};
    case 'pay':return {label:'💰 Paga '+fmt(st.n)+' cr a Madama Sale',fn:()=>{if(state.credits<st.n){toast('Servono '+fmt(st.n)+' cr: vendi qualcosa, commercia o vinci qualche battaglia');return}state.credits-=st.n;n.paid=true;try{state.levAmber=(state.levAmber||0)+1}catch(e){}toast('🟠 Ambra di matrioska acquistata');save(0,false)}};
-   case 'train':return {label:'🚂 Linea Zero: compra un biglietto',fn:()=>{close();try{window.__fossa.trainMenu()}catch(e){}}};
+   case 'train':return {label:'🚂 Linea Zero: biglietto per la Corona delle Maree',fn:()=>{close();try{trainStory()}catch(e){try{window.__fossa.trainMenu()}catch(x){}}}};
    case 'abyss':return {label:'👁️ Chiedi un sogno all’Abisso',fn:()=>{close();try{const A2=state.abyss;if(A2&&A2.dream===Math.floor(state.day||0)){A2.dream=-1;n.base.dream=-1}window.__fossa.abyssMenu()}catch(e){}}};
    case 'match':{const a=alt(st);if(a)return {label:a.actLabel,fn:()=>{n.matchWon=true;toast('🏳️ La piccola si ritira')}};
     const si=window.__champ.system(st.lg);
@@ -311,6 +326,11 @@
      if(!ok)toast('La piccola non è pronta')}};}
   }
   return prevExtra?prevExtra(st):null};
+ // v6.44: perché il treno, e un biglietto che porta proprio alla Corona delle Maree (con la piccola nella scia)
+ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),button=(id,label,dis)=>'<button id="'+id+'"'+(dis?' disabled':'')+'>'+label+'</button>';
+ function trainStory(){const si=window.__champ.system(2),name=systems[si].name,price=600,pet=state.levPet?state.levPet.name:'la piccola';
+  const html='<h2>🚂 Linea Zero</h2><p>Il treno delle comete: vagoni d’ottone che non saltano nell’iperspazio ma scivolano tra le stelle sulla loro coda di cometa. È lento, e proprio per questo è l’unico modo di portare '+esc(pet)+' lontano: il suo guscio vuoto si incrinerebbe in un salto, mentre nella scia del treno può nuotare senza rompersi.</p><p>Il capotreno ha preparato una corsa fuori orario fino a <b>'+esc(name)+'</b>, dove si gioca la Corona delle Maree.</p><div class="actions">'+button('lzStory','🎫 Biglietto per '+esc(name)+' · '+fmt(price)+' cr',state.credits<price)+button('lzAll','🗺️ Tutte le fermate')+'</div>';
+  openMenu('train-story',trainStory,html);const bind={lzStory:()=>{if(state.credits<price){toast('Servono '+fmt(price)+' cr');return}window.__fossa.ride(si,price)},lzAll:()=>window.__fossa.trainMenu()};for(const k in bind){const el=document.getElementById(k);if(el)el.onclick=bind[k]}}
  // scelte: nome della piccola, legame, bandiere, trofeo
  const _pick=novelPick;
  novelPick=function(i){try{if(isG()){const n=state.novel,o=novelChapters[n.ch]?.choice?.options[i];if(o&&n.phase==='outro'){n.bond=(n.bond||0)+(o.bond||0);if(o.flag)n[o.flag]=true;if(o.ending)n.ending=o.ending;

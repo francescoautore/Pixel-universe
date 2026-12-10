@@ -134,7 +134,7 @@
   g('lvHarp')&&(g('lvHarp').onclick=()=>harpoon(q));return true};
 
  /* ── mappa del sistema: carcasse, balenieri, brillamenti, cavo della fuocina, orfano ── */
- let pilgrimAcc=0,lastPT=performance.now(),petPos=null;
+ let pilgrimAcc=0,lastPT=performance.now(),petPos=null,PF=null;window.__petFollow=()=>({PF,petPos});
  if(typeof draw==='function'){const _draw=draw;draw=function(){_draw.apply(this,arguments);
   try{if(state.mode!=='system')return;const now=performance.now(),t=now/1000,z=state.zoom,si=state.system,dt=Math.min(.1,(now-lastPT)/1000);lastPT=now;marks.length=0;
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -156,8 +156,29 @@
      const dx=pm.x-state.x,dy=pm.y-state.y,L=Math.hypot(dx,dy)||1;if(L>200){state.x+=dx/L*Math.min(60,L-200)*dt;state.y+=dy/L*Math.min(60,L-200)*dt}}
     if(k>=1||!pm)endHunt()}
    // l'orfano adottato
-   if(state.levPet){const pet=state.levPet,sp=LD().SP[pet.k];if(sp){const want={x:state.x-Math.cos(t*.4)*140,y:state.y-Math.sin(t*.4)*140};petPos=petPos||want;petPos.x+=(want.x-petPos.x)*Math.min(1,dt*1.5);petPos.y+=(want.y-petPos.y)*Math.min(1,dt*1.5);
-     const p=W2S(petPos.x,petPos.y),size=LD().sizeAt(sp,Math.max(1,day()-pet.born))*.6*z;LD().drawBeast(ctx,p.x,p.y,Math.atan2(state.y-petPos.y,state.x-petPos.x),Math.max(4,size),sp,t,false,.95,1);
+   // v6.44: l'orfano nuota accanto o dietro la nave (non le gira più attorno) e ogni tanto la tocca col muso
+   if(state.levPet){const pet=state.levPet,sp=LD().SP[pet.k];if(sp){
+     const sW=Math.max(4/z,LD().sizeAt(sp,Math.max(1,day()-pet.born))*.6),h=state.heading||0,fw={x:Math.sin(h),y:-Math.cos(h)},rt={x:Math.cos(h),y:Math.sin(h)};
+     let Rs=22;try{Rs=20*(shipClassScale(state.ships[0].type)||1)*systemShipScale*1.4}catch(e){}
+     if(!PF||PF.si!==si){PF={si,side:1,next:10,nT:9,nudge:0,vx:0,vy:0,ang:h-Math.PI/2,sw:0,ck:0}}PF.ck+=dt;const T=PF.ck;
+     if(T>PF.next){const o=[1,-1,0].filter(v=>v!==PF.side);PF.side=o[Math.floor(Math.random()*o.length)];PF.next=T+12+Math.random()*14}
+     // posto: la testa all'altezza del fianco (±1) o subito dietro la poppa (0); il corpo segue dietro
+     const sway=Math.sin(t*.7)*sW*.25;let want,face=h-Math.PI/2,touch=false;
+     const sd=Rs*.4+sW*.55+8+Math.abs(sway);if(PF.side)want={x:state.x+rt.x*PF.side*sd+fw.x*Rs*.15,y:state.y+rt.y*PF.side*sd+fw.y*Rs*.15};
+     else want={x:state.x-fw.x*(Rs+sW*.3+10)+rt.x*sway,y:state.y-fw.y*(Rs+sW*.3+10)+rt.y*sway};
+     if(!PF.nudge&&T>PF.nT&&petPos&&Math.hypot(petPos.x-want.x,petPos.y-want.y)<sW*2+60)PF.nudge=T;
+     if(PF.nudge){const k=T-PF.nudge;if(k<2.6){const ux=petPos.x-state.x,uy=petPos.y-state.y,L=Math.hypot(ux,uy)||1,pull=k<1.2?1:k<1.7?1:Math.max(0,1-(k-1.7)/.9);
+       const cf=(ux*fw.x+uy*fw.y)/L,cs=(ux*rt.x+uy*rt.y)/L,hull=1/Math.sqrt((cf/Rs)**2+(cs/(Rs*.38))**2)+2,tx=state.x+ux/L*hull,ty=state.y+uy/L*hull;want={x:want.x+(tx-want.x)*pull,y:want.y+(ty-want.y)*pull};face=Math.atan2(-uy,-ux);touch=k>1&&k<1.7&&L<hull+10}
+      else{PF.nudge=0;PF.nT=T+9+Math.random()*13}}
+     if(!petPos||Math.hypot(petPos.x-state.x,petPos.y-state.y)>4000){petPos={x:want.x,y:want.y};PF.vx=PF.vy=0}
+     // molla smorzata: accelera e frena come un animale, niente scatti
+     const K=PF.nudge?5:3.2,D=2*Math.sqrt(K)*.9;PF.vx+=((want.x-petPos.x)*K-PF.vx*D)*dt;PF.vy+=((want.y-petPos.y)*K-PF.vy*D)*dt;petPos.x+=PF.vx*dt;petPos.y+=PF.vy*dt;
+     const sp2=Math.hypot(PF.vx,PF.vy);if(sp2>sW*.8&&!touch&&!(PF.nudge&&T-PF.nudge>.8))face=Math.atan2(PF.vy,PF.vx);
+     const da=Math.atan2(Math.sin(face-PF.ang),Math.cos(face-PF.ang));PF.ang+=Math.max(-2.2*dt,Math.min(2.2*dt,da));
+     PF.sw+=dt*(.6+Math.min(2.5,sp2/Math.max(20,sW*2)));// la coda batte più in fretta quando nuota veloce
+     const p=W2S(petPos.x,petPos.y),size=sW*z;LD().drawBeast(ctx,p.x,p.y,PF.ang,size,sp,PF.sw,false,.95,touch?1.8:1);
+     if(touch){const cx2=W2S(state.x+(petPos.x-state.x)*.55,state.y+(petPos.y-state.y)*.55),k=(T-PF.nudge-1)/.7;ctx.strokeStyle='rgba(255,190,225,'+(.7*(1-k)).toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx2.x,cx2.y,(4+k*18)*Math.max(.6,Math.min(2,z*2)),0,TAU);ctx.stroke();
+      if(!PF.booped){PF.booped=1;try{window.__levCall&&Math.random()<.5&&window.__levCall(pet.k,.25,sW)}catch(e){}}}else PF.booped=0;
      ctx.font='9px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(170,230,255,.8)';ctx.fillText(pet.name+' · '+petStage(),p.x,p.y+Math.max(4,size)*1.8+10)}}
    ctx.restore();
    // pellegrini: seguirli da vicino rivela la rotta per un'altra galassia

@@ -1783,6 +1783,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
   c.restore();
   // v6.13: bagnanti (solo durante una festa) — corpo visibile sotto il pelo dell'acqua, testa fuori
   try{drawSwimmers(c,sc,cam,under,L)}catch(e){}
+  try{drawPoolPet(c,sc,cam,under,L)}catch(e){}
   // vapore leggero che sale dall'acqua calda
   if(!under)for(const p of P.steam){const q=project(cam,[p.x,p.y,p.z]);if(!q||q.z<.3)continue;const r=p.r*F/q.z;if(r<.6)continue;const a=.11*Math.sin(Math.PI*p.life/p.max);if(a<=.003)continue;
    const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,'rgba(236,236,242,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(236,236,242,0)');c.fillStyle=g;c.fillRect(q.x-r,q.y-r,r*2,r*2)}
@@ -1791,6 +1792,43 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
    c.save();c.globalCompositeOperation='lighter';for(let k=0;k<6;k++){const x=((k*.29+sc.time*.02)%1)*RW;c.fillStyle=rgb(mix(L,[255,255,255],.5),.05);c.beginPath();c.moveTo(x,0);c.lineTo(x+RW*.08,0);c.lineTo(x+RW*.2+k*6,RH);c.lineTo(x+RW*.05,RH);c.fill()}c.restore();
    c.strokeStyle='rgba(220,240,255,.6)';for(const b of P.bub){c.beginPath();c.arc(b.x*RW,b.y*RH,b.r,0,TAU);c.stroke()}}
  }
+ // v6.44: il leviatano allevato in piscina: nuota sott'acqua (visto attraverso il pelo dell'acqua), entra con un tuffo, viene a curiosare e sale a respirare
+ let petCv=null;
+ function drawPoolPet(c,sc,cam,under,Lc){
+  const pet=state.levPet,LDv=window.__levDraw;if(!pet||!LDv)return;const sp=LDv.SP[pet.k];if(!sp)return;
+  const P=sc.pool,now=sc.time,{PX,PZ0,PZ1,WY}=PL;let Q=P.pet;
+  if(!Q){Q=P.pet={x:-.4,z:PZ0+.7,y:WY-.05,ang:Math.PI/2,v:.9,tx:.6,tz:PZ0+4.5,tt:now+5,lt:now,sw:0,br:now+9,bt:0};for(let k=0;k<7;k++)P.rip.push({x:-.4+(Math.random()-.5)*.7,z:PZ0+.7+(Math.random()-.5)*.7,r:.06+k*.1});for(let k=0;k<14;k++)P.bub&&P.bub.push&&P.bub.length<60&&P.bub.push({x:.3+Math.random()*.4,y:.9+Math.random()*.1,r:1+Math.random()*2,v:.1+Math.random()*.12});try{window.__levCall&&window.__levCall(pet.k,.3,40)}catch(e){}}
+  const dt=Math.min(.1,Math.max(0,now-Q.lt));Q.lt=now;
+  const age=Math.max(1,Math.floor(state.day||0)-(pet.born||0)),len=Math.max(1.7,Math.min(3.6,1.7+age/120));
+  // dove andare: a volte verso di te (curiosità), a volte un punto a caso della vasca
+  if(now>Q.tt||Math.hypot(Q.tx-Q.x,Q.tz-Q.z)<.45){const cur=Math.random()<.55;Q.tx=cur?Math.max(-PX+.7,Math.min(PX-.7,cam.x+(Math.random()-.5)*2)):(Math.random()*2-1)*(PX-.8);Q.tz=cur?Math.max(PZ0+.8,Math.min(PZ1-.8,cam.z+1.6+Math.random()*1.6)):PZ0+.9+Math.random()*(PZ1-PZ0-1.8);Q.tt=now+5+Math.random()*5}
+  let want=Math.atan2(Q.tz-Q.z,Q.tx-Q.x);
+  // pareti: la testa gira prima di toccarle
+  const hx=Q.x+Math.cos(Q.ang)*.9,hz=Q.z+Math.sin(Q.ang)*.9;if(Math.abs(hx)>PX-.35||hz<PZ0+.35||hz>PZ1-.35)want=Math.atan2((PZ0+PZ1)/2-Q.z,-Q.x);
+  const da=Math.atan2(Math.sin(want-Q.ang),Math.cos(want-Q.ang));Q.ang+=Math.max(-1.3*dt,Math.min(1.3*dt,da));
+  const vt=.55*(1-.5*Math.min(1,Math.abs(da)/1.5));Q.v+=(vt-Q.v)*Math.min(1,dt*1.5);Q.x+=Math.cos(Q.ang)*Q.v*dt;Q.z+=Math.sin(Q.ang)*Q.v*dt;
+  Q.x=Math.max(-PX+.25,Math.min(PX-.25,Q.x));Q.z=Math.max(PZ0+.25,Math.min(PZ1-.25,Q.z));Q.sw+=dt*(.8+Q.v*2.4);
+  // respiro: ogni tanto sale fino al pelo dell'acqua, poi torna giù
+  if(now>Q.br){Q.bt=now;Q.br=now+11+Math.random()*9}
+  const bk=Q.bt?(now-Q.bt)/3:9,breathe=bk<1?Math.sin(Math.PI*bk):0,deep=WY-(.42+.18*Math.sin(now*.35))*(1-breathe)-.06*breathe;Q.y+=(deep-Q.y)*Math.min(1,dt*2);
+  if(breathe>.6&&Math.random()<dt*6)P.rip.push({x:Q.x+Math.cos(Q.ang)*.15,z:Q.z+Math.sin(Q.ang)*.15,r:.06});
+  if(Math.random()<dt*1.2)P.rip.push({x:Q.x-Math.cos(Q.ang)*len*.6,z:Q.z-Math.sin(Q.ang)*len*.6,r:.05});
+  // il corpo, disegnato visto dall'alto e poi adagiato sul piano dell'acqua alla sua profondità
+  const N=256;if(!petCv){petCv=document.createElement('canvas');petCv.width=petCv.height=N}const ox=petCv.getContext('2d');ox.setTransform(1,0,0,1,0,0);ox.clearRect(0,0,N,N);
+  const hu=N*.82,s=N*.2;LDv.drawBeast(ox,hu,N/2,0,s,sp,Q.sw,false,1,2.4);
+  {const mx=hu-s*1.75,mg=ox.createRadialGradient(mx,N/2,N*.18,mx,N/2,N*.5);mg.addColorStop(0,'rgba(0,0,0,1)');mg.addColorStop(1,'rgba(0,0,0,0)');ox.globalCompositeOperation='destination-in';ox.fillStyle=mg;ox.fillRect(0,0,N,N);ox.globalCompositeOperation='source-over'}
+  const depthK=Math.max(0,Math.min(1,(WY-Q.y)/.6));if(!under){ox.globalCompositeOperation='source-atop';ox.fillStyle=rgb(mix([8,42,60],Lc,.24),.12+.25*depthK);ox.fillRect(0,0,N,N);ox.globalCompositeOperation='source-over'}
+  const mpp=len/(N*.7),D=[Math.cos(Q.ang),Math.sin(Q.ang)],Nn=[-Math.sin(Q.ang),Math.cos(Q.ang)];
+  // si gira un po' sul fianco verso chi guarda (come fanno i cetacei curiosi): il corpo resta leggibile anche visto di taglio
+  const sideC=(cam.x-Q.x)*Nn[0]+(cam.z-Q.z)*Nn[1]>=0?1:-1,roll=.95,cr=Math.cos(roll),sr=Math.sin(roll)*sideC;
+  const W3=(u,v)=>{const a=(u-hu)*mpp,b=(v-N/2)*mpp;return [Q.x+a*D[0]+b*Nn[0]*cr,Q.y-b*sr,Q.z+a*D[1]+b*Nn[1]*cr]};
+  const pc=project(cam,W3(N/2,N/2)),pu=project(cam,W3(N,N/2)),pv=project(cam,W3(N/2,N));if(!pc||!pu||!pv||pc.z<.4)return;
+  const a=(pu.x-pc.x)/(N/2),b=(pu.y-pc.y)/(N/2),c2=(pv.x-pc.x)/(N/2),d=(pv.y-pc.y)/(N/2);
+  c.save();c.globalAlpha=under?1:.75+.2*(1-depthK);const wob=under?0:Math.sin(now*2.3)*.6;c.transform(a,b,c2,d,pc.x-a*N/2-c2*N/2+wob,pc.y-b*N/2-d*N/2);c.drawImage(petCv,0,0);c.restore();
+  // bagliore della pelle che arriva al pelo dell'acqua
+  if(!under){const q=project(cam,[Q.x,WY,Q.z]);if(q&&q.z>.3){c.save();c.globalCompositeOperation='lighter';const r=len*.8*F/q.z,g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,r);g.addColorStop(0,rgb(hexRgb(sp.glow),.16*(1-depthK*.5)));g.addColorStop(1,rgb(hexRgb(sp.glow),0));c.fillStyle=g;c.beginPath();c.ellipse(q.x,q.y,r,r*Math.max(.15,Math.abs((cam.y-WY)/Math.max(.5,q.z))),0,0,TAU);c.fill();c.restore()}}
+ }
+ function hexRgb(h){const n=parseInt(String(h||'#ff9ec7').slice(1),16);return [n>>16&255,n>>8&255,n&255]}
  const SUITS=['#1d3a6a','#8a1f3a','#1f6a5a','#2a2a30','#c8642a','#5a2a7a','#d0b040'];
  function swimLook(w){if(w.look)return w.look;let L0=null;try{L0=window.__pxLook(w.key||w.m)}catch(e){}L0=L0||{skin:'#d8a283',hair:'#3a2418',top:'#354452',legs:'#262832',f:false,lip:'#b86a60'};
   w.look={...L0,top:SUITS[w.i%SUITS.length],legs:L0.skin};return w.look}

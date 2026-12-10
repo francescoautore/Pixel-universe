@@ -197,7 +197,73 @@
   for(const d of dests){const id='lz'+d.si;html+=B(id,'🎫 '+systems[d.si].name+' · '+fmt(d.price)+' cr',state.credits<d.price);binds[id]=()=>ride(d.si,d.price)}
   html+='</div>';menu('train',trainMenu,html,binds)}
  const _scj=typeof shipCanJump==='function'?shipCanJump:null;if(_scj)shipCanJump=function(s){return window.__trainRide?true:_scj.apply(this,arguments)};
- function ride(si,price){state.credits-=price;close();const v=pick(VIGN)();
+ // v6.44: il viaggio si vede. Cinematica a tutto schermo: il convoglio che lascia la stazione, il leviatano allevato che nuota nella scia
+ // e accanto ai finestrini, l'arrivo. Tocca per andare avanti, «Salta» per chiudere.
+ function trip(from,to,done){
+  const pet=state.levPet,sp=pet&&LD()&&LD().SP[pet.k],petName=pet?pet.name:null,A0=systems[from],B0=systems[to];
+  const cv=document.createElement('canvas'),dp=Math.min(2,window.devicePixelRatio||1);cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:9998;background:#02040a;touch-action:none';
+  const sk=document.createElement('button');sk.textContent='⏩ Salta';sk.style.cssText='position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;padding:8px 14px;border-radius:10px;border:1px solid rgba(255,225,160,.5);background:rgba(20,14,8,.7);color:#ffe1a0;font:13px system-ui,sans-serif';
+  document.body.appendChild(cv);document.body.appendChild(sk);const c=cv.getContext('2d');
+  let w=0,h=0;const fit=()=>{w=innerWidth;h=innerHeight;cv.width=w*dp;cv.height=h*dp;c.setTransform(dp,0,0,dp,0,0)};fit();addEventListener('resize',fit);
+  const starCol=s=>{try{return stellarColors[s.star]||'#ffe6a8'}catch(e){return '#ffe6a8'}};
+  const stars=[];for(let i=0;i<240;i++)stars.push({x:Math.random(),y:Math.random(),z:.15+Math.random()*.85,tw:Math.random()*9});
+  const planets=[0,1,2].map(k=>({x:1.3+k*1.1,y:.18+((hs(from*7+to*13+k)%60)/100),r:.05+((hs(k*31+to)%40)/400),col:['#6a8cc8','#c88a5a','#7ac0a0','#b06ab8'][hs(k+from)%4]}));
+  // scene: [inizio, fine, didascalia]
+  const SC=[[0,4.5,'La Linea Zero lascia '+(A0?A0.name:'la stazione')+'. Non salta: scivola tra le stelle sulla sua coda di cometa.'],
+   [4.5,10.5,petName?petName+' nuota nella scia del convoglio. Qui il suo guscio non si incrina.':'Il treno corre senza binari, e senza orari.'],
+   [10.5,16,petName?'Per tutta la notte resta all’altezza del tuo finestrino.':'Dai finestrini, le stelle passano lente come lampioni.'],
+   [16,20,'Prossima fermata: '+(B0?B0.name:'')+'.']],END=20;
+  let T=0,last=performance.now(),alive=true,skip=0;
+  const finish=()=>{if(!alive)return;alive=false;removeEventListener('resize',fit);cv.remove();sk.remove();try{done&&done()}catch(e){}};
+  sk.onclick=e=>{e.stopPropagation();finish()};
+  cv.addEventListener('pointerup',()=>{const s=SC.find(q=>T>=q[0]&&T<q[1]);if(s)T=Math.max(T,s[1]-.6)});
+  try{window.__levCall&&pet&&setTimeout(()=>alive&&window.__levCall(pet.k,.35,60),5200)}catch(e){}
+  try{window.playSfx&&window.playSfx('chime')}catch(e){}
+  const beast=(x,y,ang,s,tt,al,g)=>{if(sp)try{LD().drawBeast(c,x,y,ang,s,sp,tt,false,al==null?1:al,g||1.2)}catch(e){}};
+  function starfield(speed,tint){for(const s of stars){s.x-=speed*s.z*.0009;if(s.x<0){s.x+=1;s.y=Math.random()}const a=.25+.6*s.z*(.7+.3*Math.sin(T*2+s.tw));c.fillStyle='rgba('+tint+','+a.toFixed(2)+')';const L=Math.max(1,speed*s.z*.25);c.fillRect(s.x*w,s.y*h,L,s.z>.7?2:1)}}
+  function caption(){const s=SC.find(q=>T>=q[0]&&T<q[1]);if(!s)return;const k=Math.min(1,(T-s[0])/.6,(s[1]-T)/.6);c.save();c.globalAlpha=Math.max(0,k);c.fillStyle='rgba(0,0,0,.55)';const bh=58;c.fillRect(0,h-bh-26,w,bh);c.fillStyle='#ffe6b8';c.font='15px Georgia,serif';c.textAlign='center';
+   const words=s[2].split(' ');let line='',ys=[];for(const wd of words){const t2=line?line+' '+wd:wd;if(c.measureText(t2).width>w-40){ys.push(line);line=wd}else line=t2}ys.push(line);ys.forEach((l,i)=>c.fillText(l,w/2,h-bh-26+22+i*19-(ys.length-1)*6));c.restore()}
+  function frame(now){if(!alive)return;const dt=Math.min(.05,(now-last)/1000)*(window.__tripSpeed||1);last=now;T+=dt;if(T>=END){finish();return}
+   c.fillStyle='#02040a';c.fillRect(0,0,w,h);
+   if(T<10.5){// ── fuori: il convoglio visto da lontano ──
+    const acc=T<4.5?T/4.5:1,spd=2+acc*10;starfield(spd,'220,230,255');
+    // stella di partenza che si allontana
+    if(T<6){const sx=w*(.22-T*.06),sy=h*.3,r=Math.max(8,h*.12*(1-T/7));const g=c.createRadialGradient(sx,sy,0,sx,sy,r*4);g.addColorStop(0,starCol(A0||{}));g.addColorStop(.25,'rgba(255,220,160,.35)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(sx,sy,r*4,0,TAU);c.fill()}
+    for(const p of planets){p.x-=dt*.03*acc;const px=p.x*w,py=p.y*h,pr=p.r*h;if(px<-pr*2||px>w+pr*2)continue;const g=c.createRadialGradient(px-pr*.4,py-pr*.4,pr*.1,px,py,pr);g.addColorStop(0,p.col);g.addColorStop(1,'#05070c');c.fillStyle=g;c.beginPath();c.arc(px,py,pr,0,TAU);c.fill()}
+    const s=Math.max(8,Math.min(w,h)*.055),tx=w*(T<4.5?.2+.42*(1-Math.pow(1-acc,2)):.62)+Math.sin(T*.8)*s*.3,ty=h*.48+Math.sin(T*1.3)*s*.25;
+    // il leviatano nella scia: arriva da dietro, poi si affianca sotto i vagoni
+    if(sp){const k=Math.min(1,T/7),bx=tx-s*15+k*s*9+Math.sin(T*.9)*s*.8,by=ty+s*5-k*s*1.2+Math.sin(T*1.7)*s*.5,bs=s*(1.7+.12*Math.sin(T*.5));
+     c.save();c.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const q=i/14;c.fillStyle='rgba(255,190,220,'+(.05*(1-q)).toFixed(3)+')';c.beginPath();c.arc(bx-bs*(3.2+i*.7),by+Math.sin(T*2-i*.6)*s*.4,bs*(.7-q*.5),0,TAU);c.fill()}c.restore();
+     beast(bx,by,Math.sin(T*1.7+1.2)*.12,bs,T*1.6,1,2.2)}
+    drawTrain(c,tx,ty,Math.sin(T*.8)*.03,s,T);
+   }else{// ── dentro: il vagone, i finestrini, lei che nuota accanto ──
+    const k=(T-10.5)/(END-10.5),slow=T>16?Math.max(.15,1-(T-16)/3.5):1;
+    c.save();starfield(9*slow,'230,236,255');
+    if(sp){const bx=w*(1.15-(T-10.5)*.075),by=h*.47+Math.sin(T*1.3)*h*.035,bs=Math.min(w,h)*.14;beast(bx,by,Math.PI+Math.sin(T*1.1)*.08,bs,T*1.4,1,2.4);
+     // l'occhio che guarda dentro
+     c.save();c.globalCompositeOperation='lighter';const eg=c.createRadialGradient(bx-bs*.2,by,0,bx-bs*.2,by,bs*.6);eg.addColorStop(0,'rgba(255,170,215,.35)');eg.addColorStop(1,'rgba(255,170,215,0)');c.fillStyle=eg;c.beginPath();c.arc(bx-bs*.2,by,bs*.6,0,TAU);c.fill();c.restore()}
+    // destinazione che si avvicina
+    if(T>15){const r=Math.min(w,h)*.06*Math.min(2.2,(T-15)/2),g=c.createRadialGradient(w*.82,h*.32,0,w*.82,h*.32,r*3);g.addColorStop(0,starCol(B0||{}));g.addColorStop(.3,'rgba(255,220,160,.3)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}
+    c.restore();
+    // la parete del vagone con tre finestrini (ritagliati), luce calda
+    c.save();c.beginPath();c.rect(0,0,w,h);const ww=w*.25,wh=h*.34,wy=h*.3,gap=w*.0625;for(let i=0;i<3;i++){const x0=gap+i*(ww+gap);c.roundRect?c.roundRect(x0,wy,ww,wh,14):c.rect(x0,wy,ww,wh)}
+    const wall=c.createLinearGradient(0,0,0,h);wall.addColorStop(0,'#2a1a12');wall.addColorStop(.5,'#3a2418');wall.addColorStop(1,'#1a100a');c.fillStyle=wall;c.fill('evenodd');
+    c.strokeStyle='#c9a24a';c.lineWidth=3;for(let i=0;i<3;i++){const x0=gap+i*(ww+gap);c.beginPath();c.roundRect?c.roundRect(x0,wy,ww,wh,14):c.rect(x0,wy,ww,wh);c.stroke()}
+    c.fillStyle='rgba(255,200,120,.08)';c.fillRect(0,0,w,h*.12);for(let i=0;i<4;i++){const lx=gap*.5+i*(ww+gap);const g=c.createRadialGradient(lx,h*.2,0,lx,h*.2,h*.25);g.addColorStop(0,'rgba(255,200,120,'+(.22+.04*Math.sin(T*3+i)).toFixed(3)+')');g.addColorStop(1,'rgba(255,200,120,0)');c.fillStyle=g;c.fillRect(lx-h*.25,0,h*.5,h*.5)}
+    // sedili e una bambina col naso contro il vetro (sagome)
+    c.fillStyle='#120a06';c.fillRect(0,h*.78,w,h*.22);for(let i=0;i<3;i++){const x0=gap+i*(ww+gap);c.fillStyle='#4a1c18';c.fillRect(x0+ww*.1,h*.7,ww*.8,h*.12)}
+    if(petName){const x0=gap+(ww+gap)+ww*.55,y0=wy+wh*.62;const r0=h*.02;c.fillStyle='#0c0705';c.beginPath();c.arc(x0,y0+wh*.12,r0,0,TAU);c.fill();c.beginPath();c.ellipse(x0,y0+wh*.12+r0*3.2,r0*1.4,r0*2.4,0,0,TAU);c.fill();c.beginPath();c.arc(x0+r0*.9,y0+wh*.12-r0*.6,r0*.45,0,TAU);c.fill()}
+    // il vagone dondola
+    c.restore();c.fillStyle='rgba(0,0,0,'+(.04+.03*Math.sin(T*9)).toFixed(3)+')';c.fillRect(0,0,w,h);
+   }
+   caption();
+   // dissolvenze tra le scene
+   const fade=Math.max(T<.6?1-T/.6:0,Math.abs(T-10.5)<.5?1-Math.abs(T-10.5)/.5:0,T>END-.8?(T-(END-.8))/.8:0);if(fade>0){c.fillStyle='rgba(0,0,0,'+Math.min(1,fade).toFixed(3)+')';c.fillRect(0,0,w,h)}
+   requestAnimationFrame(frame)}
+  requestAnimationFrame(frame)}
+ function ride(si,price){state.credits-=price;close();try{if(window.fortressScene&&window.fortressScene())window.closeFortress()}catch(e){}
+  trip(state.system,si,()=>rideEnd(si))}
+ function rideEnd(si){const v=pick(VIGN)();
   menu('train-ride',()=>{},'<h2>🚂 A bordo della Linea Zero</h2><p>'+v+'</p><div class="actions">'+B('lzGo','Scendi a '+systems[si].name)+'</div>',{lzGo:()=>{window.__trainRide=true;try{jump(si,0)}finally{window.__trainRide=false}try{toast('🚂 La Linea Zero ti lascia a '+systems[si].name)}catch(e){}save(0,false)}});
   try{log('🚂 Linea Zero verso '+systems[si].name)}catch(e){}}
 
@@ -237,5 +303,5 @@
     if(mk.kind==='arena'){if(far){toast('🕳️ La Fossa di Vetro · avvicinati per attraccare');return}arenaMenu();return}
     if(mk.kind==='vhel'){if(far){toast('🌿 Navi Vhel’Nur · avvicinati per parlare');return}vhelMenu();return}
     if(mk.kind==='train'){if(far){toast('🚂 Linea Zero · avvicinati per salire');return}trainMenu();return}}},true)}catch(e){}
- window.__fossa={vhelHere,marks,arenaSystem,arenaMenu,abyssMenu,vhelMenu,trainMenu,trainNow,route,fight,fighters,A};
+ window.__fossa={vhelHere,marks,arenaSystem,arenaMenu,abyssMenu,vhelMenu,trainMenu,trainNow,ride,trip,route,fight,fighters,A};
 })();
