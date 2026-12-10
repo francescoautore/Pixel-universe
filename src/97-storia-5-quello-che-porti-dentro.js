@@ -32,6 +32,28 @@
   coro:'Siamo il Fondatore: la prima matrioska dei Vhel’Nur, e tutti quelli che ha portato dentro. Duecento voci in un solo guscio. I Vhel’Nur ci chiamano padre.'};
  function introduce(lines){const n=state.novel;if(!n||!Array.isArray(lines))return lines;const met=n.met??=[];let out=null;
   lines.forEach((l,i)=>{const w=l&&l.who;if(!w||!WHO[w]||met.includes(w)){if(out)out.push(l);return}met.push(w);out=out||lines.slice(0,i);out.push({who:w,text:WHO[w],intro:1},l)});return out||lines}
+ // v6.46: chi è un leviatano parla col proprio volto di leviatano (non col ritratto di una razza aliena)
+ Object.assign(novelCast.pietra,{lev:'geode'});Object.assign(novelCast.sordino,{lev:'cantore'});Object.assign(novelCast.piccola,{lev:'matrioska',levAge:1});Object.assign(novelCast.coro,{lev:'matrioska',levBig:1});
+ function levFace(c,m,W,H,t,talk){const L=window.__levDraw,sp=L&&L.SP[m.lev];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
+  const glow=sp?sp.glow:'#9fe0ff',g=c.createRadialGradient(W*.62,H*.5,0,W*.62,H*.5,W*.9);g.addColorStop(0,'#14202e');g.addColorStop(1,'#03060c');c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(let i=0;i<14;i++){const x=(i*53.7+t*6*(1+i%3))%W,y=(i*37.3)%H;c.fillStyle='rgba(200,225,255,'+(.15+.15*Math.sin(t*2+i)).toFixed(2)+')';c.fillRect(W-x,y,1.5,1.5)}
+  if(!sp)return;const k=talk?1.6+.9*Math.abs(Math.sin(t*9)):1.2+.25*Math.sin(t*1.5),nod=talk?Math.sin(t*7)*.06:Math.sin(t*.8)*.04;
+  const s=W*(m.levBig?.34:m.levAge?.28:.32);
+  try{L.drawBeast(c,W*.8+Math.sin(t*.9)*W*.02,H*.5+Math.sin(t*1.3)*H*.02,nod,s,sp,t*1.3,false,1,k)}catch(e){}
+  c.strokeStyle='rgba('+[1,3,5].map(i=>parseInt(glow.slice(i,i+2),16)).join(',')+',.5)';c.lineWidth=2;c.strokeRect(1,1,W-2,H-2)}
+ const LEVW=144,LEVH=160,levURL=new Map();
+ const _cpL=crewPortrait;crewPortrait=function(m){if(m&&m.lev){let u=levURL.get(m.lev+(m.levAge||'')+(m.levBig||''));if(!u){const cv=document.createElement('canvas');cv.width=LEVW;cv.height=LEVH;levFace(cv.getContext('2d'),m,LEVW,LEVH,1,false);u=cv.toDataURL();levURL.set(m.lev+(m.levAge||'')+(m.levBig||''),u)}return u}return _cpL.apply(this,arguments)};
+ const _ta=talkingAvatar;talkingAvatar=function(img,m,crew,cls,dw){if(m&&m.lev){const w=dw||64,id=Object.keys(novelCast).find(k=>novelCast[k]===m)||'';
+   return '<span class="voice-avatar lev-av '+(cls||'')+'" style="display:inline-block;width:'+w+'px;height:'+Math.round(w*LEVH/LEVW)+'px"><canvas class="lev-face" data-who="'+id+'" width="'+LEVW+'" height="'+LEVH+'" style="width:100%;height:100%;border-radius:8px;display:block"></canvas></span>'}
+  return _ta.apply(this,arguments)};
+ // il fumetto della voce: niente nome di razza aliena né versi sintetici di quella razza; al loro posto il verso del leviatano
+ const _vb=voiceBroadcast;voiceBroadcast=function(m,msg){const r=_vb.apply(this,arguments);try{if(m&&m.lev){const b=document.querySelector('#voiceBroadcast b');if(b)b.textContent=m.name;
+   const now=performance.now();if(!m._callT||now-m._callT>6000){m._callT=now;window.__levCall&&window.__levCall(m.lev,.22,m.levAge?30:m.levBig?900:300)}}}catch(e){}return r};
+ if(typeof speciesNoiseVoice==='function'){const _nv=speciesNoiseVoice;speciesNoiseVoice=function(m){return m&&m.lev?null:_nv.apply(this,arguments)}}
+ setInterval(()=>{const L=document.querySelectorAll('canvas.lev-face');if(!L.length)return;const t=performance.now()/1000;
+  for(const cv of L){if(!cv.isConnected||!cv.offsetParent)continue;const m=novelCast[cv.dataset.who];if(!m)continue;if(!cv.dataset.t0)cv.dataset.t0=t;
+   const box=cv.closest('.rg-box'),txt=box?(box.querySelector('.rg-tx div:not(.rg-where)')||{}).textContent||'':'',talk=t-cv.dataset.t0<Math.min(9,1.2+txt.length/16);
+   levFace(cv.getContext('2d'),m,LEVW,LEVH,t,talk)}},66);
  const BALENIERI={name:'Lancia dei balenieri',count:1,hull:34,shield:6,power:5,color:'#c9a36a'};
  const chapters=[
  {title:'Una carcassa che canta',mood:'mistero',radio:'Ai margini di un sistema una carcassa di leviatano canta da sola da tre notti. I balenieri girano al largo.',
