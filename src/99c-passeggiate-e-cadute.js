@@ -183,4 +183,17 @@
     if(day()-p.ringFall<30){ctx.fillStyle='rgba(255,110,40,'+(.25+.1*Math.sin(now*2)).toFixed(2)+')';for(let i=0;i<4;i++){const a=rr()*TAU,d=rr()*R*.6;ctx.beginPath();ctx.arc(s.x+Math.cos(a)*d,s.y+Math.sin(a)*d,R*.05,0,TAU);ctx.fill()}}}
    ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}return r}}
  window.__ringFall={fall,fightRing,falls};
+ /* ═══════════ 3 · v6.52 · ARENE DEI LEVIATANI SEGNALATE ═══════════
+    In mappa galassia un simbolo sui sistemi con un'arena (🏟️ le cinque leghe del Campionato, 💀 la Fossa di Vetro), con un anello dorato;
+    nella scheda del sistema una riga che lo dice. */
+ function arenasAt(si){const out=[];try{const C=window.__champ;if(C)C.TIERS.forEach((T,i)=>{if(C.system(i)===si)out.push({ic:'🏟️',n:T.name+' · lega '+(i+1)+(C.unlocked&&!C.unlocked(i)?' 🔒':'')})})}catch(e){}
+  try{const F=window.__fossa;if(F&&F.arenaSystem()===si)out.push({ic:'💀',n:'La Fossa di Vetro · arena clandestina'})}catch(e){}return out}
+ window.__arenasAt=arenasAt;
+ if(typeof draw==='function'){const _d2=draw;draw=function(){const r=_d2.apply(this,arguments);try{if(state.mode!=='galaxy')return r;const zz=state.galaxyZoom,ox=W/2-state.galaxyX*zz,oy=H/2-state.galaxyY*zz,t=performance.now()/1000;
+   const list=[];try{const C=window.__champ;if(C)for(let i=0;i<C.TIERS.length;i++)list.push(C.system(i))}catch(e){}try{const F=window.__fossa;if(F)list.push(F.arenaSystem())}catch(e){}
+   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);for(const si of new Set(list)){const s=systems[si];if(!s)continue;const x=ox+s.x*zz,y=oy+s.y*zz;if(x<-40||y<-40||x>W+40||y>H+40)continue;
+    const a=arenasAt(si),pul=.55+.45*Math.sin(t*2.4+si);ctx.strokeStyle='rgba(255,210,120,'+(.55*pul+.2).toFixed(2)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11+3*pul,0,TAU);ctx.stroke();
+    if(a.some(q=>q.ic==='💀')){const bx=x+(a.length>1?30:16),by=y-2;ctx.fillStyle='rgba(20,12,6,.85)';ctx.beginPath();ctx.arc(bx,by,10,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,180,80,.9)';ctx.lineWidth=1.5;ctx.stroke();ctx.font='13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText('💀',bx,by+1);ctx.textBaseline='alphabetic'}}
+   ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}return r}}
+ if(typeof openMenu==='function'){const _om=openMenu;openMenu=function(key,show,html){try{const m=/^showSystem:(\d+)$/.exec(String(key));if(m){const a=arenasAt(+m[1]);if(a.length){const line='<p>'+a.map(q=>q.ic+' <b>'+q.n.replace(/[<>&]/g,'')+'</b>').join('<br>')+'</p>';const i=html.indexOf('</h2>');html=i>=0?html.slice(0,i+5)+line+html.slice(i+5):line+html}}}catch(e){}return _om.call(this,key,show,html)}}
 })();
