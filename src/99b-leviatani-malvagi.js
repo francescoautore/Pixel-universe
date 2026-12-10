@@ -146,15 +146,15 @@
  const infestedBy=(si,pi)=>{const E=evilHere(si);return E&&E.k==='polipo'&&E.pl.includes(pi)?E:null};
 
  /* ══════ battaglie ══════ */
- try{if(window.__enemyScale){window.__enemyScale.RATIO.evilLev=.9;window.__enemyScale.RATIO.evilBrood=.45}}catch(e){}
+ try{if(window.__enemyScale){window.__enemyScale.RATIO.evilLev=.8;window.__enemyScale.RATIO.evilBrood=.45}}catch(e){}
  function fight(gk,brood){const E=alive(gk);if(!E||state.system!==E.si)return;if(battle&&!battle.result)return;try{close()}catch(e){}
   const sp=EV[E.k],grow=1+(E.grow||0)*.03;
   if(brood){const n=Math.max(1,Math.min(6,E.brood));deployBattle({kind:'evilBrood',evilG:gk,enemy:-1,shipRole:'Pirata',npcSeed:E.seed%97,color:'#b04cff',count:n,hull:60,shield:14,power:16,reward:120*n,name:'Figli del Polipo'});return}
   const n=1+(E.k==='polipo'?Math.min(7,E.brood):2);
   deployBattle({kind:'evilLev',evilG:gk,enemy:-1,shipRole:'Militare',npcSeed:E.seed%97,color:sp.glow,count:n,hull:Math.round(260*sp.hp*grow),shield:Math.round(60*sp.hp),power:Math.round(48*grow),reward:4000+(E.tre||0),name:sp.n})}
  const _dep=deployBattle;deployBattle=function(cfg){const r=_dep.apply(this,arguments);
-  try{const b=battle;if(b&&!b.result&&cfg&&b.evilG!=null&&!b.evilStyled){b.evilStyled=1;const E=alive(b.evilG);
-    b.enemies.forEach((u,i)=>{if(b.kind==='evilLev'&&i===0&&E){u.sprite=sprite(E.k);u.name=EV[E.k].n;u.size=E.k==='polipo'||E.k==='corolla'?230:200;u.radius=54;u.hull=u.maxHull=Math.round((u.maxHull||u.hull)*2.2);u.torpedoes=false;u.missiles=[]}
+  try{const b=battle;if(b&&!b.result&&cfg&&b.evilG!=null&&!b.evilStyled){b.evilStyled=1;const E=alive(b.evilG);if(E)b.evilK=b.kind==='evilLev'?E.k:null;
+    b.enemies.forEach((u,i)=>{if(b.kind==='evilLev'&&i===0&&E){u.sprite=sprite(E.k);u.name=EV[E.k].n;u.size=E.k==='polipo'||E.k==='corolla'?230:200;u.radius=54;u.hull=u.maxHull=Math.round((u.maxHull||u.hull)*1.4);u.torpedoes=false;u.missiles=[]}
      else{const k=E?E.k:'polipo';u.sprite=k==='polipo'?sprite('polipo',true):sprite(k);u.name=k==='polipo'?'Figlio del Polipo':'Frammento di '+EV[k].n;u.size=k==='polipo'?60:70;u.radius=15;u.torpedoes=false;u.missiles=[]}})}
    if(b&&!b.result&&!b.silenced){const E=evilHere(state.system);if(E&&E.k==='vedova'){b.silenced=1;for(const u of b.allies||[])if(u.accuracy)u.accuracy*=.7;try{combatLog(b,'🤫 La Vedova del Silenzio mangia i suoni: le tue navi sparano alla cieca')}catch(e){}}}}catch(e){}
   return r};
@@ -224,6 +224,67 @@
    for(const mk of marks){if(Math.hypot(mk.x-sx,mk.y-sy)>mk.r)continue;e.stopImmediatePropagation();const gk=gOf(mk.E.si);
     if(mk.kind==='brood'){fight(gk,true);return}evilMenu(gk);return}},true)}catch(e){}
 
+ /* ══════ v6.50 · in battaglia ognuno ha un attacco suo e piega le regole dell'arena ══════ */
+ const alv=u=>u&&u.hull>0,allies=b=>(b.allies||[]).filter(alv),near=(u,list)=>{let best=null,bd=1e18;for(const v of list){const d=Math.hypot(v.x-u.x,v.y-u.y);if(d<bd){bd=d;best=v}}return best};
+ const hit=(b,u,dmg,tint)=>{u._evAcc=(u._evAcc||0)+dmg;if(u._evAcc<1)return;const d=Math.floor(u._evAcc);u._evAcc-=d;try{damageCombatShip(b,u,{damage:d,hostile:true,x:u.x,y:u.y,tint:tint||'#ff5a5a',angle:0})}catch(e){u.hull-=d}};
+ const fxAt=(b,x,y,t,ty)=>{try{combatEffect(b,x,y,t,ty||'hit')}catch(e){}};
+ const clog=(b,s)=>{try{combatLog(b,s)}catch(e){}};
+ function ghostSprite(k){const key=k+'g';if(spriteCache.has(key))return spriteCache.get(key);const s=sprite(k),cv=document.createElement('canvas');cv.width=s.width;cv.height=s.height;const c=cv.getContext('2d');c.globalAlpha=.12;c.drawImage(s,0,0);spriteCache.set(key,cv);return cv}
+ function evilStep(b,dt){const B=b.enemies[0];if(!alv(B))return;const k=b.evilK,M=b.mech??={t:0,ev:0},A=allies(b);if(!A.length)return;M.t+=dt;const T=b.time;
+  switch(k){
+   case 'polipo':{// l'abbraccio: un braccio afferra una nave, la trascina verso la bocca e la stritola
+    if(!M.grab&&T>(M.next||4)){const v=near(B,A);if(v&&Math.hypot(v.x-B.x,v.y-B.y)<900){M.grab=v;M.until=T+3.5;clog(b,'🐙 Il Polipo afferra '+v.name+' con un braccio di vetro nero!')}M.next=T+7}
+    if(M.grab){const v=M.grab;if(!alv(v)||T>M.until){M.grab=null;break}v.disabledUntil=T+.15;const dx=B.x-v.x,dy=B.y-v.y,L=Math.hypot(dx,dy)||1;if(L>B.radius+v.radius+8){v.x+=dx/L*130*dt;v.y+=dy/L*130*dt}hit(b,v,(5+v.maxHull*.012)*dt*4,'#b04cff')}break}
+   case 'usuraio':{// le sfere della collana partono come proiettili che inseguono; e ogni tanto riscuote gli interessi
+    if(T>(M.next||3)){M.next=T+6;for(let i=0;i<3;i++){const v=A[(i+Math.floor(T))%A.length],a=Math.atan2(v.y-B.y,v.x-B.x)+(i-1)*.6;b.bolts.push({x:B.x,y:B.y,angle:a,speed:110,maxSpeed:230,turn:2.4,ttl:9,hostile:true,damage:14,missile:true,cls:'S',target:v,shooter:B,tint:'#ffd36b',trail:[],armed:.2})}
+     const fee=Math.min(400,Math.floor((state.credits||0)*.01));if(fee>0){state.credits-=fee;b.usury=(b.usury||0)+fee;clog(b,'💰 L’Usuraio riscuote gli interessi: −'+fmt(fee)+' cr')}}break}
+   case 'cucitrice':{// cuce due tue navi: si avvicinano e si dividono le ferite
+    if(!M.pair&&T>(M.next||4)&&A.length>1){const a1=near(B,A),a2=near(a1,A.filter(u=>u!==a1));if(a2){M.pair=[a1,a2];M.until=T+6;M.h=[a1.hull,a2.hull];clog(b,'🧵 La Cucitrice cuce '+a1.name+' a '+a2.name+': ora soffrono insieme')}M.next=T+9}
+    if(M.pair){const [u,v]=M.pair;if(!alv(u)||!alv(v)||T>M.until){M.pair=null;break}const du=M.h[0]-u.hull,dv=M.h[1]-v.hull;if(du>0)v.hull-=du*.6;if(dv>0)u.hull-=dv*.6;M.h=[u.hull,v.hull];
+     const dx=v.x-u.x,dy=v.y-u.y,L=Math.hypot(dx,dy)||1;if(L>60){u.x+=dx/L*60*dt;u.y+=dy/L*60*dt;v.x-=dx/L*60*dt;v.y-=dy/L*60*dt}}break}
+   case 'ladro':{// ruba il nome di una nave: per qualche secondo il capitano non sa più chi è e spara ai compagni
+    if(!M.thief&&T>(M.next||5)&&A.length>1){const pool=A.filter(u=>!u.flagship);const v=pool[Math.floor(Math.random()*pool.length)];if(v){M.thief=v;M.until=T+4;clog(b,'🎭 Il Ladro di Nomi ruba il nome di '+v.name+': spara ai compagni!')}M.next=T+10}
+    if(M.thief){const v=M.thief;if(!alv(v)||T>M.until){M.thief=null;break}v.disabledUntil=T+.15;if(T>(M.shot||0)){M.shot=T+.5;const o=near(v,A.filter(u=>u!==v));if(o)b.bolts.push({x:v.x,y:v.y,angle:Math.atan2(o.y-v.y,o.x-v.x),speed:340,ttl:1.6,hostile:true,damage:6+(v.power||10)*.25,shooter:v,tint:'#7af0ff'})}}break}
+   case 'corolla':{// la gravità del fiore: tutto scivola verso la bocca, e vicino alla bocca si brucia
+    for(const v of A){const dx=B.x-v.x,dy=B.y-v.y,L=Math.hypot(dx,dy)||1,f=Math.max(0,1-L/2600)*32;v.x+=dx/L*f*dt;v.y+=dy/L*f*dt;if(L<B.radius+120){hit(b,v,5*dt,'#ff3a2a');if(Math.random()<dt*3)fxAt(b,v.x,v.y,'#ff3a2a')}}
+    for(const s of b.bolts){if(s.hostile)continue;const dx=B.x-s.x,dy=B.y-s.y,L=Math.hypot(dx,dy)||1;if(L<700){s.angle+=Math.atan2(Math.sin(Math.atan2(dy,dx)-s.angle),Math.cos(Math.atan2(dy,dx)-s.angle))*dt*.6}}break}
+   case 'nodo':{// lo spazio si annoda: chi si allontana troppo rientra dal lato opposto
+    const R=950;for(const v of A){const dx=v.x-B.x,dy=v.y-B.y,L=Math.hypot(dx,dy);if(L>R){v.x=B.x-dx/L*(R-40);v.y=B.y-dy/L*(R-40);fxAt(b,v.x,v.y,'#9cff5a','burst');if(!M.said){M.said=1;clog(b,'🪢 Il Nodo annoda lo spazio: chi fugge riappare dall’altra parte')}}}
+    if(T>(M.next||6)&&A.length>1){M.next=T+9;const i=Math.floor(Math.random()*A.length),j=(i+1)%A.length,u=A[i],v=A[j];[u.x,v.x]=[v.x,u.x];[u.y,v.y]=[v.y,u.y];u.disabledUntil=v.disabledUntil=T+1.2;clog(b,'🪢 '+u.name+' e '+v.name+' si ritrovano uno al posto dell’altro')}break}
+   case 'campanaro':{// rintocco: un'onda che spegne i motori e spinge via
+    if(!M.wave&&T>(M.next||3)){M.wave={t0:T,hit:new Set()};M.next=T+5;try{window.playSfx&&window.playSfx('ion')}catch(e){}}
+    if(M.wave){const r=(T-M.wave.t0)/1.6*1500;if(r>1500){M.wave=null;break}M.wave.r=r;for(const v of A){if(M.wave.hit.has(v))continue;const dx=v.x-B.x,dy=v.y-B.y,L=Math.hypot(dx,dy)||1;if(Math.abs(L-r)<40){M.wave.hit.add(v);v.disabledUntil=T+1.2;v.x+=dx/L*150;v.y+=dy/L*150;hit(b,v,7,'#ffb060')}}}break}
+   case 'architetto':{// muri d'ossa che fermano i tuoi colpi; vanno abbattuti
+    const Wl=b.walls??=[];if(T>(M.next||2.5)&&Wl.length<4){M.next=T+6;const v=near(B,A);if(v){const a=Math.atan2(v.y-B.y,v.x-B.x),d=Math.min(420,Math.hypot(v.x-B.x,v.y-B.y)*.5),cx=B.x+Math.cos(a)*d,cy=B.y+Math.sin(a)*d,px=-Math.sin(a)*140,py=Math.cos(a)*140;Wl.push({x1:cx-px,y1:cy-py,x2:cx+px,y2:cy+py,hp:70});clog(b,'🦴 L’Architetto alza un muro d’ossa')}}
+    break}
+   case 'sarto':{// lancia le lamiere che indossa; ogni tua nave distrutta diventa sua armatura
+    if(T>(M.next||2)){M.next=T+3.5;const v=near(B,A);if(v)b.bolts.push({x:B.x,y:B.y,angle:Math.atan2(v.y-B.y,v.x-B.x),speed:260,ttl:3,hostile:true,damage:18,shooter:B,tint:'#9aa3ad'})}
+    const dead=(b.allies||[]).filter(u=>u.hull<=0&&!u.sewn);for(const u of dead){u.sewn=1;B.maxHull=Math.round(B.maxHull*1.12);B.hull=Math.min(B.maxHull,B.hull+B.maxHull*.15);clog(b,'🧵 Il Sarto si cuce addosso lo scafo di '+u.name)}break}
+   case 'vedova':{// sparisce: finché è invisibile i colpi le passano attraverso; si mostra solo per pochi istanti
+    const vis=((T%6)<1.4);B.sprite=vis?sprite('vedova'):ghostSprite('vedova');M.vis=vis;break}}}
+ // prima del passo: muri d'ossa contro i tuoi colpi, invisibilità della Vedova
+ if(typeof stepCombat==='function'){const _sc=stepCombat;stepCombat=function(b,dt){let keep=null;
+  try{if(b&&b.kind==='evilLev'&&b.evilK){const B=b.enemies[0];
+    if(b.walls&&b.walls.length){for(const s of b.bolts){if(s.hostile||s.ttl<=0)continue;const nx=s.x+Math.cos(s.angle||0)*(s.speed||300)*dt*2,ny=s.y+Math.sin(s.angle||0)*(s.speed||300)*dt*2;for(const w of b.walls){if(w.hp<=0)continue;if(segX(s.x,s.y,nx,ny,w.x1,w.y1,w.x2,w.y2)){w.hp-=s.damage||5;s.ttl=0;fxAt(b,s.x,s.y,'#e8e0cc');break}}}b.walls=b.walls.filter(w=>w.hp>0)}
+    if(b.evilK==='vedova'&&alv(B)&&b.mech&&!b.mech.vis)keep=B.hull}}catch(e){}
+  const r=_sc.apply(this,arguments);
+  try{if(b&&b.kind==='evilLev'&&b.evilK){if(keep!=null&&b.enemies[0].hull>0)b.enemies[0].hull=Math.max(b.enemies[0].hull,keep);if(!r)evilStep(b,dt)}}catch(e){}
+  return r}}
+ function segX(ax,ay,bx,by,cx,cy,dx,dy){const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!d)return false;const u=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d,v=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return u>=0&&u<=1&&v>=0&&v<=1}
+ // disegno degli effetti nell'arena
+ if(typeof drawBattleArena==='function'){const _ba=drawBattleArena;drawBattleArena=function(c,b){const r=_ba.apply(this,arguments);
+  try{if(b&&b.kind==='evilLev'&&b.evilK){const B=b.enemies[0],M=b.mech||{},t=b.time,G=EV[b.evilK].glow;if(!alv(B))return r;c.save();c.lineCap='round';
+    switch(b.evilK){
+     case 'polipo':if(M.grab&&alv(M.grab)){const v=M.grab,mx=(B.x+v.x)/2+Math.sin(t*4)*40,my=(B.y+v.y)/2+Math.cos(t*3)*40;c.strokeStyle='#2c1a3c';c.lineWidth=14;c.beginPath();c.moveTo(B.x,B.y);c.quadraticCurveTo(mx,my,v.x,v.y);c.stroke();c.strokeStyle=rgba(G,.6);c.lineWidth=3;c.stroke();c.beginPath();c.arc(v.x,v.y,v.radius+10,0,TAU);c.stroke()}break;
+     case 'cucitrice':if(M.pair){const [u,v]=M.pair;c.strokeStyle='#ff4a6a';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=16;i++){const k=i/16,x=u.x+(v.x-u.x)*k,y=u.y+(v.y-u.y)*k+Math.sin(k*12+t*6)*10;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}break;
+     case 'ladro':if(M.thief&&alv(M.thief)){const v=M.thief;c.fillStyle='#d8d2c4';c.beginPath();c.ellipse(v.x,v.y-v.radius-16,12,15,0,0,TAU);c.fill();c.fillStyle='#14120e';c.beginPath();c.arc(v.x-4,v.y-v.radius-18,2.2,0,TAU);c.arc(v.x+4,v.y-v.radius-18,2.2,0,TAU);c.fill();c.strokeStyle=rgba(G,.7);c.lineWidth=2;c.beginPath();c.arc(v.x,v.y,v.radius+8,0,TAU);c.stroke()}break;
+     case 'corolla':for(let i=0;i<5;i++){const R=(((t*.35+i/5)%1))*1400;c.strokeStyle=rgba(G,.18*(1-R/1400));c.lineWidth=2;c.beginPath();for(let a=0;a<=TAU+.01;a+=.2){const rr=R*(1+.06*Math.sin(a*8+t*2));const x=B.x+Math.cos(a+t*.3)*rr,y=B.y+Math.sin(a+t*.3)*rr;a?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}break;
+     case 'nodo':c.strokeStyle=rgba(G,.25);c.setLineDash([10,14]);c.lineWidth=3;c.beginPath();c.arc(B.x,B.y,950,t*.1,t*.1+TAU);c.stroke();c.setLineDash([]);break;
+     case 'campanaro':if(M.wave&&M.wave.r){c.strokeStyle=rgba(G,.6*(1-M.wave.r/1500));c.lineWidth=8;c.beginPath();c.arc(B.x,B.y,M.wave.r,0,TAU);c.stroke()}break;
+     case 'architetto':for(const w of b.walls||[]){c.strokeStyle='#6f6656';c.lineWidth=16;c.beginPath();c.moveTo(w.x1,w.y1);c.lineTo(w.x2,w.y2);c.stroke();c.strokeStyle='#e8e0cc';c.lineWidth=10;c.stroke();const n=7;for(let i=0;i<=n;i++){const x=w.x1+(w.x2-w.x1)*i/n,y=w.y1+(w.y2-w.y1)*i/n;c.fillStyle='#e8e0cc';c.beginPath();c.arc(x,y,7,0,TAU);c.fill()}c.fillStyle='rgba(255,255,255,.7)';c.font='10px monospace';c.textAlign='center';c.fillText('🦴 '+Math.ceil(w.hp),(w.x1+w.x2)/2,(w.y1+w.y2)/2-14)}break;
+     case 'sarto':for(let i=0;i<5;i++){const a=t*.8+i*TAU/5,x=B.x+Math.cos(a)*(B.radius+40),y=B.y+Math.sin(a)*(B.radius+40);c.save();c.translate(x,y);c.rotate(a*2);c.fillStyle=['#4a4f58','#6a3a2a','#3a4a5a','#5a5a48','#704a30'][i];c.fillRect(-9,-6,18,12);c.restore()}break;
+     case 'vedova':if(!M.vis){c.fillStyle='rgba(200,176,255,.06)';c.beginPath();c.arc(B.x,B.y,B.radius*2.4,0,TAU);c.fill()}break}
+    c.restore()}}catch(e){try{c.restore()}catch(_){}}return r}}
  window.__evil={EV,state:ST,ensure,spawn,destroy,fight,menu:evilMenu,daily:evilDaily,drawEvil,drawBrood,sprite,here:evilHere,
   // per le prove: fa comparire una specie precisa in un sistema
   force:(k,si)=>{const gk=gOf(si);const S=ST();delete S.g[gk];S.next[gk]=0;spawn(gk);const E=S.g[gk];if(E){E.k=k;E.si=si;E.pl=[];E.cage=null;const ps=systems[si].planets.filter(p=>!p.gone&&p.population>0);if(k==='polipo'&&ps.length)E.pl=[ps[0].id];if(k==='architetto'&&ps.length)E.cage=ps[0].id}tagColonies();return E}};

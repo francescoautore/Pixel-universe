@@ -65,7 +65,7 @@
    {type:'point',target:'same',label:'Raggiungi la carcassa che canta, ai margini del sistema',
     after:[S('diario','È enorme anche da morta. Sotto la pelle trasparente si vedono delle forme, una dentro l’altra, come bambole.'),
      S('ylem','Matrioska. Ogni generazione cresce attorno a quella di prima e la porta dentro, viva. Questa ne conteneva decine.')]},
-   {type:'deep',key:'carcassa',name:'Carcassa della matrioska',seed:9710,actLabel:'🔦 Entra nella carcassa',label:'Entra nella carcassa e trova chi sta cantando (apri il baule in fondo)',
+   {type:'deep',key:'carcassa',name:'Carcassa della matrioska',seed:9710,actLabel:'🧑‍🚀 Esci in tuta sulla carcassa',label:'Esci in passeggiata sulla carcassa e trova chi sta cantando (il cuore, nel cranio)',
     after:[S('diario','In fondo, dove dovrebbe esserci il cuore, c’è un guscio grande come una scialuppa. È vivo. È vuoto. E canta.'),
      S('ylem','Nella parete c’è anche un arpione. Il numero di serie è della nostra nave. Comandante, l’abbiamo uccisa noi.'),
      S('diario','Lo so, Ylem. Me lo ricordo ogni notte.')]}],

@@ -78,14 +78,25 @@
  function carcasses(si){const out=[];const h=hs(si*101+3);
   if(h%25===0&&systems[si]&&systems[si].planets){const sp=LD().LEV[h%LD().LEV.length];if(sp.shape!=='ring'){let R=1400;try{for(const p of activePlanets(systems[si])){const q=planetPos(p);R=Math.max(R,Math.hypot(q.x,q.y))}}catch(e){}
    const a=(h%628)/100;out.push({id:'carc_'+si,si,sp,name:sp.n,x:Math.cos(a)*(R+700),y:Math.sin(a)*(R+700),ang:a+1,size:sp.max*.6,seed:h})}}
-  for(const [id,d] of Object.entries(state.levDead||{}))if(d.si===si&&d.x!=null){const sp=LD().SP[d.k];if(sp)out.push({id:'carc_'+id,si,sp,name:d.name||sp.n,x:d.x,y:d.y,ang:d.a||0,size:d.size||120,seed:hs(id.length*7+d.day)})}
+  // v6.50: nella nostra galassia, ogni tanto, la carcassa di un leviatano venuto da un'altra galassia (morto in migrazione)
+  {let home=true;try{home=galaxyOfSystem(si)<0}catch(e){}const h2=hs(si*313+17);if(home&&h2%13===0&&systems[si]&&systems[si].planets&&!out.length){const FAR=LD().LEV.filter(x=>x.far);if(FAR.length){const sp=FAR[h2%FAR.length];let R=1400;try{for(const p of activePlanets(systems[si])){const q=planetPos(p);R=Math.max(R,Math.hypot(q.x,q.y))}}catch(e){}
+   const a=((h2>>3)%628)/100;out.push({id:'carc_far_'+si,si,sp,far:1,name:sp.n,x:Math.cos(a)*(R+900),y:Math.sin(a)*(R+900),ang:a+2,size:sp.max*.6,seed:h2})}}}
+  for(const [id,d] of Object.entries(state.levDead||{}))if(d.si===si&&d.x!=null){const sp=LD().SP[d.k];if(!sp)continue;let x=d.x,y=d.y;
+   // un cingimondo caduto resta sul suo pianeta e lo segue nell'orbita
+   let ringR=null;if(d.pj!=null){try{const pl=systems[si].planets[d.pj],q=planetPos(pl);x=q.x;y=q.y;ringR=pl.size*systemPlanetScale*1.08}catch(e){}}
+   out.push({id:'carc_'+id,si,sp,name:d.name||sp.n,x,y,ang:d.a||0,size:d.size||120,seed:hs(id.length*7+d.day),ringR})}
   return out}
- function drawCarcass(c,o,sx,sy,sz,t){const ca=Math.cos(o.ang),sa=Math.sin(o.ang),L=sz*3.2,done=(state.derelictsDone||{})[o.id];c.save();
-  c.strokeStyle=done?'rgba(150,145,135,.55)':'#bdb6a6';c.lineCap='round';c.lineWidth=Math.max(1,sz*.08);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-ca*L,sy-sa*L);c.stroke();
+ function drawCarcass(c,o,sx,sy,sz,t){
+  // v6.50: il cingimondo caduto: un anello spezzato di vertebre adagiato sul suo pianeta
+  if(o.ringR){const R=o.ringR*state.zoom,done=(state.derelictsDone||{})[o.id];c.save();const n=46;for(let i=0;i<n;i++){const a=o.ang+i/n*TAU;if((i>8&&i<12)||(i>29&&i<32))continue;const sink=.92+.08*Math.sin(i*1.7),x=sx+Math.cos(a)*R*sink,y=sy+Math.sin(a)*R*sink*.95,r=Math.max(1.2,R*.055*(1-.3*Math.abs(Math.sin(i*.9))));
+    c.fillStyle=done?'rgba(150,145,135,.6)':'#d4ccb8';c.beginPath();c.ellipse(x,y,r,r*.7,a,0,TAU);c.fill();if(i%3===0){c.strokeStyle=done?'rgba(150,145,135,.5)':'#bdb6a6';c.lineWidth=Math.max(.6,r*.35);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*r*2.2,y+Math.sin(a)*r*2.2);c.stroke()}}
+   const ha=o.ang+.2,hx=sx+Math.cos(ha)*R,hy=sy+Math.sin(ha)*R;c.fillStyle='#cfc7b4';c.beginPath();c.ellipse(hx,hy,R*.13,R*.08,ha+1.57,0,TAU);c.fill();c.fillStyle='#0a0a0c';c.beginPath();c.arc(hx,hy,R*.025,0,TAU);c.fill();
+   c.font='10px monospace';c.textAlign='center';c.fillStyle=done?'rgba(160,160,160,.7)':'rgba(230,220,200,.85)';c.fillText('☠ Carcassa di '+o.name+(done?' · ripulita':''),sx,sy+R+16);c.restore();return}const ca=Math.cos(o.ang),sa=Math.sin(o.ang),L=sz*3.2,done=(state.derelictsDone||{})[o.id];c.save();
+  c.strokeStyle=done?'rgba(150,145,135,.55)':o.far?(o.sp.glow||'#bdb6a6'):'#bdb6a6';if(o.far&&!done){c.shadowColor=o.sp.glow;c.shadowBlur=8}c.lineCap='round';c.lineWidth=Math.max(1,sz*.08);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-ca*L,sy-sa*L);c.stroke();
   for(let i=1;i<12;i++){const u=i/12,px=sx-ca*L*u,py=sy-sa*L*u,r=sz*.6*Math.sin(Math.PI*Math.min(1,u*1.1+.05))*(1-u*.4);c.lineWidth=Math.max(.6,sz*.04);
    for(const sd of [1,-1]){c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px-sa*sd*r*.8+ca*r*.2,py+ca*sd*r*.8+sa*r*.2,px-sa*sd*r-ca*r*.35,py+ca*sd*r-sa*r*.35);c.stroke()}}
   c.fillStyle='#cfc7b4';c.beginPath();c.moveTo(sx-sa*sz*.22,sy+ca*sz*.22);c.lineTo(sx+ca*sz*.55,sy+sa*sz*.55);c.lineTo(sx+sa*sz*.22,sy-ca*sz*.22);c.closePath();c.fill();c.fillStyle='#0a0a0c';c.beginPath();c.arc(sx+ca*sz*.15-sa*sz*.09,sy+sa*sz*.15+ca*sz*.09,sz*.05,0,TAU);c.fill();
-  c.font='10px monospace';c.textAlign='center';c.fillStyle=done?'rgba(160,160,160,.7)':'rgba(230,220,200,.85)';c.fillText('☠ Carcassa di '+o.name+(done?' · ripulita':''),sx-ca*L*.5,sy-sa*L*.5+sz*.9+12);c.restore()}
+  c.font='10px monospace';c.textAlign='center';c.fillStyle=done?'rgba(160,160,160,.7)':'rgba(230,220,200,.85)';c.shadowBlur=0;c.fillText('☠ Carcassa di '+o.name+(o.far?' · da un’altra galassia':'')+(done?' · ripulita':''),sx-ca*L*.5,sy-sa*L*.5+sz*.9+12);c.restore()}
 
  /* ── balenieri ── */
  function poachTarget(P){if(P.attach||P.visitor||P.cross)return null;const w=Math.floor(day()/7);if(hs(P.seed+w*31)%3!==0)return null;if(((state.levSaved||{})[P.id]??-99)>=w*7)return null;
@@ -143,7 +154,7 @@
      ctx.beginPath();ctx.moveTo(S.x+Math.cos(a)*R,S.y+Math.sin(a)*R);ctx.quadraticCurveTo(S.x+Math.cos(a+.25)*L,S.y+Math.sin(a+.25)*L,S.x+Math.cos(a+.5)*R*1.02,S.y+Math.sin(a+.5)*R*1.02);ctx.stroke()}ctx.restore();
     if(Math.hypot(state.x,state.y)<sunR(si)*5&&now>flareAt){flareAt=now+5000;try{const s=state.ships[0];s.crew.condition=Math.max(10,(s.crew.condition??100)-1)}catch(e){}if(now>flareToast){flareToast=now+60000;toast('☀️ Brillamento: i motori soffrono vicino alla stella')}}}
    // carcasse
-   for(const o of carcasses(si)){const p=W2S(o.x,o.y),sz=Math.max(6,o.size*z*.6);if(p.x<-sz*6||p.y<-sz*6||p.x>W+sz*6||p.y>H+sz*6)continue;drawCarcass(ctx,o,p.x,p.y,sz,t);marks.push({kind:'carc',o,x:p.x,y:p.y,r:Math.max(26,sz*1.5)})}
+   for(const o of carcasses(si)){const p=W2S(o.x,o.y),sz=Math.max(6,o.size*z*.6);if(p.x<-sz*6||p.y<-sz*6||p.x>W+sz*6||p.y>H+sz*6)continue;drawCarcass(ctx,o,p.x,p.y,sz,t);if(o.ringR){const R=o.ringR*z,ha=o.ang+.2;marks.push({kind:'carc',o,x:p.x+Math.cos(ha)*R,y:p.y+Math.sin(ha)*R,r:24})}else marks.push({kind:'carc',o,x:p.x,y:p.y,r:Math.max(26,sz*1.5)})}
    // balenieri al lavoro
    for(const P of pods(si)){poachKill(P);const m=poachTarget(P);if(!m)continue;const pm=window.__levPosMap.get(m.id);if(!pm)continue;const c0=W2S(pm.x,pm.y);
     for(let k=0;k<2;k++){const a=t*.15+k*Math.PI+hs(P.seed)%6,d=pm.size*2.6+60,wx=pm.x+Math.cos(a)*d,wy=pm.y+Math.sin(a)*d,s=W2S(wx,wy),sp=whalerSprite(k),sc=Math.max(.3,z)*.8;
