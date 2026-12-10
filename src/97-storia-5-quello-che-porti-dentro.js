@@ -20,7 +20,7 @@
   piccola:{name:'La piccola · matrioska',species:7,seed:9708,role:'Pilota'},
   coro:{name:'Il Fondatore · duecento voci',species:21,seed:9709,role:'Governatore'}
  });
- const BALENIERI={name:'Balenieri senza bandiera',count:3,hull:120,shield:30,power:18,color:'#c9a36a'};
+ const BALENIERI={name:'Lancia dei balenieri',count:1,hull:34,shield:6,power:5,color:'#c9a36a'};
  const chapters=[
  {title:'Una carcassa che canta',mood:'mistero',radio:'Ai margini di un sistema una carcassa di leviatano canta da sola da tre notti. I balenieri girano al largo.',
   intro:[S('corvo','Qui Radio Corvo, la stazione che non ascolta nessuno. Ai margini del vostro sistema c’è una carcassa di leviatano che da tre notti canta. Da sola. I balenieri girano al largo. Io, al posto vostro, farei lo stesso.'),
@@ -28,7 +28,7 @@
    S('ylem','Comandante, il micio è seduto in galleria da un’ora. Fissa la parete dei trofei. Uno in particolare.')],
   steps:[{type:'fortress',label:'Apri la Fortezza: Micu ti aspetta in galleria, sotto la parete dei trofei',
     after:[S('diario','È il modellino senza nome. L’ho appeso io, tre anni fa, la sera dopo la battaglia. Poi ho smesso di guardarlo.'),S('ylem','Il micio non ha smesso.')]},
-   {type:'point',target:'near',label:'Raggiungi la carcassa che canta: {system}',
+   {type:'point',target:'same',label:'Raggiungi la carcassa che canta, ai margini del sistema',
     after:[S('diario','È enorme anche da morta. Sotto la pelle trasparente si vedono delle forme, una dentro l’altra, come bambole.'),
      S('ylem','Matrioska. Ogni generazione cresce attorno a quella di prima e la porta dentro, viva. Questa ne conteneva decine.')]},
    {type:'deep',key:'carcassa',name:'Carcassa della matrioska',seed:9710,actLabel:'🔦 Entra nella carcassa',label:'Entra nella carcassa e trova chi sta cantando (apri il baule in fondo)',
@@ -53,7 +53,7 @@
    {type:'point',target:'fossa',label:'Cerca ambra di matrioska alla Fossa di Vetro: {system}',
     after:[S('sale','Ambra di matrioska. Ne ho un barattolo solo, comandante, e costa quanto un incrociatore usato. Sai perché?'),
      S('sale','Perché l’ho comprata dagli sciacalli che hanno spolpato una matrioska tre anni fa. Una bella bestia. Qualcuno le ha fatto un buco così, proprio sotto il cuore.')]},
-   {type:'pay',n:8000,label:'Compra l’ambra da Madama Sale ({n} cr)',
+   {type:'pay',n:1200,label:'Compra l’ambra da Madama Sale ({n} cr)',
     after:[S('diario','Il cibo glielo do io. Ed è sua madre.')]}],
   outro:[S('ylem','Ha mangiato. Il canto è risalito di un’ottava.'),
    S('diario','Ogni boccone che le do è un pezzo di quello che le ho tolto. Non so se si chiami nutrire o restituire.'),
@@ -85,7 +85,7 @@
    S('orsat','Ilda Orsat, allevamento Orsat, tre generazioni di serpi. La tua bestia è carina, comandante. Sembra un vaso.'),
    S('diario','La tribuna ride. La piccola si stringe contro la mia nave. Le parlo come si parla a un bambino prima di un esame.')],
   steps:[{type:'point',target:'champ0',label:'Raggiungi l’arena della Coppa delle Lune: {system}'},
-   {type:'match',lg:0,target:'champ0',opp:{name:'Vedova d’Orsat',owner:'Allevamento Orsat',k:'serpe',age:70},label:'Fai combattere la piccola contro la serpe degli Orsat',
+   {type:'match',lg:0,target:'champ0',opp:{name:'Vedova d’Orsat',owner:'Allevamento Orsat',k:'serpe',age:70,tb:-.07},label:'Fai combattere la piccola contro la serpe degli Orsat',
     after:[S('cronista','Si ritira la serpe! La vuota vince il suo primo incontro! E guardate: invece di mordere ancora, le gira intorno e le canta qualcosa.'),
      S('orsat','Ha cantato alla mia serpe. Ma che razza di bestia hai allevato?')]}],
   outro:[S('corvo','Radio Corvo, notizie dalla Coppa delle Lune. Una matrioska vuota ha vinto. Nessuno sa chi fosse sua madre. Io qualche idea ce l’avrei. Buonanotte.'),
@@ -116,7 +116,7 @@
    S('sale','Comandante. Qualunque cosa succeda stasera, io ho già vinto. Io vinco sempre.'),
    S('diario','La piccola è più grande della mia nave, ormai. Prima di entrare nel quadrato mi tocca lo scafo col muso. Fa così da quando stava nella vasca.')],
   steps:[{type:'point',target:'champ1',label:'Raggiungi il Trofeo del Filo: {system}'},
-   {type:'match',lg:1,target:'champ1',opp:{name:'Fumo',owner:'Madama Sale',k:'manta',age:420},label:'Combatti sul Filo contro Fumo, la manta di Madama Sale',
+   {type:'match',lg:1,target:'champ1',opp:{name:'Fumo',owner:'Madama Sale',k:'manta',age:420,tb:.12},label:'Combatti sul Filo contro Fumo, la manta di Madama Sale',
     after:[S('cronista','Fumo tocca il filo e si ritira! La vuota resta sola nel quadrato! E Madama Sale, signori, Madama Sale applaude.'),
      S('sale','Bravo, comandante. Mi hai fatto perdere una fortuna. È la prima volta da trent’anni che mi diverto.')],
     alt:{flag:'threw',label:'L’accordo con Madama Sale: fai ritirare la piccola sul Filo',actLabel:'🏳️ Ferma la piccola',
@@ -138,7 +138,7 @@
     after:[S('diario','Nel vagone una bambina preme il naso contro il vetro. «Mamma, quel leviatano ci segue.» «No, tesoro. Ci accompagna.»'),
      S('diario','Non so chi delle due abbia ragione. Per tutta la notte la piccola resta all’altezza del mio finestrino.')]},
    {type:'point',target:'champ2',label:'Raggiungi la Corona delle Maree: {system}'},
-   {type:'match',lg:2,target:'champ2',opp:{name:'Coro di Kesh',owner:'Casa Kesh',k:'cantore',age:900},label:'Combatti per la Corona delle Maree contro il cantore della Casa Kesh',
+   {type:'match',lg:2,target:'champ2',opp:{name:'Coro di Kesh',owner:'Casa Kesh',k:'cantore',age:900,tb:.08},label:'Combatti per la Corona delle Maree contro il cantore della Casa Kesh',
     after:[S('cronista','Incredibile! La matrioska risponde al canto del cantore con… il verso di un gatto! Il cantore perde il ritmo, si confonde, si ritira! Signori, ho visto tutto, ma questo mai!')]}],
   outro:[S('diario','Sulla via del ritorno canta per ore la stessa frase, una che non le ho mai insegnato. Ylem la confronta con tutti i registri di bordo.'),
    S('ylem','È la voce di sua madre. L’ultima registrazione dei nostri sensori, tre anni fa, prima dello sparo. Non so dove l’abbia sentita. Forse l’ha sempre avuta dentro.')],
@@ -167,7 +167,7 @@
   intro:[S('sale','Gran Premio dell’Abisso. Ho fatto una cosa che non faccio mai: ho liberato Pietra Viva. Stavolta combatte per sé. Contro la tua.'),
    S('pietra','Volevo battermi una volta senza padrone. E volevo farlo contro di lei.')],
   steps:[{type:'point',target:'champ3',label:'Raggiungi il Gran Premio dell’Abisso: {system}'},
-   {type:'match',lg:3,target:'champ3',opp:{name:'Pietra Viva',owner:'nessuno',k:'geode',age:6000},label:'L’ultimo incontro di Pietra Viva: la piccola contro di lui',
+   {type:'match',lg:3,target:'champ3',opp:{name:'Pietra Viva',owner:'nessuno',k:'geode',age:2000,tb:-.38},label:'L’ultimo incontro di Pietra Viva: la piccola contro di lui',
     after:[S('cronista','Pietra Viva cede! Seicento anni di Fossa, e cede a una matrioska! Ma che fa? Gli si avvolge intorno, signori, come un guscio!'),
      S('sordino','Non lo sta mangiando. Lo tiene dentro. Per un momento. Come si tiene un vecchio.')]},
    {type:'point',target:'fossa',label:'Riporta Pietra Viva nella Fossa di Vetro, dentro il cranio di sua madre: {system}',
@@ -189,17 +189,29 @@
     after:[S('diario','Micu dorme sul cuscino, sopra il pupazzo che le ho fatto cucire. Fuori dalla vetrata, nel buio, un guscio grande come la montagna respira piano.'),
      S('diario','Mi addormento così. Quando mi sveglio, ha appoggiato la fronte al vetro, dalla parte del letto.')]},
    {type:'point',target:'champ4',label:'Raggiungi il Campionato Supremo: {system}'},
-   {type:'match',lg:4,target:'champ4',opp:{name:'Il Fondatore',owner:'Ossame dei Vhel’Nur',k:'matrioska',age:15000},label:'La finale: la piccola contro il Fondatore',
+   {type:'match',lg:4,target:'champ4',opp:{name:'Il Fondatore',owner:'Ossame dei Vhel’Nur',k:'matrioska',age:3000,tb:-.2},label:'La finale: la piccola contro il Fondatore',
     after:[S('cronista','Il Fondatore evoca un antenato! E un altro! Decine di antenati! E la vuota… la vuota evoca… non c’è nessuno, signori. Non c’è… aspettate.'),
      S('sordino','C’è qualcuno. Dentro di lei c’è una nave. Piccola. È la tua.')]}],
   outro:[S('diario','Il Fondatore si ritira e le si avvicina. Si toccano, guscio contro guscio. Tutta la tribuna trattiene il fiato. Duecento voci le parlano insieme sulla radio.'),
    S('coro','Vieni dentro, piccola. C’è posto. C’è tua zia, tua nonna, la madre di tua nonna. Vieni dentro.'),
    S('ossame','Comandante. Questo è il momento. Qualunque cosa dirai adesso, lei la sentirà.')],
   choice:{prompt:'Quello che porti dentro',options:[
-   {label:'Dille la verità, davanti a tutti',trait:'compassione',bond:1,ending:'verita',reply:[S('diario','Lo dico sulla frequenza aperta, davanti a tutte le navi della tribuna. Che sono stato io. Che ogni giorno, da allora, ho cercato di restituirle qualcosa, un boccone alla volta.'),S('piccola','Lo so.')]},
-   {label:'Lasciala andare con il Fondatore',trait:'visione',ending:'liberta',reply:[S('ossame','Come la madre del mio popolo. Hai lasciato andare. Adesso sei uno di noi, almeno un poco.')]},
-   {label:'Taci e tieni il titolo',trait:'coraggio',ending:'silenzio',reply:[S('corvo','Radio Corvo. La vuota è campionessa suprema. Il suo comandante sorride per le foto. Non sa che io conosco il nome della sua nave. Buonanotte.')]}]}}
+   {label:'Dille la verità, davanti a tutti',trait:'compassione',bond:1,ending:'verita',title:'Chi l’ha detto davanti a tutti',reply:[S('diario','Lo dico sulla frequenza aperta, davanti a tutte le navi della tribuna. Che sono stato io. Che ogni giorno, da allora, ho cercato di restituirle qualcosa, un boccone alla volta.'),S('piccola','Lo so.')]},
+   {label:'Lasciala andare con il Fondatore',trait:'visione',ending:'liberta',title:'Chi ha lasciato andare',reply:[S('ossame','Come la madre del mio popolo. Hai lasciato andare. Adesso sei uno di noi, almeno un poco.')]},
+   {label:'Taci e tieni il titolo',trait:'coraggio',ending:'silenzio',title:'Campione che tace',reply:[S('corvo','Radio Corvo. La vuota è campionessa suprema. Il suo comandante sorride per le foto. Non sa che io conosco il nome della sua nave. Buonanotte.')]}]}}
  ];
+ const DIARY=['Ho trovato dentro la carcassa quello che restava della madre che ho ucciso. Respira. Le ho dato un nome.',
+  'Ha mangiato ambra di sua madre dalle mie mani. Micu dorme dentro di lei.',
+  'Pietra Viva sa. Non l’ha detto a nessuno. Sotto il vetro della Sala del vuoto lei ha cantato una nota allegra.',
+  'Prima vittoria, alla Coppa delle Lune. Ha cantato alla serpe invece di morderla ancora.',
+  'Ha imparato la voce di Micu e la mia risata. Ossame sente l’odore della madre addosso a me.',
+  'Il Trofeo del Filo. Ho capito che può decidere solo chi la ama abbastanza da lasciarla decidere.',
+  'Ha cantato la voce di sua madre dal finestrino del treno delle comete.',
+  'Ha visto il sogno di sua madre. Ha detto «fuoco su tutto» con la mia voce. Non se n’è andata.',
+  'Pietra Viva dorme nella testa di sua madre. Il barattolo dell’ambra dice «Pagato».',
+  'Dentro di lei, dove non c’era nessuno, adesso c’è una nave piccola. La mia.'];
+ const REWARD=[2500,1500,1500,4000,2000,6000,8000,3000,15000,0];
+ chapters.forEach((c,i)=>{if(REWARD[i])c.reward={credits:REWARD[i]};c.diary={compassione:DIARY[i],coraggio:DIARY[i],visione:DIARY[i]}});
  const EPI={
   verita_hi:[S('diario','Non è andata col Fondatore. Ha preso dentro di sé una cosa sola: il modellino senza nome della galleria. L’ha inghiottito piano, come si tiene un vecchio.'),
    S('ylem','Adesso porta dentro sua madre, in un certo senso. E porta dentro anche noi.'),
@@ -218,19 +230,19 @@
  const _camp=window.novelCampaign;window.novelCampaign=function(){return isG()?'guscio':_camp.apply(this,arguments)};
  const _cname=window.novelCampaignName;window.novelCampaignName=function(){return isG()?'Quello che porti dentro':_cname.apply(this,arguments)};
  const _chapNo=novelChapNo;novelChapNo=function(c){return isG()?c+1:_chapNo.apply(this,arguments)};
- const day=()=>Math.floor(state.day||0);
- const MOTHER='Senza nome';
+ const day=()=>Math.floor(state.day||0),fmt=x=>Math.round(x).toLocaleString('it-IT');
+ const MOTHER='Senza nome',AGE=[1,1,2,45,45,80,150,150,250,400];
  function ensureMotherTrophy(){const L=state.levTrophies??=[];if(state.novel&&state.novel.trophyDown)return;if(!L.some(t=>t.name===MOTHER&&t.k==='matrioska'))L.unshift({k:'matrioska',name:MOTHER,how:'tre anni fa, «fuoco su tutto»',day:0})}
  function ensurePet(age){const n=state.novel;let p=state.levPet;
   if(!p||p.story!=='guscio'){if(p&&!state.levPetBeforeStory)state.levPetBeforeStory=p;p=state.levPet={k:'matrioska',born:day()-Math.max(1,age||1),name:n.petName||'Briciola',id:'storia5_piccola',story:'guscio'}}
   if(age&&day()-p.born<age)p.born=day()-age;return p}
  window.startGuscio=function(){
   state.gameMode='novel';state.saveMode='guscio';
-  state.novel={campaign:'guscio',ch:0,step:0,phase:'intro',traits:{compassione:0,coraggio:0,visione:0},choices:{},diary:[],title:'Chi l’ha svuotata',base:{},target:null,battleWon:false,bond:0};
+  state.novel={campaign:'guscio',ch:0,step:0,phase:'intro',traits:{compassione:0,coraggio:0,visione:0},choices:{},diary:[],title:'Chi l’ha svuotata',starterJump:true,base:{},target:null,battleWon:false,bond:0};
   ensureMotherTrophy();window.novelCampaignSync();save(0,false);startChapter(0);
  };
  const _sc=startChapter;startChapter=function(ch){window.novelCampaignSync();try{if(isG()){ensureMotherTrophy();const c=chapters[ch];
-   if(ch>0)ensurePet(ch>=6?150:ch>=3?45:2);
+   if(ch>0)ensurePet(AGE[ch]||2);
    if(c&&c.radio)try{const L=state.live;if(L&&L.radio){L.radio.unshift({d:day(),s:c.radio});L.radio.length=Math.min(30,L.radio.length)}}catch(e){}}}catch(e){}return _sc.apply(this,arguments)};
  // ---- mete ----
  const vhelSys=()=>{try{const f=window.__fossa;if(f&&f.vhelHere){let best=null,bd=1e18;const c=current();for(let i=0;i<systems.length;i++){if(!f.vhelHere(i))continue;const d=Math.hypot(systems[i].x-c.x,systems[i].y-c.y);if(d<bd){bd=d;best=i}}if(best!=null)return best}}catch(e){}return null};
@@ -255,7 +267,7 @@
   _begin.apply(this,arguments);
   if(!isG())return;const n=state.novel,st=cur();if(!st)return;
   n.base.voidv=state.voidVisits||0;n.base.rides=state.trainRides||0;n.base.dream=(state.abyss||{}).dream??null;n.paid=false;n.matchWon=false;
-  if(st.type==='match')ensurePet(n.ch>=9?400:n.ch>=6?150:45);
+  try{ensureMotherTrophy();if(n.ch>0||st.type==='match')ensurePet(AGE[n.ch]||45)}catch(e){}
   if(['pool','void','room'].includes(st.type))setTimeout(()=>{try{if(isG()&&cur()===st&&!fz())window.openHomeFortress()}catch(e){}},900);
  };
  const inBedroom=()=>{const S=fz();return !!(S&&!S.outside&&S.cam.x<-4.4&&S.cam.y>5.2)};
@@ -283,14 +295,19 @@
    case 'pool':return {label:'🛗 Scendi in piscina con la piccola',fn:()=>{close();if(!fz())window.openHomeFortress();setTimeout(()=>{try{window.__fzHangarGo?window.__fzHangarGo('pool'):window.__fzHangar&&window.__fzHangar()}catch(e){}},700)}};
    case 'void':return {label:'🛗 Scendi nella Sala del vuoto',fn:()=>{close();if(!fz())window.openHomeFortress();setTimeout(()=>{try{window.__fzVoid.enter()}catch(e){}},900)}};
    case 'room':return {label:'🛏️ Sali in camera da letto',fn:()=>{close();if(!fz())window.openHomeFortress();setTimeout(()=>{try{const S=fz();if(!S)return;window.__fzStage&&S.outside&&window.__fzStage.enter();S.wing=true;S.level=1;Object.assign(S.cam,{x:-5.0,y:4.6+1.62,z:-.4,yaw:-.5,pitch:-.15})}catch(e){}},1200)}};
+   case 'aid':return {label:'⛽ Rifornisci una nave vicina (1 carburante)',fn:()=>{try{syncTraffic();let best=-1,bd=1e9;for(let i=0;i<traffic.length;i++){const t=traffic[i];if(!visibleTraffic(t)||t.border||t.faction<0)continue;const d=dist(npcPosition(t),state);if(d<bd){bd=d;best=i}}
+     if(best<0){toast('Nessuna nave da soccorrere qui: prova in un altro sistema');return}
+     if(state.cargo[3]<1){toast('Serve 1 unità di Carburante nella stiva (si compra al mercato)');return}
+     if(bd>=contactRange){toast('Avvicinati alla nave che lampeggia');npcMenu(best);return}
+     assistContact(best)}catch(e){}}};
    case 'pay':return {label:'💰 Paga '+fmt(st.n)+' cr a Madama Sale',fn:()=>{if(state.credits<st.n){toast('Servono '+fmt(st.n)+' cr: vendi qualcosa, commercia o vinci qualche battaglia');return}state.credits-=st.n;n.paid=true;try{state.levAmber=(state.levAmber||0)+1}catch(e){}toast('🟠 Ambra di matrioska acquistata');save(0,false)}};
    case 'train':return {label:'🚂 Linea Zero: compra un biglietto',fn:()=>{close();try{window.__fossa.trainMenu()}catch(e){}}};
-   case 'abyss':return {label:'👁️ Chiedi un sogno all’Abisso',fn:()=>{close();try{window.__fossa.abyssMenu()}catch(e){}}};
+   case 'abyss':return {label:'👁️ Chiedi un sogno all’Abisso',fn:()=>{close();try{const A2=state.abyss;if(A2&&A2.dream===Math.floor(state.day||0)){A2.dream=-1;n.base.dream=-1}window.__fossa.abyssMenu()}catch(e){}}};
    case 'match':{const a=alt(st);if(a)return {label:a.actLabel,fn:()=>{n.matchWon=true;toast('🏳️ La piccola si ritira')}};
     const si=window.__champ.system(st.lg);
-    if(state.system!==si)return {label:'🗺️ Rotta per '+systems[si].name,fn:()=>{close();try{if(!state.discovered.includes(si))discoverSystem(si);state.route=[si];showSystem(si)}catch(e){}}};
+    if(state.system!==si)return {label:'🌀 Salta a '+systems[si].name+' ('+fmt(interstellarCost(si))+' cr)',fn:()=>{close();try{if(window.fortressScene&&window.fortressScene())window.closeFortress()}catch(e){}jump(si,interstellarCost(si))}};
     return {label:'⚔️ Fai combattere '+(state.levPet?state.levPet.name:'la piccola'),fn:()=>{close();try{window.closeFortress&&window.fortressScene()&&window.closeFortress()}catch(e){}ensurePet(45);
-     const ok=window.__champ.storyMatch(st.lg,st.opp,win=>{if(!isG()||cur()!==st)return;if(win){n.matchWon=true}else toast('🐚 La piccola si è ritirata. Riprova quando vuoi: nessuno muore, chi cede si ritira.')});
+     const ok=window.__champ.storyMatch(st.lg,{...st.opp,pb:Math.max(0,Math.min(.12,(n.bond||0)*.02))},win=>{if(!isG()||cur()!==st)return;if(win){n.matchWon=true}else toast('🐚 La piccola si è ritirata. Riprova quando vuoi: nessuno muore, chi cede si ritira.')});
      if(!ok)toast('La piccola non è pronta')}};}
   }
   return prevExtra?prevExtra(st):null};

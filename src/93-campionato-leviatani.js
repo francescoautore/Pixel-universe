@@ -115,7 +115,7 @@
  /* ═════ motore dell'incontro ═════ */
  let F=null;const SPAN=1;// coordinate locali: il quadrato va da -1 a 1
  function makeFighter(e,side){const sp0=LD().SP[e.k],K=KIT[e.k]||KIT.balena,sp=K.as?{...sp0,shape:K.as}:sp0,size=LD().sizeAt(sp0,Math.max(1,e.age)),sz=clamp((size-30)/600,0,1);
-  const tb=e.player?0:TIERS[LI].bonus,hp=Math.round(K.hp*(90+70*sz)*(1+tb));return {e,sp,K,k:e.k,x:side*.55,y:(R()-.5)*.3,ang:side>0?Math.PI:0,vx:0,vy:0,hp,max:hp,bite:K.bite*(7+5*sz)*(1+tb*.8),r:.075+.045*sz,cd:{atk:2+R()*2,def:3,bite:0},st:{},dots:[],hist:[],fury:0,furyUsed:0,anim:0,lunge:0,alpha:1,hitT:-9}}
+  const tb=e.player?(e.pb||0):(e.tb!=null?e.tb:TIERS[LI].bonus),hp=Math.round(K.hp*(90+70*sz)*(1+tb));return {e,sp,K,k:e.k,x:side*.55,y:(R()-.5)*.3,ang:side>0?Math.PI:0,vx:0,vy:0,hp,max:hp,bite:K.bite*(7+5*sz)*(1+tb*.8),r:.075+.045*sz,cd:{atk:2+R()*2,def:3,bite:0},st:{},dots:[],hist:[],fury:0,furyUsed:0,anim:0,lunge:0,alpha:1,hitT:-9}}
  function startMatch(m,live){const G=geo();F={lg:LI,m,a:makeFighter(m.a,-1),b:makeFighter(m.b,1),t:0,phase:'intro',fx:[],proj:[],deb:[],live,slow:0,shake:0,lastT:performance.now(),said:{},player:m.a.player?'a':m.b.player?'b':null,result:null};
   F.a.foe=F.b;F.b.foe=F.a;if(live){try{setSystemCamera(G.cx,G.cy);state.zoom=clamp((Math.min(W,H)*.92)/G.S,.03,2)}catch(e){}voice(F.a.k,1,.2,2.2,.6);setTimeout(()=>F&&voice(F.b.k,1,.2,2.2,.6),900);crowd(.35);showBar();commentary('Si apre il '+ROUND[Math.min(2,m.r)].toLowerCase()+': '+m.a.name+' contro '+m.b.name+'!')}}
  // stati
@@ -337,7 +337,8 @@
   for(let i=0;i<NL;i++){LI=i;const C=LG();if(!C.entrants||(C.done&&day()>=C.next))newSeason();
    if(!C.done&&state.system!==champSystem()){const m=current();if(m){const w=quickSim(m);record(w.id);if(m.a.player||m.b.player)toast(w.player?'🏟️ '+w.name+' ha vinto il suo incontro ('+TIERS[i].name+')':'🏟️ Il tuo leviatano ha perso ('+TIERS[i].name+')')}}}LI=keep}catch(e){}},3000);
  // v6.41 · incontro della Storia 5: il leviatano allevato contro un avversario scelto, senza toccare la stagione
- function storyMatch(i,opp,cb){const pet=state.levPet;if(!pet||F)return false;LI=i;const me={id:-1,player:1,name:pet.name,owner:'Tu',k:pet.k,age:Math.max(1,day()-pet.born)},op={id:-2,name:opp.name,owner:opp.owner||'',k:opp.k,age:opp.age||300};
+ function storyMatch(i,opp,cb){const pet=state.levPet;if(!pet||F)return false;LI=i;const me={id:-1,player:1,name:pet.name,owner:'Tu',k:pet.k,age:Math.max(1,day()-pet.born)},op={id:-2,name:opp.name,owner:opp.owner||'',k:opp.k,age:opp.age||300,tb:opp.tb};me.pb=opp.pb||0;
   startMatch({r:Math.min(2,opp.r??2),i:0,a:me,b:op},state.system===champSystem(i));F.story=cb;return true}
- window.__champ={storyMatch,TIERS,LG,leagues,unlocked,givePrize,setLeague:i=>{LI=i},menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
+ function odds(i,opp,petAge,n){const keep=LI;LI=i;let w=0;const me={id:-1,player:1,name:'p',k:'matrioska',age:petAge},op={id:-2,name:'o',k:opp.k,age:opp.age,tb:opp.tb};me.pb=opp.pb||0;for(let j=0;j<(n||400);j++)if(quickSim({a:me,b:op})===me)w++;LI=keep;return w/(n||400)}
+ window.__champ={odds,storyMatch,TIERS,LG,leagues,unlocked,givePrize,setLeague:i=>{LI=i},menu:champMenu,start:m=>startMatch(m||current(),true),current,system:champSystem,geo,newSeason,F:()=>F,KIT,ABIL};
 })();
