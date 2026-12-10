@@ -3898,7 +3898,7 @@ function crewMenu(i=0){
  ${wear?btn('Manutenzione · '+cost+' cr',()=>{
   if(state.credits<cost){toast('Crediti insufficienti');return}
   state.credits-=cost;ship.crew.condition=100;
-  captainReport(ship,'Manutenzione completata. Motori alla massima efficienza.');
+  captainReport(ship,'Manutenzione completata. Motori alla massima efficienza.',false);
   save(0,false);crewMenu(i);
  }):''}</div>`;
  html+=captainContractControls(ship,i)+ship.crew.members.map(member=>crewCard(member)).join('');
@@ -6151,7 +6151,7 @@ function finishCrewCombat(b,outcome){
   const condition=ship.crew.condition,engineer=ship.crew.members[2];
   const wear=Math.max(0,Math.ceil(damage/unit.maxHull*(27-crewSkill(engineer)*.12)));
   ship.crew.condition=Math.max(35,condition-wear);
-  if(condition>=70&&ship.crew.condition<70)captainReport(ship,'I motori hanno risentito dello scontro. Serve manutenzione.');
+  if(condition>=70&&ship.crew.condition<70)captainReport(ship,'I motori hanno risentito dello scontro. Serve manutenzione.',false);
   const xp=outcome==='retreat'?Math.min(4,unit.hits||0):7+(outcome==='victory'?7:0)+Math.min(8,(unit.hits||0)*2);
   if(xp<=0)continue;
   if(unit.leaderUid&&(participants.get(unit.leaderUid)?.volleys||0)>0){
@@ -6178,7 +6178,7 @@ function crewServiceDaily(){
  const ship=state.ships[0];
  if(state.day%5!==0||ship.crew.lastReportDay===state.day)return;
  const text=ship.crew.condition<70?'Le prestazioni dei motori sono ridotte. Consiglio manutenzione.':'';
- if(text){ship.crew.lastReportDay=state.day;captainReport(ship,text)}
+ if(text){ship.crew.lastReportDay=state.day;captainReport(ship,text,false)}
 }
 function groundExperience(){
  state.groundExperience??=[];
