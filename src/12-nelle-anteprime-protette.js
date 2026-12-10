@@ -3669,8 +3669,8 @@ function fleet(family=activeFleetFamily){
  // I portacaccia interstellari sono raggruppati con le navi da guerra.
  const fleetFamilyOf=f=>f==='Portaerei'?'Militare':f;
  const groups=Object.fromEntries(catalogueFamilies.filter(([key])=>key!=='Portaerei').map(([key])=>[key,[]]));
- state.ships.forEach((ship,index)=>{if(index>0)groups[fleetFamilyOf(shipTypes[ship.type].family)].push({ship,index})});
- const types=[['all','Tutte',state.ships.length],...Object.entries(groups).map(([key,ships])=>[key,fleetTypeLabels[key],ships.length+Number(fleetFamilyOf(shipTypes[state.ships[0].type].family)===key)])];
+ state.ships.forEach((ship,index)=>{if(index>0&&!ship.escortLease)groups[fleetFamilyOf(shipTypes[ship.type].family)].push({ship,index})});
+ const types=[['all','Tutte',state.ships.filter(s=>!s.escortLease).length],...Object.entries(groups).map(([key,ships])=>[key,fleetTypeLabels[key],ships.length+Number(fleetFamilyOf(shipTypes[state.ships[0].type].family)===key)])];
  const filters=types.map(([key,label,count])=>
   btn(label+' · '+count,()=>fleet(key)).replace('type="button"','type="button" aria-pressed="'+(key===family)+'"')
  ).join('');
@@ -5478,6 +5478,8 @@ function shipOrders(i){
  if(escorted)html+='<p>🛡️ Scorta di '+escapeBattleText(escorted.name)+'</p>';
  if(!escorted)html+=escortButton(sh);
  if(merchant)html+='<p>🛡️ Protezione · '+escapeBattleText(shipEscortFor(sh)?.name||'Nessuna pattuglia assegnata')+'</p>';
+ {const hired=state.ships.filter(e=>e.escortLease&&escortLeaseActive(e)&&protectedShipFor(e)===sh);
+  if(hired.length){html+='<h3>🛡️ Scorte ingaggiate dal capitano</h3>';for(const e of hired)html+='<div class="line"><span><b>'+escapeBattleText(e.name)+'</b><small>'+escapeBattleText(shipTypes[e.type].name)+' · Potenza '+shipPower(e)+' · Fino al giorno '+e.escortLease.until+'</small></span>'+btn('Gestisci scorta',()=>escortMenu(sh.uid))+'</div>'}}
  html+='<div class="chips">';
  for(const role of ['Scorta','Pattuglia','Pirateria','Esplorazione','Estrazione']){
   html+=sh.role===role&&(role!=='Scorta'||sh.orderAssigned)?'<span class="mission-active">✓ '+role+'</span>':btn(role,()=>setShipRole(i,role));
@@ -5588,6 +5590,7 @@ function routeHub(){
  for(let i=1;i<state.ships.length;i++){
   shipMission(i);
   const sh=state.ships[i],escorted=protectedShipFor(sh),merchant=sh.role==='Commercio';
+  if(sh.escortLease)continue;
   const status=sh.role==='Scorta'?'In formazione':escorted?'🛡️ Scorta di '+escorted.name:merchant?tradeScopeLabel(sh):sh.role;
   const route=merchant?merchantRouteLabel(sh):escorted?protectedRouteLabel(escorted):
    sh.role==='Scorta'?'':systems[sh.home].name+' → '+systems[sh.destination].name;

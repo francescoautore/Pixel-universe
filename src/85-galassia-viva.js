@@ -161,14 +161,15 @@
   el.dataset.radio=isRadio?'1':'0';el.innerHTML='<b style="color:#9fd0ff">'+esc2(title)+'</b><br>'+esc2(text);el.style.opacity=1;el.style.pointerEvents='auto';clearTimeout(hideT);hideT=setTimeout(()=>{el.style.opacity=0;el.style.pointerEvents='none'},isRadio?15000:11000)}
 
  /* ═════ ritmo ═════ */
- let lastDay=-1,nextChat=Date.now()+90000,nextRadio=Date.now()+150000;
+ let lastDay=-1,nextChat=Date.now()+420000,nextRadio=Date.now()+150000;
  const free=()=>{try{if(!state||!state.ships)return false;if(battle&&!battle.result)return false;if(window.__screenCovered&&window.__screenCovered())return false;const p=document.getElementById('panel');return !(p&&!p.classList.contains('hidden')&&p.offsetParent)}catch(e){return false}};
  setInterval(()=>{try{if(!state||!state.ships||!systems)return;L();scan();
   if(day()!==lastDay){if(lastDay>=0)for(const r of rivals())rivalDay(r);lastDay=day();checkRace();checkInvites();
    if(Math.random()<.05&&!L().invites.some(v=>!v.done)){const r=pick(rivals().filter(x=>x.alive));if(r)invite(r,'birthday')}}
   if(!free())return;
-  // v6.44: niente più commenti dell'equipaggio durante il gioco (chatter resta solo come API)
-  if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;bulletin()}}catch(e){}},2000);
+  // v6.48: commenti dell'equipaggio di nuovo attivi, al massimo uno ogni 7 minuti
+  if(Date.now()>nextChat){nextChat=Date.now()+420000;chatter()}
+  else if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;bulletin()}}catch(e){}},2000);
  if(typeof jump==='function'){const _j=jump;jump=function(id){const from=state.system;const r=_j.apply(this,arguments);try{if(state.system!==from){checkRace();checkInvites();setTimeout(rumor,6000)}}catch(e){}return r}}
 
  /* ═════ i rivali sulla mappa ═════ */

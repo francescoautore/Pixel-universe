@@ -221,3 +221,11 @@ button.fleet-captain-photo::before{display:none!important}
 .fleet-captain-profile .captain-skills span{display:block}
 .fleet-candidate .voice-avatar{width:42px}
 .fleet-candidate .captain-skills span+span::before{content:' · '}
+
+/* v6.48 · notifiche trasparenti al 50%: si vede lo schermo sotto (testo pieno con un'ombra per restare leggibile) */
+#toast{background:rgba(23,60,70,.5)!important;border-color:rgba(114,203,185,.5)!important}
+#voiceBroadcast{background:rgba(10,25,40,.5)!important}
+#pu-live{background:rgba(8,12,22,.5)!important;border-color:rgba(160,200,255,.25)!important}
+#pu-bully{background:rgba(40,8,8,.5)!important}
+#heroQuip{background:rgba(14,28,42,.5)!important;box-shadow:none!important}
+#toast,#voiceBroadcast,#pu-live,#pu-bully,#heroQuip{text-shadow:0 1px 2px #000,0 0 4px #000;backdrop-filter:none!important}
