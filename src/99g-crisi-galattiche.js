@@ -1,5 +1,5 @@
 /* v6.57 · Crisi galattiche di fine partita.
-   Quando sei diventato ricco e forte (punteggio di potere ≥ 8: crediti, pianeti, navi da guerra, dal giorno 20),
+   Quando sei diventato ricco e forte (almeno 20 pianeti, o 40 navi da guerra, o 800.000 crediti; dal giorno 20),
    la galassia reagisce: una crisi alla volta, la prima pochi giorni dopo, poi ogni 30-45 giorni, mai due uguali di fila.
    · 🛸 La Marea Grigia (invasione): una Nave-madre arriva dal bordo della galassia e ogni 2 giorni occupa un sistema
      più vicino ai tuoi. Nei sistemi occupati la popolazione cala e le tue colonie non rendono. Battaglie per liberarli
@@ -24,10 +24,11 @@
  const pick=a=>a[Math.floor(R()*a.length)];
  function say(t){try{toast(t)}catch(e){}try{log(t)}catch(e){}}
  function reveal(si){try{if(!(state.discovered||[]).includes(si))discoverSystem(si)}catch(e){}}
- function power(){
-  let war=0;try{for(const s of state.ships||[]){const f=shipTypes[s.type]&&shipTypes[s.type].family;if(f==='Militare'||f==='Portaerei')war++}}catch(e){}
-  return (state.credits||0)/50000+owned().length+war*.5;
- }
+ /* v6.58 · soglie: almeno 20 pianeti, oppure 40 navi da guerra, oppure 800.000 crediti */
+ function warships(){let war=0;try{for(const s of state.ships||[]){const f=shipTypes[s.type]&&shipTypes[s.type].family;if(f==='Militare'||f==='Portaerei')war++}}catch(e){}return war}
+ function power(){return {planets:owned().length,war:warships(),credits:state.credits||0}}
+ function eligible(){const p=power();return p.planets>=20||p.war>=40||p.credits>=800000}
+ function progressText(){const p=power();return 'pianeti '+p.planets+'/20 · navi da guerra '+p.war+'/40 · crediti '+Math.round(p.credits/1000)+'k/800k (ne basta uno)'}
  const RATIO=window.__enemyScale&&window.__enemyScale.RATIO;if(RATIO){RATIO.crisisInv=.7;RATIO.crisisCore=.95;RATIO.crisisWar=.6}
  const capOf=()=>{const o=ownedSys();return o.length?o[0]:state.system};
  const C=()=>state.crisis;
@@ -141,7 +142,7 @@
  function bar(v,max,col){const k=Math.max(0,Math.min(1,v/max));return '<div style="height:8px;background:#ffffff18;border-radius:4px;margin:4px 0 10px"><div style="height:8px;width:'+Math.round(k*100)+'%;background:'+col+';border-radius:4px"></div></div>'}
  const B=(a,t)=>'<button onclick="__crisisAct(\''+a+'\')">'+t+'</button>';
  function panel(){const c=C();
-  if(!c){openMenu('crisis',panel,'<h2>🔥 Crisi galattiche</h2><p class="muted">Nessuna crisi in corso.'+(power()<8?' La galassia si accorgerà di te quando sarai più potente (potere '+power().toFixed(1)+'/8).':' La prossima può scoppiare in qualunque momento.')+'</p>'+hist());return}
+  if(!c){openMenu('crisis',panel,'<h2>🔥 Crisi galattiche</h2><p class="muted">Nessuna crisi in corso.'+(!eligible()?' La galassia si accorgerà di te quando sarai più potente: '+progressText()+'.':' La prossima può scoppiare in qualunque momento.')+'</p>'+hist());return}
   const si=state.system;let h='<h2>'+NAMES[c.k]+'</h2><p class="muted">Giorno '+(day()-c.start+1)+' della crisi.</p>';
   if(c.k==='inv'){const held=Object.keys(c.held).map(Number);
    h+='<p>Una flotta senza bandiera, grigia come la cenere, avanza dal bordo della galassia verso i tuoi mondi. Dove arriva, i pianeti smettono di rispondere.</p>'+
@@ -191,8 +192,8 @@
  setInterval(()=>{try{if(!state||!systems||!state.ships)return;syncBadge();if(day()===lastDay)return;const first=lastDay<0;lastDay=day();if(first)return;
   if(C()){stepDay();return}
   if(!on()||day()<20)return;
-  if(power()>=8){if(state.crisisNext==null)state.crisisNext=day()+3;if(day()>=state.crisisNext)start()}}catch(e){console.warn('crisi',e)}},2500);
- window.__crisis={start,power,panel,end:(o)=>end(o||'annullata','Crisi annullata'),step:stepDay};
+  if(eligible()){if(state.crisisNext==null)state.crisisNext=day()+3;if(day()>=state.crisisNext)start()}}catch(e){console.warn('crisi',e)}},2500);
+ window.__crisis={start,power,eligible,panel,end:(o)=>end(o||'annullata','Crisi annullata'),step:stepDay};
  /* pulsante nel centro di comando */
  if(typeof openMenu==='function'){const _om=openMenu;openMenu=function(id,fn,html){if(typeof html==='string'&&html.includes('<div class="command-footer">'))html=html.replace('<div class="command-footer">','<div class="command-footer"><button onclick="__crisis.panel()">🔥 Crisi</button>');const a=[...arguments];a[2]=html;return _om.apply(this,a)}}
 })();

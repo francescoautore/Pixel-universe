@@ -157,7 +157,7 @@
   baseOf.set(s,b);return b;
  }
  function render(c,s,st){
-  const b=baseOf.get(s);c.clearRect(0,0,W,H);
+  const b=baseOf.get(s)||baseCanvas(s);c.clearRect(0,0,W,H);
   c.drawImage(b.bg,0,0);c.drawImage(b.head,st.ox,st.oy);
   drawFeatures(c,s,st,st.ox,st.oy);
  }
@@ -223,7 +223,7 @@
  const css=document.createElement('style');css.textContent='.voice-avatar.face-anim .voice-mouth{display:none!important}.voice-avatar.face-anim img.fleet-portrait{visibility:hidden}';
  document.head.appendChild(css);
  requestAnimationFrame(tick);
- window.__faces={specOf,exprOf,live};
+ window.__faces={specOf,exprOf,live,forget:()=>{specs.clear();urlMap.clear();baseOf.clear()}}; // v6.58: forget dopo aver cambiato il protagonista
  // v6.5 · il protagonista è sempre lo stesso: uomo, capelli e occhi castani (in tutte le storie)
  try{if(typeof novelCast!=='undefined'&&novelCast.diario)Object.assign(novelCast.diario,{gender:'m',age:0,beard:0,style:0,glasses:0,skinTone:['#8a5a50','#c98f7e','#ebb9a0','#fad3bc','#fff0e0'],hairTone:['#2a1a10','#5a3a22','#8a5a36'],iris:['#7a4a26','#3a220e']})}catch(e){}
  window.__faceSpec=m=>{try{return specOf(m)}catch(e){return null}};

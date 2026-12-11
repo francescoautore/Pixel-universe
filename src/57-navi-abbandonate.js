@@ -554,7 +554,8 @@
     '#s3aim i{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:rgba(127,215,255,.55);border:2px solid #cfeaff;pointer-events:none}'+
     '#s3btns{bottom:176px!important}#s3fire{position:fixed!important;right:162px;bottom:48px;width:70px!important;height:70px!important;font:30px/66px monospace!important;background:rgba(80,20,20,.75)!important;border-color:#ff8a70!important}';
    document.head.appendChild(st);
-   const a=document.createElement('div');a.id='s3aim';a.innerHTML='<i></i>';s3.appendChild(a);
+   /* v6.58: niente più levetta destra nella caccia: a sinistra ti muovi e giri, col dito sul bersaglio spari */
+   const a=document.createElement('div');a.id='s3aim';a.innerHTML='<i></i>';a.style.display='none';s3.appendChild(a);
    const fire=document.getElementById('s3fire');if(fire)s3.appendChild(fire); // il grilletto esce dalla colonna e va accanto alla levetta
    const A={x:0,y:0};stick(a,A);
    let lt=0;const tick=t=>{requestAnimationFrame(tick);const dt=Math.min(.05,lt?(t-lt)/1000:0);lt=t;

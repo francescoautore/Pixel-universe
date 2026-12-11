@@ -1,14 +1,10 @@
 /* v6.57 · Pannello unico delle opzioni («⚙️ Opzioni» nel centro di comando e nei Salvataggi).
    Le scelte valgono per il dispositivo (localStorage pu_opts) e per tutte le partite.
    window.__opt(k) → true/false (di serie tutto acceso). Gli altri moduli leggono __opt dove serve:
-   src/99d (3D, telecamera), src/85 (chiacchiere, Radio Corvo, inviti), src/76 (grafica leggera: __puLiteFloor),
+   src/85 (chiacchiere, Radio Corvo, inviti), src/76 (grafica leggera: __puLiteFloor),
    src/99g (crisi galattiche). Qui si avvolgono toast, voiceBroadcast, drawShipShadow e reducedBattleMotion. */
 (function(){
  const OPTS=[
-  ['Mappe',[
-   ['map3d','🧭 Mappe in 3D','inclinazione e rotazione della galassia e del sistema'],
-   ['chase','🎥 Telecamera dietro la nave','quando tocchi il joystick nel sistema'],
-  ]],
   ['Messaggi',[
    ['chatter','💬 Chiacchiere dell’equipaggio','e voci al bar sulle tue imprese'],
    ['radio','📻 Radio Corvo','notiziari dalla galassia'],
@@ -32,7 +28,6 @@
  function set(k,v){O[k]=v;try{localStorage.setItem('pu_opts',JSON.stringify(O))}catch(e){}apply()}
  function apply(){
   window.__puLiteFloor=O.lite|0;
-  if(!opt('map3d')){try{if(state.g3d){state.g3d.tilt=0}if(state.g3dSys){state.g3dSys.tilt=0;state.g3dSys.yaw=0}}catch(e){}}
  }
  apply();
  /* avvisi: senza quelli informativi restano solo gli urgenti */

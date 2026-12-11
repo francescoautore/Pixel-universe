@@ -406,7 +406,8 @@ function loop(now){if(!on)return;rafId=requestAnimationFrame(loop);const dt=Math
  const ov=document.getElementById('overlay');if(ov&&getComputedStyle(ov).display!=='none')return;
  const t=(now-tt0)/1000;
  const rot=((wk.ArrowRight||wk.e)?1:0)-((wk.ArrowLeft||wk.q)?1:0);ang+=rot*2*dt;
- const fI=Math.max(-1,Math.min(1,((wk.w||wk.ArrowUp)?1:0)-((wk.s||wk.ArrowDown)?1:0)-joy.y)),sI=Math.max(-1,Math.min(1,((wk.d)?1:0)-((wk.a)?1:0)+joy.x));
+ if(veh!=='fly')ang+=joy.x*Math.abs(joy.x)*2.2*dt; // v6.58: la levetta a sinistra gira, non sposta di lato
+ const fI=Math.max(-1,Math.min(1,((wk.w||wk.ArrowUp)?1:0)-((wk.s||wk.ArrowDown)?1:0)-joy.y)),sI=Math.max(-1,Math.min(1,((wk.d)?1:0)-((wk.a)?1:0)));
  const mx=Math.cos(ang)*fI-Math.sin(ang)*sI,my=Math.sin(ang)*fI+Math.cos(ang)*sI,ml=Math.hypot(mx,my);
  if(veh!=='plane'&&ml>.05){const sp=(veh==='boat'?(boost||wk.Shift?24:12):wk.Shift?10:6)*dt*Math.min(1,ml);let nx=pos.x+mx/ml*sp,ny=pos.y+my/ml*sp;
   if(!blocked(nx,pos.y))pos.x=nx;if(!blocked(pos.x,ny))pos.y=ny}
@@ -453,6 +454,7 @@ function blocked(x,y){if(veh==='fly')return false;const R0=.5;for(const b of T.b
 function start(si=surfaceSystem,pi=surfacePlanet,over){
  if(pi===null||pi===undefined){toast('Scendi prima su un pianeta');return}
  try{close()}catch(e){}
+ try{state.hintSeen??={};if(!state.hintSeen.s3v58){state.hintSeen.s3v58=1;setTimeout(()=>toast('🕹️ Levetta: avanti e gira · trascina per guardarti intorno · tocca un animale per addormentarlo col sonnifero'),1500)}}catch(e){}
  T=build(si,pi,over);veh=T.sea?'boat':T.type===5?'fly':null;vk='ship';vupd();boost=false;bank=0;alt=66;pos=veh==='boat'?{x:PAD.x,y:PAD.y+PAD.r+26}:veh==='fly'?{x:PAD.x,y:PAD.y+130}:{x:PAD.x,y:PAD.y+36};ang=veh==='boat'?Math.PI/2:-Math.PI/2;pit=0;jz=vz=0;third=!!veh;wmode='auto';root.querySelector('#s3w').textContent='☔ Meteo: auto';
  try{me=window.__crewSprite({seed:hash(SEED+4242),role:'Capitano',name:'Tu',species:(raceChoice()?.id??3),skill:80})}catch(e){me=null}
  darts=DARTS;setScope(false);FA=spawnFauna();hearts=[];discN=((state.s3fauna||{})[surfaceSystem+':'+surfacePlanet]||[]).length;rs();prep();on=true;last=tt0=performance.now();document.body.classList.add('s3-on');cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
@@ -485,10 +487,13 @@ function drawScope(t){
   info='🎯 '+e.name+' · '+Math.round(d)+' m · ~'+sz.toFixed(1)+' m\n'+(e.sleep?'💤 addormentato':!e.uid?'non bersagliabile':ok?(d>RANGE?'troppo lontano':'✔ addormentabile'):'✖ troppo grosso')+' · 💉 '+darts;
   c.strokeStyle=e.sleep?'#9cc8ff':ok&&d<=RANGE?'#7fff9a':'#ff7a6a';c.lineWidth=2;c.beginPath();c.arc(cx,cy,10,0,7);c.stroke()}
  scopeInfo.textContent=info}
-function fireDart(){
- if(!scope)return;
+function fireDart(target){
+ // v6.58: col dito sul bersaglio si spara anche senza mirino; il mirino resta per i colpi lontani
+ if(target){if(target.sleep){captureSleeper(target);return}if(target.cute){touchFauna(target);return}
+  const dd=Math.hypot(target.x-pos.x,target.y-pos.y);if(dd>RANGE){toast('🐾 '+target.name+' · troppo lontano ('+Math.round(dd)+' m): avvicinati per sparare');return}}
+ else if(!scope)return;
  if(darts<=0){toast('Dardi finiti: torna alla nave e riatterra per ricaricare');return}
- const e=aimed();darts--;shotFx=.18;
+ const e=target||aimed();darts--;shotFx=.18;
  if(!e){toast('💨 Mancato · dardi '+darts);return}
  const d=Math.hypot(e.x-pos.x,e.y-pos.y);
  if(e.sleep){toast('💤 '+e.name+' dorme già: avvicinati e toccalo');darts++;return}
@@ -515,7 +520,7 @@ function captureSleeper(e){
  toast('🧬 '+cr.name+' caricato in una cella della nave '+ship.name+' · ora è una tua creatura');
  try{save(0,false)}catch(err){}
 }
-root.querySelector('#s3sn').addEventListener('click',()=>{if(veh){toast('Scendi dal veicolo per usare il fucile');return}setScope(!scope);if(scope)toast('🎯 Fucile da cecchino · trascina per mirare · 💉 per sparare · max 2 volte un essere umano')});
+root.querySelector('#s3sn').addEventListener('click',()=>{if(veh){toast('Scendi dal veicolo per usare il fucile');return}setScope(!scope);if(scope)toast('🎯 Fucile da cecchino · trascina per mirare · 💉 o tocca l’animale per sparare')});
 root.querySelector('#s3fire').addEventListener('click',fireDart);
 window.__critterSpr=critterSpr;
 
@@ -536,11 +541,11 @@ jy.addEventListener('pointerdown',e=>{jid=e.pointerId;jy.setPointerCapture(e.poi
 jy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jset(e)});
 const jend=e=>{if(e.pointerId!==jid)return;jid=null;joy.x=joy.y=0;knob.style.transform=''};jy.addEventListener('pointerup',jend);jy.addEventListener('pointercancel',jend);
 let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,a:ang,p:pit,m:0}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.abs(dx)+Math.abs(dy));ang=drag.a+dx*(scope?.0012:.005);pit=Math.max(-.2,Math.min(.25,drag.p+dy*(scope?.0003:.0008)))});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.abs(dx)+Math.abs(dy));ang=drag.a-dx*(scope?.0012:.005);pit=Math.max(-.2,Math.min(.25,drag.p+dy*(scope?.0003:.0008)))});
 addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.m>8||!on)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
- const hf=hits.filter(h=>h.f&&x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1).sort((a,b)=>a.d-b.d)[0];if(hf){touchFauna(hf.f);return}
+ const hf=hits.filter(h=>h.f&&x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1).sort((a,b)=>a.d-b.d)[0];if(hf){if(veh||hf.f.caught)touchFauna(hf.f);else fireDart(hf.f);return}
   const hb=hits.filter(h=>h.b&&x>=h.x0&&x<=h.x1&&y>=h.y0&&y<=h.y1).pop();if(hb){const q=Math.hypot(hb.b.cx-pos.x,hb.b.cy-pos.y);if(q<22){if(hb.b.civic)surfaceMenu();else toast('🏢 '+hb.b.name)}else toast('🏢 '+hb.b.name+' · '+Math.round(q)+' m')}});
 addEventListener('keydown',e=>{if(on){wk[e.key]=true;if(e.key==='Escape')stop()}});addEventListener('keyup',e=>{if(on)wk[e.key]=false});
 const _ls=leaveSurface;leaveSurface=function(){stop();return _ls.apply(this,arguments)};
-window.__s3={aim:(dx,dy)=>{ang+=dx*(scope?.5:2.4);pit=Math.max(-.2,Math.min(.25,pit+dy*(scope?.12:.45)))},fa:()=>FA,touch:e=>touchFauna(e),start,stop,get T(){return T},set:(x,y,a,p)=>{pos.x=x;pos.y=y;if(a!==undefined)ang=a;if(p!==undefined)pit=p},third:v=>{third=v},wm:v=>{wmode=v}};
+window.__s3={get view(){return {x:pos.x,y:pos.y,ang,pit,darts}},aim:(dx,dy)=>{ang+=dx*(scope?.5:2.4);pit=Math.max(-.2,Math.min(.25,pit+dy*(scope?.12:.45)))},fa:()=>FA,touch:e=>touchFauna(e),start,stop,get T(){return T},set:(x,y,a,p)=>{pos.x=x;pos.y=y;if(a!==undefined)ang=a;if(p!==undefined)pit=p},third:v=>{third=v},wm:v=>{wmode=v}};
 })();
