@@ -120,7 +120,7 @@
   state.autoColonyT??={};if(state.day-(state.autoColonyT[key]??-9)<interval[level(key)])return;
   const r=report(si,pi),d=r.d,a=r.a,c=r.c,budget=available(key);if(budget<110)return;
   const doInfra=(kind,why)=>{const pr=infraPrice(d,kind);if(pr>budget)return false;state.credits-=pr;a[kind]++;d.prosperity=Math.min(100,d.prosperity+2);spentAdd(key,pr);autoLog(key,infraDefs[kind].label+' liv. '+a[kind]+' ('+why+') −'+pr+' cr');return true};
-  const doCol=(type,label,why)=>{const pr=colPrice(c,type);if(pr>budget)return false;state.credits-=pr;c[type]=(c[type]||0)+1;spentAdd(key,pr);autoLog(key,label+' liv. '+c[type]+' ('+why+') −'+pr+' cr');return true};
+  const doCol=(type,label,why)=>{if(window.__govBuilds&&window.__govBuilds(key))return false;/* v6.59: ci pensa il governatore con le tasse */const pr=colPrice(c,type);if(pr>budget)return false;state.credits-=pr;c[type]=(c[type]||0)+1;spentAdd(key,pr);autoLog(key,label+' liv. '+c[type]+' ('+why+') −'+pr+' cr');return true};
   let done=false;
   if(d.damage>20&&budget>=120){state.credits-=120;d.damage=Math.max(0,d.damage-30);d.buildings=(d.buildings||0)+1;spentAdd(key,120);autoLog(key,'🔧 Ricostruzione −120 cr');done=true}
   else if(r.prod.energy<0)done=doInfra('power','mancava energia');
