@@ -96,7 +96,7 @@
 
  /* ═════ 11 · inviti ═════ */
  const KIND={wedding:['💍','il matrimonio di'],funeral:['🕯️','il funerale nella casa di'],launch:['🚀','il varo della nuova nave di'],birthday:['🎂','il compleanno di']};
- function invite(r,kind){const S=L();if(S.invites.some(v=>!v.done&&v.rid===r.id))return;const si=r.si,d=day()+2+Math.floor(Math.random()*4);
+ function invite(r,kind){if(!(window.__opt?window.__opt('invites'):true))return;const S=L();if(S.invites.some(v=>!v.done&&v.rid===r.id))return;const si=r.si,d=day()+2+Math.floor(Math.random()*4);
   S.invites.push({rid:r.id,kind,si,d,host:r.name});toast(KIND[kind][0]+' Invito: '+KIND[kind][1]+' '+r.name+' a '+sysName(si)+', giorno '+d);try{log(KIND[kind][0]+' Invito a '+sysName(si)+' per il giorno '+d)}catch(e){}
   try{if(!state.discovered.includes(si))discoverSystem(si)}catch(e){}}
  function checkInvites(){const S=L();S.invites=S.invites.filter(v=>v.kind!=='launch');for(const v of S.invites){if(v.done)continue;
@@ -122,7 +122,7 @@
    arena:['ha '+(state.arena&&state.arena.end==='free'?'aperto tutte le gabbie della Fossa':'comprato la Fossa con un sacco di monete false')+(lv>=2?', e Madama Sale lo cerca ancora':'')],
    colony:['ha fondato una colonia a '+place+(lv>=2?' su un pianeta che prima non c’era':'')],race:[d.s.replace(/^ha /,'ha ')+(lv>=2?', guidando all’indietro':'')]};
   return who+' '+pick(T[d.t]||[d.s+(lv>=2?', e poi è sparito per tre giorni':'')])}
- function rumor(){const S=L();if(Date.now()-S.lastRumor<180000||!S.deeds.length)return;let inhab=false;try{inhab=systems[state.system].planets.some(p=>!p.gone&&p.population>0)}catch(e){}if(!inhab||Math.random()>.45)return;
+ function rumor(){if(!(window.__opt?window.__opt('chatter'):true))return;const S=L();if(Date.now()-S.lastRumor<180000||!S.deeds.length)return;let inhab=false;try{inhab=systems[state.system].planets.some(p=>!p.gone&&p.population>0)}catch(e){}if(!inhab||Math.random()>.45)return;
   S.lastRumor=Date.now();const d=pick(S.deeds.slice(0,8));bubble('🍺 Al bar di '+sysName(state.system),'«Dicono che '+deform(d)+'.»')}
 
  /* ═════ 5 · l'equipaggio parla fra sé ═════ */
@@ -168,8 +168,8 @@
    if(Math.random()<.05&&!L().invites.some(v=>!v.done)){const r=pick(rivals().filter(x=>x.alive));if(r)invite(r,'birthday')}}
   if(!free())return;
   // v6.48: commenti dell'equipaggio di nuovo attivi, al massimo uno ogni 7 minuti
-  if(Date.now()>nextChat){nextChat=Date.now()+420000;chatter()}
-  else if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;bulletin()}}catch(e){}},2000);
+  if(Date.now()>nextChat){nextChat=Date.now()+420000;if((window.__opt?window.__opt('chatter'):true))chatter()}
+  else if(Date.now()>nextRadio){nextRadio=Date.now()+220000+Math.random()*90000;if((window.__opt?window.__opt('radio'):true))bulletin()}}catch(e){}},2000);
  if(typeof jump==='function'){const _j=jump;jump=function(id){const from=state.system;const r=_j.apply(this,arguments);try{if(state.system!==from){checkRace();checkInvites();setTimeout(rumor,6000)}}catch(e){}return r}}
 
  /* ═════ i rivali sulla mappa ═════ */

@@ -12,7 +12,7 @@
   if(lv===L)return;const up=lv>L;L=lv;window.__puLite=L;
   document.body.classList.remove('pu-lite1','pu-lite2','pu-lite3');if(L)document.body.classList.add('pu-lite'+L);
   window.__mapDprCap=CAP[L]||undefined;try{if(typeof resize==='function')resize()}catch(e){}
-  if(up&&!told&&typeof toast==='function'){told=true;toast('⚡ Il gioco rallentava: grafica alleggerita finché non torna fluido')}
+  if(up&&why==='lento'&&!told&&typeof toast==='function'){told=true;toast('⚡ Il gioco rallentava: grafica alleggerita finché non torna fluido')}
   try{window.dispatchEvent(new CustomEvent('pu-perf',{detail:{level:L,why}}))}catch(e){}
  }
  window.__puPerf=()=>({level:L});
@@ -22,11 +22,12 @@
   if(last){const dt=now-last;if(dt<400){acc+=dt;n++;if(dt>55)hitch++}}
   last=now;
   if(acc<1000)return;
+  {const fl=window.__puLiteFloor|0;if(L<fl){apply(fl,'scelta');return}}
   const fps=n*1000/acc;acc=0;n=0;const h=hitch;hitch=0;if(cool>0)cool--;
   // scatti: pochi fotogrammi al secondo, o tanti fotogrammi lunghi anche se la media regge
   if(fps<30||h>=4){bad++;good=0}else if(fps>50&&h<=1){good++;bad=0}else{bad=0;good=Math.max(0,good-1)}
   if(bad>=2&&L<3&&cool===0){if(now-downAt<15000)fails=Math.min(5,fails+1);apply(L+1,'lento');bad=0;cool=2}
-  else if(good>=8*(1+fails)&&L>0){apply(L-1,'fluido');good=0;cool=3;downAt=now}
+  else if(good>=8*(1+fails)&&L>(window.__puLiteFloor|0)){apply(L-1,'fluido');good=0;cool=3;downAt=now}
   if(L===0&&good>60)fails=0; // isteresi: se tornando alla grafica piena riscatta, aspetta di più prima di riprovarci
  }
  requestAnimationFrame(tick);

@@ -202,6 +202,14 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
     private SharedPreferences prefs() { return getSharedPreferences("pixeluniverse", MODE_PRIVATE); }
+    private Uri findChild(Uri tree, String docId, String name) {
+        Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        try (Cursor c = getContentResolver().query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c == null) return null;
+            while (c.moveToNext()) if (name.equals(c.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+        } catch (Exception ignored) { }
+        return null;
+    }
     // elenca i salvataggi (.pus) nella cartella concessa e nelle sue sottocartelle (fino a 2 livelli)
     private void listInto(Uri tree, String docId, int depth, JSONArray out) {
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
@@ -261,12 +269,63 @@ public class MainActivity extends Activity {
             }
             return keys.toString();
         }
+
+        /** v6.57 · copia di sicurezza automatica: sovrascrive sempre lo stesso file (niente doppioni).
+         *  Prima nella cartella scelta dal giocatore (resta leggibile anche dopo una reinstallazione, basta sceglierla di nuovo),
+         *  altrimenti in Download/PixelUniverse. Restituisce dove ha scritto, o "" se non ci è riuscito. */
+        @JavascriptInterface
+        public String backup(String name, String base64) {
+            byte[] data = Base64.decode(base64, Base64.DEFAULT);
+            String t = prefs().getString("tree", null);
+            if (t != null) {
+                try {
+                    Uri tree = Uri.parse(t);
+                    String root = DocumentsContract.getTreeDocumentId(tree);
+                    Uri doc = findChild(tree, root, name);
+                    if (doc == null) doc = DocumentsContract.createDocument(getContentResolver(), DocumentsContract.buildDocumentUriUsingTree(tree, root), "application/octet-stream", name);
+                    if (doc != null) {
+                        try (OutputStream os = getContentResolver().openOutputStream(doc, "wt")) { os.write(data); }
+                        return "cartella:" + name;
+                    }
+                } catch (Exception ignored) { }
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    String rel = Environment.DIRECTORY_DOWNLOADS + "/PixelUniverse/";
+                    Uri coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI, uri = null;
+                    String saved = prefs().getString("bk:" + name, null);
+                    if (saved != null) {
+                        try (Cursor c = getContentResolver().query(Uri.parse(saved), new String[]{MediaStore.MediaColumns._ID}, null, null, null)) { if (c != null && c.moveToFirst()) uri = Uri.parse(saved); } catch (Exception ignored) { }
+                    }
+                    if (uri == null) {
+                        try (Cursor c = getContentResolver().query(coll, new String[]{MediaStore.MediaColumns._ID},
+                                MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?", new String[]{rel, name}, null)) {
+                            if (c != null && c.moveToFirst()) uri = android.content.ContentUris.withAppendedId(coll, c.getLong(0));
+                        } catch (Exception ignored) { }
+                    }
+                    if (uri == null) {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                        cv.put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream");
+                        cv.put(MediaStore.Downloads.RELATIVE_PATH, rel);
+                        uri = getContentResolver().insert(coll, cv);
+                    }
+                    try (OutputStream os = getContentResolver().openOutputStream(uri, "wt")) { os.write(data); }
+                    prefs().edit().putString("bk:" + name, uri.toString()).apply();
+                    return "download:" + name;
+                } catch (Exception ignored) { }
+            }
+            return "";
+        }
         @JavascriptInterface
         public boolean hasFolder() { return prefs().getString("tree", null) != null; }
         @JavascriptInterface
         public void pickFolder() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    try { i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/PixelUniverse")); } catch (Exception ignored) { }
+                }
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(i, PICK_TREE); } catch (Exception e) { Toast.makeText(MainActivity.this, "Selettore di cartelle non disponibile", Toast.LENGTH_LONG).show(); }
             });

@@ -17,6 +17,7 @@
  const rad=d=>d*Math.PI/180;
  const angN=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
  const want=()=>{
+  if(!(window.__opt?window.__opt('map3d'):true))return null;
   if(state.mode==='galaxy')return (G().tilt||0)>0.5?'galaxy':null;
   if(state.mode!=='system')return null;
   const g=SG();return (g.tilt>0.5||Math.abs(angN(g.yaw||0))>.004)?'system':null;
@@ -147,7 +148,7 @@
   window.__padJoy={get x(){const a=rot();return RAW.x*Math.cos(a)-RAW.y*Math.sin(a)},get y(){const a=rot();return RAW.x*Math.sin(a)+RAW.y*Math.cos(a)},raw:RAW};
   const pad=document.getElementById('pad');
   if(pad)pad.addEventListener('pointerdown',()=>{
-   if(state.mode!=='system'||SG().off)return;
+   if(state.mode!=='system'||SG().off||!(window.__opt?window.__opt('chase'):true)||!(window.__opt?window.__opt('map3d'):true))return;
    const g=SG(),was=!!want();
    chase=true;g.off2=0;tiltGoal=Math.max(g.tilt||0,CHASE_T);
    try{resetSystemCamera()}catch(_){}

@@ -223,6 +223,9 @@
   return ok;
  };
  window.__hubExport=exportAll;
+ /* v6.57 · per la copia di sicurezza automatica (src/99e) */
+ window.__hub={bundle:bundleBytes,read:readSaveBytes,merge:mergeBundle,keys,inApp,canFolder,FILE,
+  quiet:async(name,data)=>{if(!canFolder)return false;const d=dir||await hget('dir');if(!d||!await hasPermission(d,false))return false;const fh=await d.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(data);await w.close();return (d.name||FOLDER)+'/'+name}};
  // ───────── sfondo casuale del menu iniziale ─────────
  let bg=null,drawn=false,running=false;
  function mk(){if(bg)return bg;bg=document.createElement('div');bg.id='titleBg';bg.innerHTML='<canvas></canvas>';document.body.appendChild(bg);return bg}
