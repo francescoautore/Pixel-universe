@@ -23,7 +23,19 @@
    const V=b.allies.filter(u=>!u.drone&&u.hull>0).reduce((n,u)=>n+(u._k||equiv(u)),0),T=Math.max(R*V,floorOf(b));
    const E=b.enemies.map(equiv),sum=E.reduce((a,c)=>a+c,0);if(!(sum>0)||sum>=T)return r;
    const t=WB.TU(),before=Math.round(sum);
-   b.enemies.forEach((u,i)=>{const k=T*E[i]/sum;if(k<=E[i])return;const g=WB.gunsOf(k);
+   // v6.61: i pirati non diventano navi gigantesche. Nessuna nave pirata supera la tua nave più forte:
+   // la forza che manca arriva come altre navi pirata di scorta (al massimo 12 in tutto).
+   const pirate=b.kind==='pirate'||b.kind==='base'||b.bullyId!=null;let even=0;
+   if(pirate){const cap=Math.max(1,...b.allies.filter(u=>!u.drone&&u.hull>0).map(u=>u._k||equiv(u)));
+    const need=Math.min(12,Math.ceil(T/cap));
+    if(need>b.enemies.length){const src=b.enemies[0],n0=b.enemies.length,cls=['sloop','brig','galleon'];
+     for(let j=n0;j<need;j++){const a=Math.random()*Math.PI*2,c={...src,trail:[],missiles:Array.isArray(src.missiles)?src.missiles.slice():src.missiles,target:null,nextTarget:0,
+       seed:(src.seed*31+j*7919)>>>0,slot:j,x:src.x+Math.cos(a)*(90+j*25),y:src.y+Math.sin(a)*(90+j*25),cooldown:Math.random()*1.5,hitAt:-9,shieldAt:-9,engineAt:-9,pirateCls:src.pirateCls?cls[j%3]:src.pirateCls,name:src.name};
+      b.enemies.push(c);if(Array.isArray(b.units))b.units.push(c);if(Array.isArray(b.hostileTargets)&&b.hostileTargets.includes(src))b.hostileTargets.push(c);E.push(E[0])}
+     try{combatLog(b,'🏴 Il pirata non è solo: '+(need-n0)+' navi di scorta escono dall’ombra')}catch(e){}
+     try{showBattle()}catch(e){} /* il riquadro dei bersagli va rifatto per le navi nuove */}
+    even=T/b.enemies.length}
+   b.enemies.forEach((u,i)=>{const k=even||T*E[i]/sum;if(k<=E[i])return;const g=WB.gunsOf(k);
     u.maxHull=u.hull=Math.round(85*Math.pow(k,t.h));u.maxShield=u.shield=Math.round((u.shield||10)*Math.sqrt(k/E[i]));
     u.guns=g;u.power=Math.round(WB.outInv(41*Math.pow(k,t.d)/g));u._k=k});
    b.enemyScaled={from:before,to:Math.round(T)};
