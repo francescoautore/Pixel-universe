@@ -12,7 +12,19 @@
  const TAU=Math.PI*2,SEAT=solarSystemId;
  const esc=s=>typeof escapeBattleText==='function'?escapeBattleText(String(s)):String(s);
  /* ─────────── 1 · CITTADELLA ─────────── */
- const CIT=()=>state.citadel??={guard:30,owner:'republic',wins:0};
+ const GUARD_COUNT=30,STATION_HULL=1200;
+ const CIT=()=>state.citadel??={guard:GUARD_COUNT,owner:'republic',wins:0};
+ function restoreGarrison(){
+  const c=CIT();
+  if(c.owner==='player')return;
+  c.guard=GUARD_COUNT;c.lost=[];delete c.readiness;
+ }
+ function checkDeparture(){
+  const c=state.citadel;
+  if(state.system!==SEAT&&c&&(c.readiness||c.guard<GUARD_COUNT))restoreGarrison();
+ }
+ const updateSeatTraffic=updateTraffic;
+ updateTraffic=function(){checkDeparture();return updateSeatTraffic.apply(this,arguments)};
  const owner=()=>systems[SEAT]?.owner??3;
  const playerRules=()=>CIT().owner==='player';
  let citCache=null,citCacheKey='';
@@ -47,9 +59,14 @@
   citCache=cv;citCacheKey=key;return cv;
  }
  function guardShips(sunR,t){
-  const out=[],n=Math.max(0,CIT().guard);if(playerRules())return out;
-  for(let i=0;out.length<n;i++){if(CIT().lost?.includes(1200+i))continue;const ring=i%3,carrier=i%5===0,r=sunR*(1.35+ring*.32+(carrier?.12:0)),sp=(.012+ring*.004)*(ring%2?-1:1),a=i/n*TAU+t*sp;
-   out.push({x:Math.cos(a)*r,y:Math.sin(a)*r,ang:a+(sp>0?Math.PI/2:-Math.PI/2),role:carrier?'Portaerei':i%3?'Militare':'Pattuglia',id:1200+i,carrier})}
+  const out=[],c=CIT(),lost=new Set(c.lost||[]),n=Math.max(0,c.guard);
+  if(playerRules()||(battle&&!battle.result&&battle.kind==='megastation'))return out;
+  for(let i=0;i<GUARD_COUNT&&out.length<n;i++){
+   const id=1200+i;if(lost.has(id)||c.readiness?.[id]?.hull===0)continue;
+   const ring=i%3,carrier=i%5===0,r=sunR*(1.13+ring*.18+(carrier?.06:0));
+   const a=i/GUARD_COUNT*TAU+t*.02;
+   out.push({x:Math.cos(a)*r,y:Math.sin(a)*r,ang:a,role:carrier?'Portaerei':i%3?'Militare':'Pattuglia',id,carrier});
+  }
   return out;
  }
  const _sun=paintSystemSun;
@@ -58,7 +75,8 @@
   try{
    if(system.id===SEAT){
     const t=(state.playtime||0)/1000,art=citadelArt(),R=radius*1.02;
-    context.save();context.rotate(t*.02);context.imageSmoothingEnabled=true;context.drawImage(art,-R,-R,2*R,2*R);context.restore();
+    if(battle&&!battle.result&&battle.kind==='megastation')return;
+    context.save();context.globalAlpha=CIT().readiness?.station?.hull===0&&!playerRules()?.28:1;context.rotate(t*.02);context.imageSmoothingEnabled=true;context.drawImage(art,-R,-R,2*R,2*R);context.restore();
     // lampeggi che girano con la stazione
     context.save();context.rotate(t*.02);for(let i=0;i<8;i++){const on=((t*2+i)%4)<.5;if(!on)continue;context.fillStyle='rgba(255,240,200,.9)';const a=i/8*TAU;context.beginPath();context.arc(Math.cos(a)*R*.9,Math.sin(a)*R*.9,R*.012,0,TAU);context.fill()}context.restore();
     const fac=owner(),col=(civs[fac]||{}).color||'#cfd7e6';
@@ -74,8 +92,8 @@
   if(playerRules()){
    html+='<p>La Sede galattica è <b>tua</b> dal giorno '+C.day+'. Da qui comandi la Repubblica Solare e la galassia: ogni giorno le civiltà ti versano un tributo e nessuna elezione può toglierti il seggio finché la tieni.</p><p>Tributo di ieri: <b>'+(C.lastTribute||0)+' cr</b></p>';
   }else{
-   html+='<p>La sede della '+esc(civ.name)+'. Una stazione grande quasi quanto la stella, con '+40+' navi attraccate, protetta da <b>'+C.guard+' navi da guerra e portacaccia</b>.</p>'+
-    '<p><b>Chi conquista la Sede galattica comanda la Repubblica e la galassia.</b> Ogni assalto vinto distrugge una parte della guardia (−10); se perdi, la guardia si ricostituisce lentamente (+1 al giorno).</p>'+
+   html+='<p>La sede della '+esc(civ.name)+'. Una stazione protetta da <b>'+C.guard+' navi da guerra e portacaccia</b>. Scafo della Sede: <b>'+Math.ceil(C.readiness?.station?.hull??STATION_HULL)+' / '+STATION_HULL+'</b>.</p>'+
+    '<p><b>Chi conquista la Sede galattica comanda la Repubblica e la galassia.</b> La guarnigione decolla al completo. La Sede conserva i danni e le perdite finché rimani nel Sistema Solare.</p>'+
     '<div class="chips">'+btn('⚔️ Assalta la Sede galattica',()=>assault())+(C.guard?btn('Intercetta una nave di guardia',()=>assault(true)):'')+'</div>';
   }
   openMenu('citadel',citadelMenu,html);
@@ -84,17 +102,47 @@
   if(playerRules()||(single&&!CIT().guard))return;
   if(state.system!==SEAT){toast('Devi essere nel Sistema Solare');return}
   if(typeof battle!=='undefined'&&battle&&!battle.result)return;
-  const f=owner();if(!authorizeHostility(f,null,'Assaltare la Sede galattica della Repubblica?'))return;
-  try{improvePlayerStanding(f,-20)}catch(e){}
-  const C=CIT();close();
-  deployBattle({kind:single?'seatGuard':'megastation',guardId:ship?.id,id:9000+C.wins,enemy:f,shipRole:'Militare',npcSeed:1200+C.wins,name:single?'Intercettazione · '+(ship?.role||'Pattuglia'):'Assalto alla Sede galattica',
-   color:(civs[f]||{}).color||'#9fd0ff',count:single?1:Math.min(8,Math.max(3,Math.ceil(C.guard/4))),hull:150+C.guard*3,shield:46,power:30,carrier:single?!!ship?.carrier:true,carrierLevel:4,reward:single?450:4000+C.wins*2500});
-  if(!single&&battle?.kind==='megastation'){
-   const station=battle.enemies[0];
-   station.sprite=citadelArt();station.name='Sede galattica della Repubblica';
-   station.speed=0;station.maxSpeed=0;station.size=86;station.radius=29;
+  const radius=sunRadiusFor(current());
+  if(Math.hypot(state.x,state.y)>Math.min(1350,Math.max(800,radius*2))){
+   toast('Avvicinati alla Sede galattica');return;
+  }
+  const f=owner(),color=(civs[f]||{}).color||'#9fd0ff',c=CIT();
+  const guards=guardShips(radius,(state.playtime||0)/1000);
+  const selected=single?[ship||guards[0]].filter(Boolean):guards;
+  if(single&&!selected.length)return;
+  if(!authorizeHostility(f,null,single?'Intercettare una nave di guardia?':'Assaltare la Sede galattica della Repubblica?'))return;
+  improvePlayerStanding(f,-20);
+  close();
+  const health=(id,hull,shield)=>{
+   const saved=c.readiness?.[id];
+   return {hull:saved?.hull??hull,shield:saved?.shield??shield,originalHull:hull,originalShield:shield};
+  };
+  const enemyShips=selected.map(g=>({
+   name:(g.carrier?'Portacaccia':g.role==='Pattuglia'?'Corvetta':'Fregata')+' della Repubblica '+(g.id-1199),
+   seatId:g.id,worldStart:{x:g.x,y:g.y,angle:g.ang},
+   ...combatClassFrame(g.carrier?3:npcRoleScale[g.role]||1,g.carrier,g.carrier?4:0,g.carrier?2:0),
+   ...health(g.id,g.carrier?260:110,g.carrier?76:31),
+   power:g.carrier?48:31,agility:g.carrier?.7:1.04,torpedoes:true,sprite:npcSprite(f,color,g.role,g.id)
+  }));
+  if(!single&&(c.readiness?.station?.hull??STATION_HULL)>0){
+   enemyShips.push({
+    name:'Sede galattica della Repubblica',seatId:'station',worldStart:{x:0,y:0,angle:(state.playtime||0)/50000},
+    ...health('station',STATION_HULL,360),capital:true,installation:true,fighters:0,
+    size:radius*2.15,radius:radius*.89,power:74,agility:0,sprite:citadelArt()
+   });
+  }
+  deployBattle({kind:single?'seatGuard':'megastation',enemy:f,enemyShips,
+   name:single?'Intercettazione · '+selected[0].role:'Assalto alla Sede galattica',color,
+   reward:single?450:6500,guardId:single?selected[0].id:null});
+  if(battle&&!battle.result){
+   for(const u of battle.enemies){
+    u.maxHull=u.originalHull;u.maxShield=u.originalShield;
+    if(u.installation){u.maxSpeed=0;u.homeX=u.x;u.homeY=u.y}
+   }
+   if(!single)combatLog(battle,'🏛️ La guarnigione al completo lascia gli attracchi');
   }
  }
+
  function conquer(){
   const C=CIT();C.owner='player';C.guard=0;C.day=state.day;citCache=null;
   try{const r=state.republic;if(r){r.leader={kind:'player',civ:-1,name:(window.__heroTest?.hero?.().name)||'Tu'};r.nextVote=state.playtime+1e13}}catch(e){}
@@ -206,11 +254,29 @@
   }
   return selectPoint.apply(this,arguments);
  };
+ function recordSiege(b){
+  const c=CIT(),record=c.readiness??={},lost=new Set(c.lost||[]);
+  for(const u of b.enemies){
+   record[u.seatId]={hull:Math.max(0,u.hull),shield:Math.max(0,u.shield)};
+   if(u.seatId!=='station'&&u.hull<=0)lost.add(u.seatId);
+  }
+  c.guard=Math.max(0,c.guard-(lost.size-(c.lost?.length||0)));
+  c.lost=[...lost];
+ }
+ const beforeSnapshot=snapshot;
+ snapshot=function(){
+  if(battle&&!battle.result&&(battle.kind==='seatGuard'||battle.kind==='megastation'))recordSiege(battle);
+  return beforeSnapshot.apply(this,arguments);
+ };
  // esito delle battaglie speciali
  const _fb=finishBattle;
  finishBattle=function(outcome){const b=battle&&!battle.result?battle:null;const r=_fb.apply(this,arguments);try{
-  if(b&&outcome==='victory'&&b.kind==='seatGuard'){const c=CIT();c.guard=Math.max(0,c.guard-1);if(b.guardId!=null)(c.lost??=[]).push(b.guardId);save(0,false)}
-  if(b&&outcome==='victory'&&b.kind==='megastation'){const C=CIT();C.wins++;C.guard=Math.max(0,C.guard-10);if(C.guard<=0)conquer();else{toast('🏛️ Guardia della Sede galattica: restano '+C.guard+' navi');try{save(0,false)}catch(e){}}}
+  if(b&&(b.kind==='seatGuard'||b.kind==='megastation')){
+   recordSiege(b);
+   const c=CIT();
+   if(b.kind==='megastation'&&outcome==='victory'){c.wins++;conquer()}
+   else save(0,false);
+  }
   if(b&&outcome==='victory'&&b.kind==='mystery'){const s=MS(b.mysterySi),m=mysteryOf(b.mysterySi);if(m&&m.steps[s.step]?.t==='battle')advance(b.mysterySi)}
  }catch(e){}return r};
  // ogni giorno: tributi al signore della galassia, guardia che si ricostituisce
@@ -218,9 +284,8 @@
  daily=function(){const r=_daily.apply(this,arguments);try{const C=CIT();
   if(playerRules()){let t=0;for(const c of civs){if(c.darkKey)continue;const v=Math.round(Math.min(400,(c.wealth||0)*.02));t+=v;c.wealth=Math.max(0,(c.wealth||0)-v)}state.credits+=t;C.lastTribute=t;
    try{if(state.republic){state.republic.leader.kind='player';state.republic.nextVote=state.playtime+1e13}}catch(e){}}
-  else if(C.guard<30&&state.day%1===0){C.guard=Math.min(30,C.guard+1);C.lost?.shift()}
  }catch(e){}return r};
  mysteries();
  // dopo il caricamento di un salvataggio i sistemi vanno ritrasformati (nomi e stelle)
- if(typeof applySave==='function'){const _as=applySave;applySave=function(){const r=_as.apply(this,arguments);try{MYST=null;mysteries();citCache=null}catch(e){}return r}}
+ if(typeof applySave==='function'){const _as=applySave;applySave=function(){const r=_as.apply(this,arguments);try{MYST=null;mysteries();citCache=null;checkDeparture()}catch(e){}return r}}
 })();

@@ -51,7 +51,7 @@
   if(a.step===4&&!a.end){html+=B('arFree','🔓 Apri le gabbie e libera tutti i leviatani della Fossa')+B('arBuy','💰 Compra la Fossa da Madama Sale · 60.000 cr',state.credits<60000);
    binds.arFree=()=>{a.end='free';a.endDay=day();state.levFriends??={};for(const P of pods(si))state.levFriends[P.id]=day()+30;try{vhelRep(+25)}catch(e){}
     log('🔓 Hai liberato i leviatani della Fossa di Vetro');toast('🔓 Le gabbie si aprono: i leviatani tornano liberi');close();
-    setTimeout(()=>{try{deployBattle({kind:'pirate',count:3,hull:110,shield:30,power:Math.max(18,Math.round(fleetPower()*.18)),reward:2500,enemy:-1,name:'Sicari di Madama Sale',color:'#d8a050'})}catch(e){}},1200)};
+    setTimeout(()=>{try{deployBattle({kind:'pirate',count:3,hull:110,shield:30,power:24,reward:2500,enemy:-1,name:'Sicari di Madama Sale',color:'#d8a050'})}catch(e){}},1200)};
    binds.arBuy=()=>{state.credits-=60000;a.end='own';a.endDay=day();a.paidDay=day();try{vhelRep(-30)}catch(e){}log('💰 La Fossa di Vetro è tua');toast('💰 La Fossa è tua: ogni giorno ti porta la tua parte');arenaMenu()}}
   html+='</div>';menu('arena',arenaMenu,html,binds)}
  // rendita quotidiana se la Fossa è tua
@@ -156,7 +156,7 @@
  const vhelShips=si=>{const n=2+hs(si*31)%3;return Array.from({length:n},(_,i)=>({i,kind:VSHAPES[hs(si*13+i)%3],s:22+hs(si+i*7)%18,ph:(hs(si*5+i)%628)/100,r:.25+(hs(si*3+i)%30)/100}))};
  function vhelMenu(){const h=hated(),rep=(state.vhel||{}).rep||0;
   if(h){menu('vhel',vhelMenu,'<h2>🌿 Vhel’Nur</h2><p>Le navi-seme si chiudono come fiori al buio. Una voce sulla tua frequenza, lenta: «Hai l’odore dell’ambra di chi è stato ucciso. I nostri antenati erano come loro.»</p><div class="actions">'+B('vhF','⚔️ Difenditi')+B('vhG','🏳️ Vattene in silenzio')+'</div>',{
-    vhF:()=>{close();vhelRep(-15);try{deployBattle({kind:'pirate',count:3,hull:140,shield:40,power:Math.max(18,Math.round(fleetPower()*.2)),reward:1800,enemy:-1,name:'Vhel’Nur',color:'#7dffb0'})}catch(e){}},vhG:()=>{close();toast('🌿 I Vhel’Nur ti lasciano andare. Per questa volta.')}});return}
+    vhF:()=>{close();vhelRep(-15);try{deployBattle({kind:'pirate',count:3,hull:140,shield:40,power:28,reward:1800,enemy:-1,name:'Vhel’Nur',color:'#7dffb0'})}catch(e){}},vhG:()=>{close();toast('🌿 I Vhel’Nur ti lasciano andare. Per questa volta.')}});return}
   const binds={};let html='<h2>🌿 Vhel’Nur · i Figli della Spina</h2><p>Discendono da leviatani antichi che, milioni di anni fa, scesero su un pianeta e si fecero piccoli per abitarlo. Non costruiscono navi: le coltivano, e ogni nave è un leviatano che non è mai nato. Considerano sacri quelli che nuotano ancora.</p><p>Fiducia: '+rep+'</p><div class="actions">';
   if(state.levAmber>0){html+=B('vhA','🟠 Restituisci ambra perché la seppelliscano · 2.500 cr l’una');binds.vhA=()=>{const n=state.levAmber;state.levAmber=0;state.credits+=2500*n;vhelRep(5*n);toast('🌿 Seppelliranno '+n+' ambra sotto un albero di corallo · +'+fmt(2500*n)+' cr');save(0,false);vhelMenu()}}
   if(state.levPet){html+=B('vhP','✋ Fai benedire '+state.levPet.name,(state.vhel||{}).blessDay===day());binds.vhP=()=>{state.vhel.blessDay=day();state.levPet.born-=15;vhelRep(3);toast('✋ Toccano '+state.levPet.name+' con la fronte: cresce come in quindici giorni');vhelMenu()}}

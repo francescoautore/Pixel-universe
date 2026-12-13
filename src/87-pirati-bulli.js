@@ -60,8 +60,28 @@
   try{log('🏴‍☠️ '+GANGS[g.k].name+' ti ha colpito a '+sysName(state.system)+(stolen?' e rubato '+stolen+' unità':''))}catch(e){}
   try{window.__live&&window.__live.deed('bullied','è stato umiliato da '+GANGS[g.k].name+' a '+sysName(state.system))}catch(e){}
   try{save(0,false)}catch(e){}}
- function fight(g){close();try{if(typeof authorizeHostility==='function'&&!authorizeHostility(-1,null,'Attaccare la flottiglia?'))return}catch(e){}
-  deployBattle({kind:'pirate',count:g.ships,hull:46+g.gen*6,shield:14+g.gen*3,power:Math.max(9,Math.round(fleetPower()*.09))+g.gen,reward:2600+g.gen*600,enemy:-1,name:GANGS[g.k].name,color:GANGS[g.k].color,bullyId:g.k})}
+ function shipPosition(p,i,t){
+  const ring=i<1?0:i<4?1:2,a=p.a+i*2.399+t*.25*(ring%2?1:-1),r=ring*110+(i%3)*25;
+  return {x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,angle:p.a+Math.sin(t*2+i)*.15};
+ }
+ function fight(g){
+  if(g.gone||g.si!==state.system||battle&&!battle.result)return;
+  if(!authorizeHostility(-1,null,'Attaccare la flottiglia?'))return;
+  const p=P[g.k],G=GANGS[g.k],t=performance.now()/1000;
+  if(!p)return;
+  const enemyShips=Array.from({length:g.ships},(_,i)=>{
+   const variant=(g.k*7+i)%8,k=variant%3;
+   return {
+    worldStart:shipPosition(p,i,t),pirateCls:['sloop','brig','galleon'][k],
+    name:['Sloop pirata','Brigantino pirata','Galeone pirata'][k],
+    hull:46+k*27+g.gen*6,shield:14+k*7+g.gen*3,power:16+k*10+g.gen,
+    agility:1.15-k*.1,sprite:npcSprite(-1,G.color,'Pirata',variant),
+    ...combatClassFrame(1+k*.22,false,0,k)
+   };
+  });
+  close();
+  deployBattle({kind:'pirate',enemyShips,reward:2600+g.gen*600,enemy:-1,name:G.name,color:G.color,bullyId:g.k});
+ }
  function gangMenu(g){const m=mood(g),G=GANGS[g.k];
   const line=m==='bully'?insult():m==='avoid'?grumble():m==='esteem'?praise():'Gira al largo, '+you().hero+'. Oggi siamo di buon umore.';
   let html='<h2>🏴‍☠️ '+esc2(G.name)+'</h2><p>'+g.ships+' navi · capo: '+esc2(G.boss)+(g.beaten?' · le hai battute '+g.beaten+(g.beaten>1?' volte':' volta'):'')+'</p><p>«'+esc2(line)+'»</p><div class="actions"><button id="bgFight">⚔️ Affrontali</button></div>';
@@ -82,9 +102,9 @@
   try{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(state.mode!=='system'||(battle&&!battle.result))return;
    const cam=systemCameraCenter(),z=state.zoom,t=now/1000;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
    for(const g of gangs().list){if(g.gone||g.si!==state.system)continue;const p=posOf(g,dt),G=GANGS[g.k];
-    for(let i=0;i<g.ships;i++){const ring=i<1?0:i<4?1:2,a=p.a+(i*2.399)+t*.25*(ring%2?1:-1),r=(ring*110+(i%3)*25),wx=p.x+Math.cos(a)*r,wy=p.y+Math.sin(a)*r,sx=(wx-cam.x)*z+W/2,sy=(wy-cam.y)*z+H/2,s=Math.max(7,(i?34:46)*z);
+    for(let i=0;i<g.ships;i++){const q=shipPosition(p,i,t),sx=(q.x-cam.x)*z+W/2,sy=(q.y-cam.y)*z+H/2,s=Math.max(7,(i?34:46)*z);
      if(sx<-40||sy<-40||sx>W+40||sy>H+40)continue;let spr=null;try{spr=npcSprite(-1,G.color,'Pirata',(g.k*7+i)%8)}catch(e){}
-     ctx.save();ctx.translate(sx,sy);ctx.rotate(p.a+Math.PI/2+Math.sin(t*2+i)*.15);if(spr)ctx.drawImage(spr,-s/2,-s/2,s,s);else{ctx.fillStyle=G.color;ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(s/3,s/2);ctx.lineTo(-s/3,s/2);ctx.fill()}ctx.restore();
+     ctx.save();ctx.translate(sx,sy);ctx.rotate(q.angle+Math.PI/2);if(spr)ctx.drawImage(spr,-s/2,-s/2,s,s);else{ctx.fillStyle=G.color;ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(s/3,s/2);ctx.lineTo(-s/3,s/2);ctx.fill()}ctx.restore();
      // i colpi
      for(const sh of p.shots){const age=(now-sh.t)/1000;if(age>.5||(i%5)!==sh.k*2)continue;const tx=(state.x-cam.x)*z+W/2,ty=(state.y-cam.y)*z+H/2;ctx.strokeStyle='rgba(255,90,60,'+(1-age*2).toFixed(2)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);ctx.stroke();ctx.fillStyle='rgba(255,200,120,'+(1-age*2).toFixed(2)+')';ctx.beginPath();ctx.arc(tx,ty,8*(1-age),0,TAU);ctx.fill()}}
     p.shots=p.shots.filter(sh=>now-sh.t<600);

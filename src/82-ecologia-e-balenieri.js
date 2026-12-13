@@ -110,9 +110,20 @@
   const html='<h2>🏴‍☠️ Balenieri</h2>'+(prey?'<p>🎯 Stanno cacciando <b>'+(prey.name||P0.sp.n)+'</b> ('+P0.sp.n+'): i cavi degli arpioni sono già tesi.</p>':'')+'<p>Arpioni, cavi e stive piene di ambra di leviatano. Fanno affari con chiunque paghi.</p><div class="actions">'+
    '<button id="lvB">⚔️ Attacca i balenieri'+(prey?' e salva '+(prey.name||'il leviatano'):'')+'</button>'+(state.credits>=1400?'<button id="lvBuy">Compra ambra · 1.400 cr</button>':'')+((state.levAmber||0)>0?'<button id="lvSell">Vendi ambra ('+state.levAmber+') · 1.100 cr l’una</button>':'')+'</div>';
   openMenu('whalers:'+id,()=>amberMarket(id),html);
-  const P=pods(state.system).find(p=>p.id===id),owner=systems[state.system].owner,shame=()=>{try{if(owner>=0)improvePlayerStanding(owner,-3)}catch(e){}};
+  const owner=systems[state.system].owner,shame=()=>{try{if(owner>=0)improvePlayerStanding(owner,-3)}catch(e){}};
   const q=s=>document.getElementById(s);
-  q('lvB')&&(q('lvB').onclick=()=>{close();try{deployBattle({kind:'pirate',count:2+hs(P?P.seed:1)%2,hull:85,shield:24,power:Math.max(14,Math.round(fleetPower()*.15)),reward:260,enemy:-1,name:'Balenieri',color:'#c9a36a',whalerPod:id})}catch(e){}});
+  q('lvB')&&(q('lvB').onclick=()=>{
+   if(battle&&!battle.result)return;
+   const targets=marks.filter(m=>m.kind==='poach'&&m.P.id===id&&m.P.si===state.system);
+   if(!targets.length){toast('I balenieri hanno lasciato il contatto');return}
+   const enemyShips=targets.map(({worldStart,k})=>({
+    worldStart,name:k?'Baleniera cosmica':'Cacciatrice di leviatani',sprite:whalerSprite(k),
+    hull:k?116:85,shield:k?28:20,power:k?25:18,agility:k?.8:1.04,
+    ...combatClassFrame(k?1.18:.95,false,0,0)
+   }));
+   close();
+   deployBattle({kind:'whalers',enemy:-1,enemyShips,reward:260,name:'Balenieri',color:'#c9a36a',whalerPod:id});
+  });
   q('lvBuy')&&(q('lvBuy').onclick=()=>{state.credits-=1400;state.levAmber=(state.levAmber||0)+1;shame();toast('🟠 Ambra di leviatano · '+state.levAmber+' in stiva');save(0,false);amberMarket(id)});
   q('lvSell')&&(q('lvSell').onclick=()=>{const n=state.levAmber;state.credits+=n*1100;state.levAmber=0;shame();toast('💰 Ambra venduta: +'+fmt(n*1100)+' cr');save(0,false);amberMarket(id)})}
 
@@ -158,11 +169,11 @@
    // carcasse
    for(const o of carcasses(si)){const p=W2S(o.x,o.y),sz=Math.max(6,o.size*z*.6);if(p.x<-sz*6||p.y<-sz*6||p.x>W+sz*6||p.y>H+sz*6)continue;drawCarcass(ctx,o,p.x,p.y,sz,t);if(o.ringR){const R=o.ringR*z,ha=o.ang+.2;marks.push({kind:'carc',o,x:p.x+Math.cos(ha)*R,y:p.y+Math.sin(ha)*R,r:24})}else marks.push({kind:'carc',o,x:p.x,y:p.y,r:Math.max(26,sz*1.5)})}
    // balenieri al lavoro
-   for(const P of pods(si)){poachKill(P);const m=poachTarget(P);if(!m)continue;const pm=window.__levPosMap.get(m.id);if(!pm)continue;const c0=W2S(pm.x,pm.y);
+   for(const P of pods(si)){if(battle&&!battle.result&&battle.whalerPod===P.id)continue;poachKill(P);const m=poachTarget(P);if(!m)continue;const pm=window.__levPosMap.get(m.id);if(!pm)continue;const c0=W2S(pm.x,pm.y);
     for(let k=0;k<2;k++){const a=t*.15+k*Math.PI+hs(P.seed)%6,d=pm.size*2.6+60,wx=pm.x+Math.cos(a)*d,wy=pm.y+Math.sin(a)*d,s=W2S(wx,wy),sp=whalerSprite(k),sc=Math.max(.3,z)*.8;
      ctx.strokeStyle='rgba(220,200,160,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.quadraticCurveTo((s.x+c0.x)/2+Math.sin(t*3+k)*6,(s.y+c0.y)/2+8,c0.x,c0.y);ctx.stroke();
      if(sp){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(c0.y-s.y,c0.x-s.x)+Math.PI/2);ctx.drawImage(sp,-sp.width/2*sc,-sp.height/2*sc,sp.width*sc,sp.height*sc);ctx.restore()}
-     marks.push({kind:'poach',P,x:s.x,y:s.y,r:28})}
+     marks.push({kind:'poach',P,k,x:s.x,y:s.y,r:28,worldStart:{x:wx,y:wy,angle:Math.atan2(pm.y-wy,pm.x-wx)}})}
     ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(230,190,140,.9)';ctx.fillText('🏴‍☠️ Balenieri',c0.x,c0.y-pm.size*z*1.6-14)}
    // cavo della fuocina
    if(hunt&&hunt.si===si){const pm=window.__levPosMap.get(hunt.id);const k=(now-hunt.t0)/hunt.dur;if(pm){const a=W2S(state.x,state.y),b=W2S(pm.x,pm.y);ctx.strokeStyle='rgba(230,210,170,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+b.x)/2+Math.sin(t*9)*10,(a.y+b.y)/2+Math.cos(t*7)*10,b.x,b.y);ctx.stroke();

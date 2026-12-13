@@ -104,35 +104,38 @@
  };
  function battleFor(p){
   if(state.system!==p.home||battle&&!battle.result)return;
-  const faction=systems[p.home].owner;
-  if(!authorizeHostility(faction,companyCatalog[p.id]?.[0]||null,'Attaccare gli interessi di '+p.name+'?'))return;
-  p.alert=15;invest(p,true);close();
-  deployBattle({kind:'dynasty',dynastyId:p.id,id:17000+p.id,enemy:faction,shipRole:'Militare',name:p.org,
-   count:Math.max(1,Math.min(8,p.fleet)),hull:60+Math.min(300,p.army/3),shield:20+Math.min(80,p.assets),power:12+Math.min(75,p.fleet),
-   color:civs[faction]?.color||'#b9dbfb',reward:0});
+  if(!authorizeHostility(-1,companyCatalog[p.id]?.[0]||null,'Attaccare gli interessi di '+p.name+'?'))return;
+  window.__military.attackHouse(p.id);
  }
+
  const priorFinish=finishBattle;
  finishBattle=function(outcome){
   const b=battle;
-  if(b&&!b.result&&b.kind==='dynasty'&&outcome==='victory'){
-   const p=ledger().people[b.dynastyId];b.reward=Math.min(p.cash,5000+p.assets*200);p.cash-=b.reward;
-   p.fleet=Math.max(0,p.fleet-b.enemies.length);p.army=Math.max(0,p.army-12);p.assets=Math.max(1,p.assets-1);p.losses++;
-   record('Hai sconfitto '+p.org+' nel sistema '+systems[p.home].name+'.');
+  if(b&&!b.result&&b.kind==='dynasty'){
+   const p=ledger().people[b.dynastyId],losses=b.enemies.filter(u=>u.hull<=0).map(u=>u.slot);
+   p.fleet=Math.max(0,p.fleet-losses.length);
+   window.__military.houseLoss(p.id,losses);
+   if(outcome==='victory'){
+    b.reward=Math.min(p.cash,5000+p.assets*200);p.cash-=b.reward;
+    p.army=Math.max(0,p.army-12);p.assets=Math.max(1,p.assets-1);p.losses++;
+    record('Hai sconfitto '+p.org+' nel sistema '+systems[b.system].name+'.');
+   }
   }
   return priorFinish.apply(this,arguments);
  };
  function profile(p){
   const book=p.id<50?window.dynastyBook(p.id):null;
   openMenu('dynasty:'+p.id,()=>profile(p),'<h2>'+p.name+'</h2><p>Casa '+p.house+' · '+p.org+' · '+systems[p.home].name+'</p>'+
-   '<p>Cassa '+fmt(p.cash)+' cr · '+p.fleet+' navi · '+p.army+' soldati · '+p.assets+' impianti · '+p.sales+' unità prodotte o consegnate</p>'+
+   '<p>Cassa '+fmt(p.cash)+' cr · '+window.__military.describeHouse(p.id)+' · '+p.army+' soldati · '+p.assets+' impianti · '+p.sales+' unità prodotte o consegnate</p>'+
    (state.system===p.home?btn('Attacca gli interessi locali',()=>battleFor(p)):'')+
+   window.__military.houseStatus(p.id)+(window.__military.houseHostile(p.id)?btn('Tratta la pace',()=>{if(window.__military.peaceHouse(p.id))profile(p)}):'')+
    (window.familyCourtButton?.(p)||'')+(p.id<50?'<h3>'+book.title+'</h3>'+book.pages.map(t=>'<p>'+t+'</p>').join(''):'')+btn('Classifiche',()=>window.dynastyMenu()));
  }
  window.dynastyMenu=function(military=false,page=0){
   const d=ledger(),score=military?strength:wealth,rank=d.people.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
-  const rows=rank.slice(page*10,page*10+10).map((p,i)=>'<div class="line"><span>'+ (page*10+i+1)+'. '+p.name+'<small>'+p.org+' · '+fmt(score(p))+(military?' punti':' cr')+'</small></span>'+btn('Profilo',()=>profile(p))+'</div>').join('');
+  const rows=rank.slice(page*10,page*10+10).map((p,i)=>'<div class="line"><span>'+ (page*10+i+1)+'. '+p.name+'<small>'+p.org+' · '+fmt(score(p))+(military?' punti':' cr')+' · '+window.__military.describeHouse(p.id)+'</small></span>'+btn('Profilo',()=>profile(p))+'</div>').join('');
   openMenu('dynasties',()=>window.dynastyMenu(military,page),'<h2>Top 100 · '+(military?'Potenza militare':'Patrimonio')+'</h2>'+
-   btn('La mia famiglia',()=>window.familyMenu())+btn('Più ricchi',()=>window.dynastyMenu(false))+btn('Più potenti',()=>window.dynastyMenu(true))+rows+
+   btn('La mia famiglia',()=>window.familyMenu())+btn('Più ricchi',()=>window.dynastyMenu(false))+btn('Più potenti',()=>window.dynastyMenu(true))+btn('Custode dei leviatani',window.__leviathanGuardianMenu)+rows+
    (page?btn('Precedenti',()=>window.dynastyMenu(military,page-1)):'')+(page<9?btn('Successivi',()=>window.dynastyMenu(military,page+1)):'')+
    '<h3>Cronache recenti</h3>'+d.events.map(t=>'<p>'+t+'</p>').join(''));
  };

@@ -2329,8 +2329,6 @@ function withFrozenCivs(fn){
 }
 if(typeof evolveSocieties==='function'){const _ev=evolveSocieties;evolveSocieties=function(){return withFrozenCivs(_ev)}}
 if(typeof simulateWars==='function'){const _sw=simulateWars;simulateWars=function(){return withFrozenCivs(_sw)}}
-if(typeof orbitalDefenseProfile==='function'){const _odp=orbitalDefenseProfile;orbitalDefenseProfile=function(p){const r=_odp(p);if(!r)return r;
- const co=p?worldCompany(state.system,p):null;if(civVacant(r.enemy)||companyVacant(co))return {...r,hull:Math.round(r.hull*.7),shield:Math.round(r.shield*.7),power:Math.round(r.power*.75),count:Math.max(1,r.count-1),carrier:false};return r}}
 const _gdHero=groundDefense;
 groundDefense=function(si,pi,d){const v=_gdHero(si,pi,d),p=planetOf(si,pi);if(!p)return v;return civVacant(p.owner)||companyVacant(worldCompany(si,p))?Math.round(v*.7):v};
 /* morte in battaglia */
@@ -2622,22 +2620,20 @@ function canRaid(){
 let raidPending=null;
 function launchRaid(coalition){
  if(!canRaid())return;
- const f=fame(),fp=fleetPower(),threat=raidThreatHere();
- const pir=traffic.find(n=>n.role==='Pirata'&&!n.hidden);
- const allies=coalition?civs.map((c,i)=>({c,i})).filter(({c,i})=>!c.darkKey&&(state.rep[i]||0)<-30).slice(0,3):[];
- const count=coalition?2+allies.length:(Math.random()<.3?2:1);
- const k=coalition?1.25:1;
- close();if(typeof leaveEncounter==='function')leaveEncounter();
- deployBattle({kind:'pirate',id:pir?pir.id:null,enemy:-1,shipRole:'Pirata',npcSeed:Math.floor(Math.random()*999),
-  name:coalition?'Coalizione dei disperati'+(allies.length?' · con '+allies.map(a=>a.c.name).join(', '):''):'Incursione pirata',
-  color:coalition?'#ff6a4a':'#f4927b',count,
-  hull:Math.round((40+threat*.35+fp*.12)*k),shield:Math.round((12+threat*.06)*k),power:Math.round((11+threat*.07+fp*.03)*k),
-  reward:Math.round((coalition?420:90)+threat*3)});
- if(pir)pir.provoked=true;
+ const f=fame(),threat=raidThreatHere();
+ const pirates=systemTrafficContacts().filter(c=>c.n.role==='Pirata'&&dist(c,state)<1500);
+ if(!pirates.length)return;
+ const contacts=coalition?pirates:pirates.slice(0,1);
+ close();leaveEncounter();
+ deployBattle({kind:'pirate',id:contacts[0].n.id,enemy:-1,shipRole:'Pirata',
+  name:coalition?'Coalizione dei disperati':'Incursione pirata',color:'#e6a0a9',
+  enemyShips:contacts.map(pirateContactShip),reward:Math.round((coalition?420:90)+threat*3)});
+ for(const c of contacts)c.n.provoked=true;
  if(battle&&!battle.result){battle.raid=coalition?'coalition':'raid';f.raids++;if(coalition){f.coalitions++;f.unprovoked=0}}
+
 }
 function warnRaid(coalition){
- if(raidPending)return;
+ if(raidPending||!systemTrafficContacts().some(c=>c.n.role==='Pirata'&&dist(c,state)<1500))return;
  toast(coalition?'⚠️ Pirati disperati e nemici giurati si sono alleati contro di te!':'🏴‍☠️ Incursione pirata in arrivo: vogliono il tuo carico!');
  log(coalition?'⚠️ Una coalizione di disperati si muove contro '+hero().name:'🏴‍☠️ Navi pirata puntano verso la tua flotta');
  raidPending=setTimeout(()=>{raidPending=null;launchRaid(coalition)},2600);

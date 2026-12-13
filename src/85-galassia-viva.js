@@ -75,7 +75,7 @@
  function talk(r){r.met=1;const P=PERS[r.pers],first=r.talk<0;
   const news=r.log[0]&&day()-r.log[0].d<12?'<p><i>Ultime notizie su '+esc2(r.name)+': '+esc2(r.log[0].s)+'.</i></p>':'';
   let html='<h2>'+esc2(r.name)+' · '+esc2(r.org)+'</h2>'+portrait(r)+'<p>Casa '+esc2(r.house)+' · '+P.tag+' · '+r.age+' anni'+(r.spouse?' · sposato con '+esc2(r.spouse):'')+(r.kids&&r.kids.length?' · figli: '+r.kids.join(', '):'')+'</p>'+
-   '<p>«'+(first?'Finalmente ci conosciamo. Il mio nome gira quanto il tuo.':pickH(P.greet,day()+r.id))+' '+memoryLine(r)+'»</p>'+news+'<p>Rapporto: '+r.rel+'</p><div class="actions">';
+   '<p>«'+(first?'Finalmente ci conosciamo. Il mio nome gira quanto il tuo.':pickH(P.greet,day()+r.id))+' '+memoryLine(r)+'»</p>'+news+'<p>Rapporto: '+r.rel+' · '+window.__military.describeHouse(r.id)+'</p><div class="actions">';
   const today=r.talk===day(),races=L().race;
   html+=B('rvDrink','🥂 Offri da bere · 200 cr',today||state.credits<200)+B('rvRace','🏁 Sfida: chi arriva prima…',!!races)+B('rvFav','🤝 Chiedi un consiglio',r.rel<25||r.favor===day())+B('rvDuel','⚔️ Provoca')+'</div>';
   menu('rival:'+r.id,()=>talk(r),html,{
@@ -88,7 +88,12 @@
      ()=>{const S=realSys().filter(i=>!state.discovered.includes(i));if(!S.length)return null;const i=pick(S);discoverSystem(i);return 'C’è un sistema che non hai ancora visto: '+sysName(i)+'. Te l’ho segnato.'},
      ()=>{const l=window.__leviathans&&window.__leviathans().find(x=>['tessitrice','eco','cartografo','orologiaio','matrioska'].includes(x.k));return l?'A '+l.system+' c’è qualcosa che non è una balena. I miei lo chiamano «'+l.name+'».':null}];
     let s=null;for(const f of tips.sort(()=>Math.random()-.5)){s=f();if(s)break}toast('🤝 '+r.name+': «'+(s||'Non fidarti di Madama Sale.')+'»');talk(r)},
-   rvDuel:()=>{r.rel=Math.max(-100,r.rel-25);close();try{deployBattle({kind:'pirate',count:Math.max(2,Math.min(6,(people()[r.id]||{}).fleet||3)),hull:100,shield:30,power:Math.max(16,Math.round(fleetPower()*.3)),reward:3000,enemy:-1,name:r.org,color:'#e0c070',rivalId:r.id})}catch(e){}}})}
+   rvDuel:()=>{
+    if(!confirm('Provocare la casata di '+r.name+'? Risponderà con la propria flotta.'))return;
+    r.rel=Math.max(-100,r.rel-25);
+    window.__military.attackHouse(r.id,rivalPos(r));
+   }})}
+
  // la gara
  function checkRace(){const R=L().race;if(!R)return;const r=rivalOf(R.rid);if(!r){L().race=null;return}
   if(state.system===R.si&&day()<=R.due){state.credits+=2500;r.rel+=6;deed('race','ha battuto '+r.name+' nella corsa fino a '+sysName(R.si));toast('🏁 Sei arrivato prima di '+r.name+' a '+sysName(R.si)+' · +2.500 cr');rlog(r,'ha perso una corsa contro '+me());r.si=R.si;L().race=null}
