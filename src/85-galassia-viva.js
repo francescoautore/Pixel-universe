@@ -79,7 +79,7 @@
   const today=r.talk===day(),races=L().race;
   html+=B('rvDrink','🥂 Offri da bere · 200 cr',today||state.credits<200)+B('rvRace','🏁 Sfida: chi arriva prima…',!!races)+B('rvFav','🤝 Chiedi un consiglio',r.rel<25||r.favor===day())+B('rvDuel','⚔️ Attacca la casata')+'</div>';
   menu('rival:'+r.id,()=>talk(r),html,{
-   rvDrink:()=>{state.credits-=200;r.talk=day();r.rel=Math.min(100,r.rel+8);toast('🥂 '+r.name+': «'+pick(['Alla salute dei vivi.','A chi arriva secondo.','Che le stelle ci restino lontane.'])+'»');talk(r)},
+   rvDrink:()=>{state.credits-=200;r.talk=day();r.rel=Math.min(100,r.rel+8);window.__politicalAI?.observe('npc:'+r.id,'goodwill');toast('🥂 '+r.name+': «'+pick(['Alla salute dei vivi.','A chi arriva secondo.','Che le stelle ci restino lontane.'])+'»');talk(r)},
    rvRace:()=>{const S=realSys().filter(i=>i!==state.system),dest=S.sort((a,b)=>Math.abs(Math.hypot(systems[a].x-systems[state.system].x,systems[a].y-systems[state.system].y)-6000)-Math.abs(Math.hypot(systems[b].x-systems[state.system].x,systems[b].y-systems[state.system].y)-6000))[0];
     const due=day()+3+Math.floor(Math.random()*3);L().race={rid:r.id,si:dest,due,start:day()};r.rel+=2;if(!state.discovered.includes(dest))try{discoverSystem(dest)}catch(e){}
     toast('🏁 '+r.name+': «Chi arriva prima a '+sysName(dest)+'. Io ci sarò al giorno '+due+'. Posta: 2.500 crediti.»');close()},
@@ -96,7 +96,7 @@
 
  // la gara
  function checkRace(){const R=L().race;if(!R)return;const r=rivalOf(R.rid);if(!r){L().race=null;return}
-  if(state.system===R.si&&day()<=R.due){state.credits+=2500;r.rel+=6;deed('race','ha battuto '+r.name+' nella corsa fino a '+sysName(R.si));toast('🏁 Sei arrivato prima di '+r.name+' a '+sysName(R.si)+' · +2.500 cr');rlog(r,'ha perso una corsa contro '+me());r.si=R.si;L().race=null}
+  if(state.system===R.si&&day()<=R.due){state.credits+=2500;r.rel+=6;window.__politicalAI?.observe('npc:'+r.id,'goodwill');deed('race','ha battuto '+r.name+' nella corsa fino a '+sysName(R.si));toast('🏁 Sei arrivato prima di '+r.name+' a '+sysName(R.si)+' · +2.500 cr');rlog(r,'ha perso una corsa contro '+me());r.si=R.si;L().race=null}
   else if(day()>R.due){state.credits=Math.max(0,state.credits-2500);toast('🏁 '+r.name+' è arrivato prima a '+sysName(R.si)+' · −2.500 cr');rlog(r,'ha vinto una corsa contro '+me());r.si=R.si;L().race=null}}
 
  /* ═════ 11 · inviti ═════ */

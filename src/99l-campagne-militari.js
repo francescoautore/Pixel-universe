@@ -123,6 +123,7 @@
 
  const notify=msg=>{log(msg);toast(msg)};
  function beginRetaliation(key){
+  window.__politicalAI?.observe(key,'attack');
   if(active(key))return;
   endHostilities(key);
   const f=front(key);
@@ -461,6 +462,22 @@
    if(!active(key)||state.credits<cost){toast('Servono '+fmt(cost)+' cr per la tregua');return}
    if(!confirm('Firmare una tregua con '+p.org+' per '+fmt(cost)+' cr?'))return;
    state.credits-=cost;p.cash+=cost;endHostilities(key);save(0,false);return true;
+  },
+  campaign:key=>{
+   const f=state.military?.fronts[key];
+   return active(key)&&f?{defeats:f.defeats||0,ships:f.ships.length+(f.wave?.ships.length||0)}:null;
+  },
+  acceptTruce(key,price){
+   if(!active(key)||state.credits<price)return false;
+   state.credits-=price;fund(key,price);
+   if(companyKey(key)){company(key).playerWar=false;company(key).rep=Math.max(-10,company(key).rep)}
+   else if(!houseKey(key)){
+    delete expansion().playerWars[civId(key)];
+    playerTreatyRecord(civId(key)).peace=true;
+    improvePlayerStanding(civId(key),8);
+   }
+   endHostilities(key);
+   return true;
   },
   houseHostile:id=>active(keyFor(id,true)),
   companyHostile:id=>active('company:'+id),
