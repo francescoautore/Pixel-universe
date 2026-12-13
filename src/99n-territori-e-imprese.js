@@ -24,7 +24,10 @@
   if(!refresh&&state===previousState&&state.day===previousDay&&state.playtime===previousFrame)return holdings;
   previousFrame=state.playtime;
   ensureCompanyHoldings();
-  const companies=companyCatalog.map(([id,name,leader],house)=>({id,name,leader,house,worlds:companyWorlds(companyState(id))}));
+  const companies=companyCatalog.map(([id,name,leader],house)=>{
+   const business=companyState(id);
+   return {id,name,leader,house,product:business.product,worlds:companyWorlds(business)};
+  });
   const revision=companies.map(c=>c.id+':'+c.worlds.join(',')).join('|');
   if(state===previousState&&state.day===previousDay&&revision===previousRevision)return holdings;
   previousState=state;previousDay=state.day;previousRevision=revision;
@@ -43,7 +46,7 @@
    if(companyCatalog[p.id]&&attached.has(companyCatalog[p.id][0]))continue;
    const planet=window.dynastyEnterpriseWorld(p);
    if(planet&&!ownedPlanet(p.home,planet)){
-    add(worldKey(p.home,planet),{name:p.org,leader:p.name,house:p.id});
+    add(worldKey(p.home,planet),{name:p.org,leader:p.name,house:p.id,product:p.kind===0?'ships':p.kind===1?'mine':'goods'});
    }
   }
   return holdings;
@@ -52,6 +55,80 @@
   if(p.gone||p.population<=0||ownedPlanet(si,p))return [];
   return sites.get(worldKey(si,p))||[];
  }
+ function plantArt(c,kind,large){
+  c.fillStyle='#242937';c.fillRect(-10,-5,20,11);
+  c.fillStyle='#6d6460';c.fillRect(-9,-4,18,8);
+  c.fillStyle='#312e3a';c.fillRect(-8,2,16,2);
+  if(kind==='ships'||kind==='modules'){
+   c.fillStyle='#4b6578';c.fillRect(-8,-4,10,6);
+   c.fillStyle='#afd2d9';c.fillRect(-8,-4,10,2);
+   c.fillStyle='#dfb26c';c.fillRect(-6,-1,6,2);
+   c.fillStyle='#d5ccb2';c.fillRect(4,-3,4,5);
+   c.fillStyle='#6f7989';c.fillRect(5,-4,2,7);
+  }else if(kind==='mine'){
+   c.fillStyle='#504650';c.fillRect(-8,-4,10,6);
+   c.fillStyle='#e2b275';c.fillRect(-7,-3,7,3);
+   c.fillStyle='#4d454a';c.fillRect(-5,-2,3,2);
+   c.fillStyle='#b8c2c8';c.fillRect(3,-4,5,6);
+   c.fillStyle='#5e7086';c.fillRect(4,-3,3,5);
+  }else{
+   c.fillStyle='#788d9d';c.fillRect(-8,-4,11,6);
+   c.fillStyle='#d3e2d4';c.fillRect(-8,-4,3,2);c.fillRect(-4,-4,3,2);c.fillRect(0,-4,3,2);
+   c.fillStyle='#d79a5c';c.fillRect(-7,0,9,1);
+   c.fillStyle='#a5ada3';c.fillRect(5,-5,3,7);
+   c.fillStyle='#e8a482';c.fillRect(5,-5,3,1);
+  }
+  c.fillStyle='#ffdc86';
+  c.fillRect(-8,4,1,1);c.fillRect(7,4,1,1);
+  if(large){
+   c.fillRect(-2,4,1,1);c.fillRect(2,4,1,1);
+   c.fillStyle='#424152';c.fillRect(-11,-1,2,2);c.fillRect(9,-1,2,2);
+  }
+ }
+ const paint=paintPlanet;
+ paintPlanet=function(c,system,p,x,y,r,phase=planetRotationPhase()){
+  const result=paint.apply(this,arguments);
+  if(c!==ctx&&c!==ex)return result;
+  const si=typeof system==='number'?system:system.id;
+  const zoom=c===ctx?state.zoom:1,screenRadius=r*zoom;
+  if(screenRadius<11||p.atmosphereOnly)return result;
+  const enterprises=entriesAt(si,p);
+  if(!enterprises.length)return result;
+  const large=screenRadius>=40,unit=Math.max(.31/zoom,r*(large ? .027 : .039));
+  const rotation=phase/planetRotationFrames*Math.PI*2;
+  c.save();
+  c.beginPath();c.arc(x,y,r*.975,0,Math.PI*2);c.clip();
+  // Le zone industriali ruotano con la superficie. Più distretti rendono leggibile il pianeta da ogni lato.
+  for(const [index,entry] of enterprises.entries()){
+   const seed=worldSeed(si,p.id)+entry.house*193;
+   for(let site=0;site<3;site++){
+    const longitude=rand(seed)*Math.PI*2+site*(Math.PI*2/3)-rotation;
+    const latitude=(rand(seed+site*701+9)-.5)*1.25;
+    const horizontal=Math.cos(latitude),depth=horizontal*Math.cos(longitude);
+    if(depth<.29)continue;
+    const px=x+r*horizontal*Math.sin(longitude),py=y+r*Math.sin(latitude);
+    c.save();c.translate(px,py);c.scale(unit*Math.max(.52,depth),unit);
+    c.globalAlpha=Math.min(1,.54+depth*.65);
+    plantArt(c,entry.product,large);
+    c.restore();
+   }
+  }
+  c.restore();
+  return result;
+ };
+ const orbit=drawEncounter;
+ drawEncounter=function(){
+  const result=orbit.apply(this,arguments);
+  if(encounterKind!=='planet'||!encounter.classList.contains('show'))return result;
+  const planet=current().planets[encounterId];
+  if(!planet)return result;
+  const entries=entriesAt(state.system,planet);
+  if(entries.length){
+   const names=entries.slice(0,2).map(e=>e.name).join(' · ');
+   $('encInfo').textContent=planet.name+' · 🏭 '+names+(entries.length>2?' +'+(entries.length-2):'');
+  }
+  return result;
+ };
  function enemyAt(si,p,entries){
   const military=window.__military;
   if(military.occupying(worldKey(si,p)))return true;
@@ -76,7 +153,7 @@
   if(entries.length){
    const ix=x+Math.max(r*.78,15*u),iy=y-r-9*u;
    factory(c,ix,iy,u);
-   if(r/u>20){
+   if(r/u>=13){
     c.font=10*u+'px monospace';c.textAlign='left';c.fillStyle=GOLD; c.strokeStyle=INK;c.lineWidth=3*u;
     const label=entries[0].name+(entries.length>1?' +'+(entries.length-1):'');
     c.strokeText(label,ix+11*u,iy+3*u,143*u);c.fillText(label,ix+11*u,iy+3*u,143*u);
@@ -129,7 +206,8 @@
    if(p){
     const entries=entriesAt(state.system,p,buildingSites(true));
     if(entries.length){
-     html+='<h3>Imprese sul pianeta</h3>'+entries.map(e=>'<p>🏭 '+escapeBattleText(e.name)+' · '+escapeBattleText(e.leader)+'</p>').join('');
+     html+='<h3>Imprese sul pianeta</h3>'+entries.map(e=>'<p>🏭 '+escapeBattleText(e.name)+' · '+escapeBattleText(e.leader)+'</p>').join('')+
+      '<div class="chips">'+btn('Osserva le fabbriche in orbita',()=>enterEncounter('planet',p.id))+'</div>';
     }
     if(enemyAt(state.system,p,entries))html+='<p style="color:#ff8793">▲ Pianeta nemico</p>';
    }
