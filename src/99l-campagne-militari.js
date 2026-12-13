@@ -14,23 +14,45 @@
  const keyFor=(id,house=false)=>(house?'npc:':'civ:')+id;
  const civId=key=>Number(key.split(':')[1]);
  const houseKey=key=>key.startsWith('npc:');
+ const companyKey=key=>key.startsWith('company:');
+ const privateKey=key=>houseKey(key)||companyKey(key);
+ const companyId=key=>key.slice(8);
+ const company=key=>companyState(companyId(key));
  const person=key=>window.dynastyPeople()[civId(key)];
  const power=types=>types.reduce((sum,tier)=>sum+CLASSES[tier].points,0);
  const fmt=n=>Math.round(n).toLocaleString('it-IT');
- const active=key=>houseKey(key)?!!record().fronts[key]?.hostile:!!expansion().playerWars?.[civId(key)];
- function faction(key){
-  if(houseKey(key))return systems[person(key).home]?.owner??-1;
-  return civId(key);
+ const active=key=>state.military?.fronts[key]?.retaliating===true&&
+  (houseKey(key)|| (companyKey(key)?company(key)?.playerWar:expansion().playerWars?.[civId(key)]===true));
+ function homeOf(key){
+  if(companyKey(key))return companyCatalog.find(row=>row[0]===companyId(key))[4];
+  return houseKey(key)?person(key).home:civs[civId(key)].capital;
  }
- function militaryName(key){return houseKey(key)?person(key).org:civs[civId(key)].name}
- function wealthOf(key){return Math.max(0,houseKey(key)?person(key).cash:civs[civId(key)].wealth)}
+ function faction(key){return privateKey(key)?systems[homeOf(key)]?.owner??-1:civId(key)}
+ function militaryName(key){
+  if(companyKey(key))return companyCatalog.find(row=>row[0]===companyId(key))[1];
+  return houseKey(key)?person(key).org:civs[civId(key)].name;
+ }
+ function wealthOf(key){
+  return Math.max(0,companyKey(key)?company(key).treasury:houseKey(key)?person(key).cash:civs[civId(key)].wealth);
+ }
  function fund(key,amount){
-  if(houseKey(key))person(key).cash+=amount;
+  if(companyKey(key))company(key).treasury+=amount;
+  else if(houseKey(key))person(key).cash+=amount;
   else civs[civId(key)].wealth+=amount;
+ }
+ function changeFleet(key,amount){
+  if(privateKey(key)){
+   const owner=companyKey(key)?company(key):person(key);
+   owner.fleet=Math.max(0,owner.fleet+amount);
+  }else{
+   const civ=civs[civId(key)];
+   civ.fleetStrength=Math.max(0,civ.fleetStrength+amount*(amount<0?2:1));
+  }
  }
  function ceiling(key){
   const wealth=wealthOf(key);
-  const thresholds=houseKey(key)?[150000,1000000,5000000,25000000,65000000]:[260,480,780,1350,2300];
+  const thresholds=companyKey(key)?[1500,3500,7500,15000,30000]:
+   houseKey(key)?[150000,1000000,5000000,25000000,65000000]:[260,480,780,1350,2300];
   return thresholds.filter(value=>wealth>=value).length;
  }
  function shipTier(top,index){
@@ -41,16 +63,15 @@
   return Array.from({length:count},(_,i)=>shipTier(quality,i));
  }
  function initialCount(key){
-  if(houseKey(key))return Math.min(96,Math.max(0,person(key).fleet));
+  if(privateKey(key))return Math.min(96,Math.max(0,(companyKey(key)?company(key):person(key)).fleet));
   return Math.max(8,Math.min(48,Math.round((civs[civId(key)].fleetStrength||0)*.46)));
  }
  function front(key){
   return record().fronts[key]??={ships:roster(initialCount(key),ceiling(key)),next:state.day+2,sorties:0};
  }
- function npcRoster(id){
-  const key=keyFor(id,true),f=front(key),p=person(key);
-  // I cantieri e le perdite delle imprese usano il bilancio delle dinastie già esistente.
-  const available=Math.max(0,Math.min(96,p.fleet)-(f.wave?.ships.length||0));
+ function privateRoster(key){
+  const f=front(key);
+  const available=Math.max(0,initialCount(key)-(f.wave?.ships.length||0));
   while(f.ships.length<available)f.ships.push(shipTier(ceiling(key),f.ships.length));
   if(f.ships.length>available)f.ships.length=available;
   return f.ships;
@@ -98,42 +119,89 @@
   const add=(fac,detail)=>traffic.push({id:traffic.length,role:'Militare',faction:fac,...detail,
    from:0,to:0,progress:0,hp:95,loot:45,cooldown:0});
   if(eclipse!=null&&!traffic.some(n=>n.frontierDispatch===eclipse))add(eclipse,{frontierDispatch:eclipse});
-  for(const [id,,,,home] of companyCatalog.filter(([id])=>companyState(id).playerWar).slice(0,3)){
-   if(!traffic.some(n=>n.frontierCompany===id))add(systems[home].owner,{frontierCompany:id});
-  }
  };
 
  const notify=msg=>{log(msg);toast(msg)};
- function begin(key){
+ function beginRetaliation(key){
+  if(active(key))return;
+  endHostilities(key);
   const f=front(key);
-  f.hostile=true;f.defeats=0;
+  if(companyKey(key))company(key).playerWar=true;
+  f.retaliating=true;f.defeats=0;
   f.next=state.day+2;
-  delete record().subjugated[key];
+  notify('⚔️ '+militaryName(key)+' mobilita la flotta in risposta al tuo attacco');
+  save(0,false);
  }
- const authorize=authorizeHostility;
- authorizeHostility=function(fac){
-  const key=keyFor(fac),was=active(key);
-  const result=authorize.apply(this,arguments);
-  if(result&&civs[fac]&&!was){
-   begin(key);
-   notify('⚔️ '+civs[fac].name+' richiama la flotta e apre i cantieri militari');
-   save(0,false);
+ // Il solo stato diplomatico di guerra non costituisce un attacco.
+ const assaultKinds=new Set(['orbital','contact','seatGuard','megastation']);
+ const deploy=deployBattle;
+ deployBattle=function(config){
+  const before=battle,result=deploy.apply(this,arguments),b=battle;
+  if(b&&b!==before&&!b.result&&assaultKinds.has(b.kind)){
+   if(civs[b.enemy]&&expansion().playerWars?.[b.enemy])beginRetaliation(keyFor(b.enemy));
+   const planet=b.kind==='orbital'&&systems[b.system]?.planets[b.planetId];
+   const business=planet&&worldCompany(b.system,planet);
+   if(business)beginRetaliation('company:'+business);
   }
   return result;
  };
+ const fire=firePlanetWeapon;
+ firePlanetWeapon=function(p){
+  const owner=p?.owner,population=p?.population,gone=p?.gone;
+  const business=p&&worldCompany(state.system,p);
+  const result=fire.apply(this,arguments);
+  if(p&&p.owner===-1&&p.population===0&&(owner!==p.owner||population!==p.population||gone!==p.gone)){
+   if(civs[owner]&&expansion().playerWars?.[owner])beginRetaliation(keyFor(owner));
+   if(business)beginRetaliation('company:'+business);
+  }
+  return result;
+ };
+ const raid=raidCompany;
+ raidCompany=function(id){
+  const target=companyState(id),stock=target?.stock;
+  const result=raid.apply(this,arguments);
+  if(target?.stock<stock){beginRetaliation('company:'+id);companyMenu(id)}
+  return result;
+ };
+ const ceasefire=companyPeace;
+ companyPeace=function(id){
+  const result=ceasefire.apply(this,arguments),key='company:'+id;
+  if(!active(key)&&state.military?.fronts[key]?.retaliating){
+   endHostilities(key);save(0,false);companyMenu(id);
+  }
+  return result;
+ };
+ const borderEnemy=frontierEnemy;
+ frontierEnemy=function(si,fac,company){
+  if(company)return active('company:'+company)&&borderEnemy.apply(this,arguments);
+  if(fac===-1||(fac===frontierFaction()&&frontierArm.includes(si)&&eclipseNextSystem()===si)){
+   return borderEnemy.apply(this,arguments);
+  }
+  return active(keyFor(fac))&&borderEnemy.apply(this,arguments);
+ };
+ // Le incursioni di pirati e storia usano ancora la difesa passiva. Le spedizioni si risolvono qui.
+ const needs=defenseNeed;
+ defenseNeed=function(key){
+  const report=needs.apply(this,arguments);
+  if(!report)return report;
+  const navy='Flotta '+civs[systems[report.si].owner]?.name;
+  report.reports=report.reports.filter(([name])=>name!==navy&&!companyCatalog.some(row=>row[1]===name));
+  report.threat=Math.ceil(report.reports.reduce((sum,[,power])=>sum+power,0));
+  report.request=Math.max(0,report.threat-report.existing)*18;
+  return report;
+ };
  function build(key,f){
-  const rich=ceiling(key),cash=wealthOf(key),house=houseKey(key);
+  const rich=ceiling(key),cash=wealthOf(key),house=houseKey(key),business=companyKey(key);
   let budget=Math.min(cash,Math.max(house?0:CLASSES[0].cost,Math.floor(cash*(house?.025:.18))));
-  const cap=house?96:54;
+  const cap=house?96:business?60:54;
   const rate=house?2+rich:1+Math.ceil(rich/2);
   let built=0;
   for(let i=0;i<rate&&f.ships.length+(f.wave?.ships.length||0)<cap;i++){
-   const tier=shipTier(rich,state.day+i),cost=CLASSES[tier].cost*(house?160:1);
+   const tier=shipTier(rich,state.day+i),cost=CLASSES[tier].cost*(house?160:business?12:1);
    if(cost>budget)break;
    fund(key,-cost);budget-=cost;f.ships.push(tier);built++;
   }
-  if(house)person(key).fleet+=built;
-  else civs[civId(key)].fleetStrength+=built;
+  changeFleet(key,built);
  }
  function coloniesAt(si){
   return state.owned.filter(key=>{
@@ -147,7 +215,7 @@
  }
  function targetOf(key,f){
   const candidate=[...new Set(state.owned.map(planet=>Number(planet.split(':')[0])))];
-  const home=systems[houseKey(key)?person(key).home:civs[civId(key)].capital]||current();
+  const home=systems[homeOf(key)]||current();
   const options=candidate.map(si=>{
    const keys=coloniesAt(si).filter(planet=>!record().protectorates[planet]);
    const distance=dist(home,systems[si]),yearsSince=state.day-(f.repulsed?.[si]??-100);
@@ -188,11 +256,7 @@
  function resolve(key,f,ships,outcome){
   const wave=f.wave;
   const losses=wave.ships.length-ships.length;
-  if(houseKey(key))person(key).fleet=Math.max(0,person(key).fleet-losses);
-  else {
-   const civ=civs[civId(key)];
-   civ.fleetStrength=Math.max(0,civ.fleetStrength-losses*2);
-  }
+  changeFleet(key,-losses);
   f.ships.push(...ships);
   delete f.wave;
   f.next=state.day+2;
@@ -203,7 +267,8 @@
     if(record().protectorates[p]?.key===key)delete record().protectorates[p];
    }
    if(f.defeats>=3&&f.ships.length<6){
-    if(!houseKey(key)){
+    if(companyKey(key)){company(key).playerWar=false;company(key).rep=-8}
+    else if(!houseKey(key)){
      delete expansion().playerWars[civId(key)];
      playerTreatyRecord(civId(key)).peace=true;
     }
@@ -225,7 +290,8 @@
   const f=record().fronts[key];
   if(f){
    if(f.wave){f.ships.push(...f.wave.ships);delete f.wave}
-   f.hostile=false;
+   delete f.hostile;
+   delete f.retaliating;
   }
   for(const [planet,v] of Object.entries(record().protectorates)){
    if(v.key===key)delete record().protectorates[planet];
@@ -245,11 +311,9 @@
   }
  }
  function campaignDay(){
-  for(const id of Object.keys(expansion().playerWars||{})){
-   if(civs[id]&&expansion().playerWars[id])front(keyFor(id));
-  }
   for(const [key,f] of Object.entries(record().fronts)){
-   if(!active(key)){if(f.hostile||f.wave)endHostilities(key);continue}
+   if(!active(key)){if(f.hostile||f.retaliating||f.wave)endHostilities(key);continue}
+   if(privateKey(key))privateRoster(key);
    build(key,f);
    if(f.wave&&state.day>=f.wave.deadline){
     if(f.wave.colony)resolveRemote(key,f);
@@ -282,7 +346,7 @@
   const hero=window.__heroTest?.hero?.();
   if(hero&&(hero.adrift||hero.cloning||!hero.alive))return r;
   for(const [key,f] of Object.entries(record().fronts)){
-   if(f.wave?.si===state.system&&state.day>=f.wave.arrives){battleForWave(key);break}
+   if(active(key)&&f.wave?.si===state.system&&state.day>=f.wave.arrives){battleForWave(key);break}
   }
   return r;
  };
@@ -300,15 +364,14 @@
     if(outcome==='retreat'&&survivors.length){
      f.wave.ships=survivors;f.wave.arrives=state.day+1;
      const lost=b.enemies.length-survivors.length;
-     if(houseKey(b.militaryKey))person(b.militaryKey).fleet=Math.max(0,person(b.militaryKey).fleet-lost);
-     else civs[b.enemy].fleetStrength=Math.max(0,civs[b.enemy].fleetStrength-lost*2);
+     changeFleet(b.militaryKey,-lost);
     }else resolve(b.militaryKey,f,survivors,outcome==='retreat'?'victory':outcome);
    }
   }
   return finish.apply(this,arguments);
  };
  function describe(key){
-  const f=front(key),ships=houseKey(key)?npcRoster(civId(key)):f.ships;
+  const f=front(key),ships=privateKey(key)?privateRoster(key):f.ships;
   const dispatched=f.wave?.ships||[],all=[...ships,...dispatched];
   return all.length+' navi militari · '+fmt(power(all))+' punti flotta';
  }
@@ -320,7 +383,9 @@
      if(protector.key===key)delete record().protectorates[planet];
     }
     delete record().subjugated[key];f.next=state.day+2;save(0,false);
-    if(houseKey(key))window.dynastyMenu(true);else showSociety(civId(key));
+    if(companyKey(key))companyMenu(companyId(key));
+    else if(houseKey(key))window.dynastyMenu(true);
+    else showSociety(civId(key));
    }):'');
   if(!active(key))return '';
   return wave?'<p>Offensiva verso '+escapeBattleText(systems[wave.si].name)+' · '+wave.ships.length+' navi · giorno '+wave.arrives+'</p>'+
@@ -329,13 +394,10 @@
  }
  function attackHouse(id,starts){
   if(battle&&!battle.result)return;
-  const key=keyFor(id,true),p=person(key),f=front(key),before=f.hostile;
-  const ships=npcRoster(id);
+  const key=keyFor(id,true),p=person(key);
+  const ships=privateRoster(key);
   if(!ships.length){toast('La casata non ha navi operative');return}
-  if(!before){
-   begin(key);
-   notify('⚔️ '+p.org+' mobilita i propri cantieri');
-  }
+  const before=battle;
   close();
   const fac=faction(key),enemyShips=formationOf(ships.slice(0,18),fac);
   if(starts){
@@ -343,7 +405,7 @@
   }
   deployBattle({kind:'dynasty',dynastyId:id,id:17000+id,enemy:fac,enemyShips,
    militaryKey:key,name:p.org,reward:0,color:civs[fac]?.color||'#b9dbfb'});
-  save(0,false);
+  if(battle&&battle!==before&&battle.kind==='dynasty')beginRetaliation(key);
  }
  function houseLoss(id,losses){
   const f=front(keyFor(id,true));
@@ -352,7 +414,7 @@
  const diplomacyMenu=diplomacy;
  diplomacy=function(id,kind){
   const r=diplomacyMenu.apply(this,arguments),key=keyFor(id);
-  if(kind==='peace'&&!active(key)&&record().fronts[key]?.hostile){endHostilities(key);save(0,false);showSociety(id)}
+  if(kind==='peace'&&!active(key)&&record().fronts[key]?.retaliating){endHostilities(key);save(0,false);showSociety(id)}
   return r;
  };
  const open=openMenu;
@@ -360,6 +422,9 @@
   if(typeof id==='string'&&id.startsWith('showSociety:')){
    const key=keyFor(Number(id.slice(12)));
    html+='<h3>Forze militari</h3><p>'+describe(key)+'</p>'+status(key);
+  }
+  if(typeof id==='string'&&id.startsWith('company:')){
+   html+='<h3>Forze militari</h3><p>'+describe(id)+'</p>'+status(id);
   }
   if(typeof id==='string'&&id.startsWith('showColony:')){
    const p=record().protectorates[id.slice(11)];
@@ -397,6 +462,12 @@
    if(!confirm('Firmare una tregua con '+p.org+' per '+fmt(cost)+' cr?'))return;
    state.credits-=cost;p.cash+=cost;endHostilities(key);save(0,false);return true;
   },
-  houseHostile:id=>active(keyFor(id,true))
+  houseHostile:id=>active(keyFor(id,true)),
+  companyHostile:id=>active('company:'+id),
+  civHostile:id=>active(keyFor(id)),
+  occupying:key=>{
+   const occupation=state.military?.protectorates[key];
+   return !!occupation&&active(occupation.key);
+  }
  };
 })();

@@ -77,7 +77,7 @@
   let html='<h2>'+esc2(r.name)+' · '+esc2(r.org)+'</h2>'+portrait(r)+'<p>Casa '+esc2(r.house)+' · '+P.tag+' · '+r.age+' anni'+(r.spouse?' · sposato con '+esc2(r.spouse):'')+(r.kids&&r.kids.length?' · figli: '+r.kids.join(', '):'')+'</p>'+
    '<p>«'+(first?'Finalmente ci conosciamo. Il mio nome gira quanto il tuo.':pickH(P.greet,day()+r.id))+' '+memoryLine(r)+'»</p>'+news+'<p>Rapporto: '+r.rel+' · '+window.__military.describeHouse(r.id)+'</p><div class="actions">';
   const today=r.talk===day(),races=L().race;
-  html+=B('rvDrink','🥂 Offri da bere · 200 cr',today||state.credits<200)+B('rvRace','🏁 Sfida: chi arriva prima…',!!races)+B('rvFav','🤝 Chiedi un consiglio',r.rel<25||r.favor===day())+B('rvDuel','⚔️ Provoca')+'</div>';
+  html+=B('rvDrink','🥂 Offri da bere · 200 cr',today||state.credits<200)+B('rvRace','🏁 Sfida: chi arriva prima…',!!races)+B('rvFav','🤝 Chiedi un consiglio',r.rel<25||r.favor===day())+B('rvDuel','⚔️ Attacca la casata')+'</div>';
   menu('rival:'+r.id,()=>talk(r),html,{
    rvDrink:()=>{state.credits-=200;r.talk=day();r.rel=Math.min(100,r.rel+8);toast('🥂 '+r.name+': «'+pick(['Alla salute dei vivi.','A chi arriva secondo.','Che le stelle ci restino lontane.'])+'»');talk(r)},
    rvRace:()=>{const S=realSys().filter(i=>i!==state.system),dest=S.sort((a,b)=>Math.abs(Math.hypot(systems[a].x-systems[state.system].x,systems[a].y-systems[state.system].y)-6000)-Math.abs(Math.hypot(systems[b].x-systems[state.system].x,systems[b].y-systems[state.system].y)-6000))[0];
@@ -89,7 +89,7 @@
      ()=>{const l=window.__leviathans&&window.__leviathans().find(x=>['tessitrice','eco','cartografo','orologiaio','matrioska'].includes(x.k));return l?'A '+l.system+' c’è qualcosa che non è una balena. I miei lo chiamano «'+l.name+'».':null}];
     let s=null;for(const f of tips.sort(()=>Math.random()-.5)){s=f();if(s)break}toast('🤝 '+r.name+': «'+(s||'Non fidarti di Madama Sale.')+'»');talk(r)},
    rvDuel:()=>{
-    if(!confirm('Provocare la casata di '+r.name+'? Risponderà con la propria flotta.'))return;
+    if(!confirm('Attaccare la casata di '+r.name+'? Risponderà con la propria flotta.'))return;
     r.rel=Math.max(-100,r.rel-25);
     window.__military.attackHouse(r.id,rivalPos(r));
    }})}
@@ -182,10 +182,11 @@
  if(typeof draw==='function'){const _d=draw;draw=function(){_d.apply(this,arguments);marks.length=0;
   try{const t=performance.now()/1000;
    if(state.mode==='system'){const cam=systemCameraCenter(),z=state.zoom;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
-    for(const r of rivals()){if(r.si!==state.system||!r.alive)continue;const p=rivalPos(r),sx=(p.x-cam.x)*z+W/2,sy=(p.y-cam.y)*z+H/2,s=Math.max(14,60*z*Math.min(4,typeof shipClassScale==='function'?shipClassScale(r.ship)||1:1));if(sx<-80||sy<-80||sx>W+80||sy>H+80)continue;
+    for(const r of rivals()){if(r.si!==state.system||!r.alive||(battle&&!battle.result&&battle.dynastyId===r.id))continue;const p=rivalPos(r),sx=(p.x-cam.x)*z+W/2,sy=(p.y-cam.y)*z+H/2,s=Math.max(14,60*z*Math.min(4,typeof shipClassScale==='function'?shipClassScale(r.ship)||1:1));if(sx<-80||sy<-80||sx>W+80||sy>H+80)continue;
      let spr=null;try{spr=spriteForShip({type:r.ship,name:r.org})}catch(e){}
      ctx.save();ctx.translate(sx,sy);ctx.rotate(p.a+Math.PI/2);if(spr)ctx.drawImage(spr,-s/2,-s*.58,s,s*1.17);else{ctx.fillStyle='#e0c070';ctx.beginPath();ctx.moveTo(0,-s/2);ctx.lineTo(s/3,s/2);ctx.lineTo(-s/3,s/2);ctx.fill()}ctx.restore();
-     ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle=r.rel<-20?'rgba(255,140,110,.95)':'rgba(240,215,150,.95)';ctx.fillText('👤 '+r.name+' · '+r.org,sx,sy-s*.7-4);marks.push({r,x:sx,y:sy,rad:Math.max(28,s),wx:p.x,wy:p.y})}
+     window.__territoryMarkers?.famousShip(ctx,sx,sy-s*.7,r);
+     marks.push({r,x:sx,y:sy,rad:Math.max(28,s),wx:p.x,wy:p.y})}
     ctx.restore()}
    else if(state.mode==='galaxy'){const z=state.galaxyZoom,ox=W/2-state.galaxyX*z,oy=H/2-state.galaxyY*z;ctx.save();ctx.font='12px sans-serif';ctx.textAlign='center';
     for(const v of L().invites){if(v.done)continue;const s=systems[v.si];if(s)ctx.fillText(KIND[v.kind][0],ox+s.x*z,oy+s.y*z-12)}
