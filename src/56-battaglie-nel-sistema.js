@@ -7,15 +7,15 @@
      ripiegano dietro una copertura quando sono gravemente danneggiate e poi rientrano. I nemici a pezzi possono
      fuggire dal sistema: contano come sconfitti. */
 (function(){
- const ARENA=3600,TAU=Math.PI*2;
+ const MIN_ARENA=3600,TAU=Math.PI*2;
  const sysBattle=b=>!!b&&b.view==='system';
  const off=b=>({x:b.anchor.x-combatWidth/2,y:b.anchor.y-combatHeight/2});
  const toWorld=(b,u)=>{const o=off(b);return {x:o.x+u.x,y:o.y+u.y}};
  /* ── ostacoli del sistema in coordinate dell'arena ── */
  function obstacles(b){
   if(b.obsAt!=null&&b.time-b.obsAt<.25)return b.obs;
-  const o=off(b),list=[],sys=current(),near=(x,y,r)=>Math.abs(x-o.x-ARENA/2)<ARENA/2+r&&Math.abs(y-o.y-ARENA/2)<ARENA/2+r;
-  try{const r=sunRadiusFor(sys)*(80/52);if(near(0,0,r))list.push({x:-o.x,y:-o.y,r,kind:'star'})}catch(e){}
+  const o=off(b),list=[],sys=current(),near=(x,y,r)=>Math.abs(x-b.anchor.x)<combatWidth/2+r&&Math.abs(y-b.anchor.y)<combatHeight/2+r;
+  try{const r=sunRadiusFor(sys)*(80/52);if(b.kind!=='megastation'&&near(0,0,r))list.push({x:-o.x,y:-o.y,r,kind:'star'})}catch(e){}
   try{for(const p of activePlanets(sys)){const q=planetPos(p),r=p.size*systemPlanetScale;if(near(q.x,q.y,r))list.push({x:q.x-o.x,y:q.y-o.y,r,kind:'planet',col:p.color||null})}}catch(e){}
   try{for(const a of asteroids())if(a&&a.pos&&near(a.pos.x,a.pos.y,a.size))list.push({x:a.pos.x-o.x,y:a.pos.y-o.y,r:a.size*.9,kind:'rock'})}catch(e){}
   try{const st=stationPos();if(near(st.x,st.y,40))list.push({x:st.x-o.x,y:st.y-o.y,r:36,kind:'station'})}catch(e){}
@@ -31,21 +31,33 @@
  deployBattle=function(config){
   if(battle&&!battle.result)return _deploy.apply(this,arguments);
   const remote=config.kind==='base'&&config.id!==state.system&&systems[config.id];
-  combatWidth=remote?576:ARENA;combatHeight=remote?304:ARENA;
+  const spread=(config.enemyShips||[]).reduce((max,u)=>{
+   const p=u.worldStart;
+   return p?Math.max(max,Math.abs(p.x-state.x),Math.abs(p.y-state.y)):max;
+  },0);
+  const size=Math.max(MIN_ARENA,Math.ceil(spread*2+640));
+  combatWidth=remote?576:size;combatHeight=remote?304:size;
   const r=_deploy.apply(this,arguments);
   try{if(battle&&sysBattle(battle)&&!battle.placed)place(battle,config)}catch(e){console.error(e)}
   return r;
  };
  function place(b,config){
   b.placed=true;
-  const C=ARENA/2,z=state.zoom||1,half=Math.hypot(W,H)/2/z,D=Math.max(650,Math.min(1150,half+140));
+  const C=combatWidth/2,z=state.zoom||1,half=Math.hypot(W,H)/2/z,D=Math.max(650,Math.min(1150,half+140));
   let th=rand(b.seed*7+3)*TAU;
   try{const p=config.planetId!=null?current().planets[config.planetId]:null;if(p){const q=planetPos(p);th=Math.atan2(q.y-b.anchor.y,q.x-b.anchor.x)}}catch(e){}
   const c=Math.cos(th),s=Math.sin(th),rot=(x,y)=>({x:C+x*c-y*s,y:C+x*s+y*c});
   for(const u of b.allies){const q=rot(u.x-122,u.y-152);u.x=q.x;u.y=q.y;u.angle=(u.angle||0)+th;if(u.capital){u.homeX=u.x;u.homeY=u.y}}
-  for(const u of b.enemies){const ex=u.capital?u.x-(combatWidth-66)+41:u.x-469,q=rot(ex+D,u.y-152);u.x=q.x;u.y=q.y;u.angle=(u.angle||Math.PI)+th;u.speed=40;if(u.capital){const h=rot(D*.45,0);u.homeX=h.x;u.homeY=h.y}}
+  for(const u of b.enemies){
+   if(u.worldStart){
+    u.x=u.worldStart.x-b.anchor.x+C;u.y=u.worldStart.y-b.anchor.y+C;
+    u.angle=u.worldStart.angle;u.speed=0;
+    if(u.capital){u.homeX=u.x;u.homeY=u.y}
+    continue;
+   }
+   const ex=u.capital?u.x-(combatWidth-66)+41:u.x-469,q=rot(ex+D,u.y-152);u.x=q.x;u.y=q.y;u.angle=(u.angle||Math.PI)+th;u.speed=40;if(u.capital){const h=rot(D*.45,0);u.homeX=h.x;u.homeY=h.y}}
   b.approach=th;
-  toast('⚠️ Contatti ostili in avvicinamento · ⚔ '+(b.name||'battaglia'));
+  if(!config.enemyShips)toast('⚠️ Contatti ostili in avvicinamento · ⚔ '+(b.name||'battaglia'));
  }
  /* ── la vecchia "ammiraglia ferma dietro la scorta" vale solo per l'arena di lato (galassia) ── */
  const _hold=flagshipHold;
@@ -56,7 +68,7 @@
  const _cam=systemCameraCenter;
  systemCameraCenter=function(){
   const b=battle;
-  if(!manualSystemCamera&&b&&sysBattle(b)&&!b.result&&b.system===state.system&&state.mode==='system'&&combatWidth===ARENA){
+  if(!manualSystemCamera&&b&&sysBattle(b)&&!b.result&&b.system===state.system&&state.mode==='system'){
    const u=flagUnit(b);if(u){const w=toWorld(b,u),now=performance.now(),k=follow?Math.min(1,(now-followT)/1000*3):1;followT=now;
     follow=follow?{x:follow.x+(w.x-follow.x)*k,y:follow.y+(w.y-follow.y)*k}:w;return follow}
   }
@@ -67,7 +79,7 @@
  /* a fine scontro la flotta riappare dove si trova l'ammiraglia */
  const _finish=finishBattle;
  finishBattle=function(outcome){
-  const b=battle,u=b&&sysBattle(b)&&combatWidth===ARENA?flagUnit(b):null,w=u?toWorld(b,u):null;
+  const b=battle,u=b&&sysBattle(b)?flagUnit(b):null,w=u?toWorld(b,u):null;
   const r=_finish.apply(this,arguments);
   if(w&&b.system===state.system){state.x=w.x;state.y=w.y}
   return r;
@@ -133,8 +145,9 @@
  }
  const _fly=flyCombatShip;
  flyCombatShip=function(b,ship,dt){
-  if(!sysBattle(b)||combatWidth!==ARENA)return _fly.apply(this,arguments);
+  if(!sysBattle(b))return _fly.apply(this,arguments);
   if(ship.fled)return;
+  if(ship.installation)return _fly.apply(this,arguments);
   const foes=ship.hostile?b.friendlyTargets:b.hostileTargets,small=!ship.capital&&!ship.drone;
   const threat=centroid(foes);
   // fuga dei nemici distrutti a metà: escono dal sistema e contano come sconfitti
@@ -188,7 +201,7 @@
  draw=function(){
   _draw.apply(this,arguments);
   try{
-   const b=battle;if(!b||!sysBattle(b)||b.result||!battleOnMap(b)||combatWidth!==ARENA)return;
+   const b=battle;if(!b||!sysBattle(b)||b.result||!battleOnMap(b))return;
    const cam=systemCameraCenter(),z=state.zoom,o=off(b),top=60,bot=H-Math.max(120,battleHudHeight()+20);
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
    for(const u of b.enemies){if(u.hull<=0||u.fled||u.drone)continue;

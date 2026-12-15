@@ -142,5 +142,5 @@ function whalerSprite2(color,style,cls,seed){
     b.bolts.push({x:px,y:py,angle:a,speed:380,ttl:1.2,hostile:u.hostile,damage:Math.max(4,Math.round(3+out*.32)),torpedo:false,target:best,shooter:u,tint:'#ff5a3a'})}
    u.__broad=b.time+B.cd;try{window.playSfx&&window.playSfx('cannon')}catch(e){}}}catch(e){}return r}}
  // i pirati nemici dei galeoni sparano bordate anche loro
- if(typeof deployBattle==='function'){const _db=deployBattle;deployBattle=function(cfg){const r=_db.apply(this,arguments);try{if(battle&&cfg&&(cfg.kind==='pirate'||cfg.bullyId!=null)){battle.enemies.forEach((e,i)=>{e.pirateCls=['sloop','brig','galleon'][i%3]})}}catch(e){}return r}}
+ if(typeof deployBattle==='function'){const _db=deployBattle;deployBattle=function(cfg){const r=_db.apply(this,arguments);try{if(battle&&cfg&&!cfg.enemyShips&&(cfg.kind==='pirate'||cfg.bullyId!=null)){battle.enemies.forEach((e,i)=>{e.pirateCls=['sloop','brig','galleon'][i%3]})}}catch(e){}return r}}
 })();

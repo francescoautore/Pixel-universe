@@ -197,9 +197,14 @@ function offerCapture(b){
  if(!CAPTURE_KINDS.includes(b.kind))return;
  if(heldPrisoners().length>=CELL_SIZE){toast('⛓ Cella piena: riscatta o libera un prigioniero per catturarne altri');return}
  const k=hash((b.seed||0)+state.day*17+state.playtime%997+91),pirate=isPirateBattle(b);
- state.pendingCapture={id:'P'+state.day+'-'+k,seed:k,
-  name:crewGiven[k%crewGiven.length]+' '+crewFamily[hash(k+39)%crewFamily.length],
-  role:b.kind==='orbital'||b.kind==='base'?'Comandante':'Capitano',species:hash(k+13)%species.length,skill:40+k%45,
+ const contact=(b.kind==='contact'||b.kind==='pirate')&&b.system===state.system&&Number.isInteger(b.id)?traffic[b.id]:null;
+ const officer=contact?nativeContactCaptain(contact):null;
+ const seed=officer?.seed??k;
+ state.pendingCapture={id:'P'+state.day+'-'+k,seed,
+  name:officer?.name??crewGiven[k%crewGiven.length]+' '+crewFamily[hash(k+39)%crewFamily.length],
+  role:b.kind==='orbital'||b.kind==='base'?'Comandante':'Capitano',
+  species:officer?.species??civs[b.enemy]?.speciesId??hash(k+13)%species.length,
+  skill:officer?.skill??40+k%45,trade:officer?.trade??35+hash(seed+107)%61,
   faction:pirate?-1:(b.enemy??-1),factionName:pirate?'Pirati':(civs[b.enemy]?.name||b.name||'?'),ship:b.name||'',
   system:b.system??state.system,value:Math.round(240+(b.reward||100)*1.1+k%140),day:state.day,status:'held'};
  setTimeout(captureOffer,950);
@@ -215,8 +220,21 @@ function captureOffer(){
    state.pendingCapture=null;prisoners().push(c);
    if(civ){state.rep[c.faction]=(state.rep[c.faction]||0)-6;state.wanted=(state.wanted||0)+2}
    log('⛓ Hai catturato '+c.name+' ('+c.role+', '+c.factionName+'). Valore stimato '+c.value+' cr.');
-   toast('⛓ '+c.name+' è nella tua cella');save(0,false);prisonersMenu()})+
+   toast('⛓ '+c.name+' è stato portato alla Fortezza della Solitudine');save(0,false);prisonersMenu()})+
   btn('🕊️ Lascialo andare',()=>{state.pendingCapture=null;if(civ)state.rep[c.faction]=Math.min(100,(state.rep[c.faction]||0)+2);toast('🕊️ '+c.name+' torna dai suoi');close()}));
+}
+function requestPrisonerRansom(p){
+ if(p.status!=='held')return false;
+ p.status='asked';p.fortressLeft=true;p.answerDay=state.day+1+Math.floor(Math.random()*3);
+ toast('📨 Richiesta inviata a '+factionLabel(p)+': risposta entro il giorno '+p.answerDay);
+ save(0,false);return true;
+}
+function releasePrisoner(p){
+ if(p.status!=='held'&&p.status!=='offer')return false;
+ p.status='done';
+ if(p.faction>=0)state.rep[p.faction]=Math.min(100,(state.rep[p.faction]||0)+5);
+ toast('🕊️ '+p.name+' è libero'+(p.faction>=0?' · reputazione +5':''));
+ save(0,false);return true;
 }
 function prisonerCard(p){
  const own=PB().hostages.filter(h=>h.status==='open'&&((h.pirate!==false?-1:h.faction)===p.faction));
@@ -224,7 +242,7 @@ function prisonerCard(p){
  if(p.status==='asked')state_='📨 In attesa di risposta · giorno '+p.answerDay;
  else if(p.status==='offer')state_='💬 Offrono <b>'+p.offer+' cr</b>';
  else state_='Valore stimato '+p.value+' cr';
- if(p.status==='held')acts+=btn('📨 Chiedi riscatto',()=>{p.status='asked';p.answerDay=state.day+1+Math.floor(Math.random()*3);toast('📨 Richiesta inviata a '+factionLabel(p)+': risposta entro il giorno '+p.answerDay);save(0,false);prisonersMenu()});
+ if(p.status==='held')acts+=btn('📨 Chiedi riscatto',()=>{requestPrisonerRansom(p);prisonersMenu()});
  if(p.status==='offer'){
   acts+=btn('✅ Accetta '+p.offer,()=>{state.credits+=p.offer;p.status='done';log('💰 Riscatto incassato per '+p.name+': '+p.offer+' cr');toast('💰 +'+p.offer+' cr · '+p.name+' è stato rilasciato');save(0,false);prisonersMenu()});
   if(!p.raised)acts+=btn('🗣️ Rilancia',()=>{p.raised=true;if(Math.random()<.5){p.offer=Math.round(p.offer*1.25);toast('Accettano: nuova offerta '+p.offer+' cr')}else{p.status='held';p.offer=0;toast('Offesi, ritirano l’offerta. Puoi chiedere di nuovo.')}prisonersMenu()});
@@ -232,16 +250,16 @@ function prisonerCard(p){
  }
  if(own.length&&p.status!=='asked')acts+=btn('🔁 Scambia con '+own[0].name,()=>{freeMember(own[0]);p.status='done';log('🔁 Scambio di prigionieri: '+p.name+' per '+own[0].name);save(0,false);prisonersMenu()});
  if(p.status!=='asked'){
-  acts+=btn('🕊️ Libera',()=>{p.status='done';if(p.faction>=0)state.rep[p.faction]=Math.min(100,(state.rep[p.faction]||0)+5);toast('🕊️ '+p.name+' è libero'+(p.faction>=0?' · reputazione +5':''));prisonersMenu()});
-  if(p.faction>=0)acts+=btn('💀 Vendi ai pirati',()=>{const v=Math.round(p.value*.45);state.credits+=v;state.wanted=(state.wanted||0)+3;p.status='done';log('💀 Hai venduto '+p.name+' ai pirati per '+v+' cr');toast('💀 +'+v+' cr · ricercato +3');prisonersMenu()});
+  acts+=btn('🕊️ Libera',()=>{releasePrisoner(p);prisonersMenu()});
+  if(p.faction>=0)acts+=btn('💀 Vendi ai pirati',()=>{const v=Math.round(p.value*.45);state.credits+=v;state.wanted=(state.wanted||0)+3;p.status='done';log('💀 Hai venduto '+p.name+' ai pirati per '+v+' cr');toast('💀 +'+v+' cr · ricercato +3');save(0,false);prisonersMenu()});
  }
  return '<div class="line personnel-card">'+crewPortraitImage(p)+'<span><b>⛓ '+pName(p)+'</b><small>'+p.role+' · '+escapeBattleText(factionLabel(p))+' · catturato il giorno '+p.day+'<br>'+state_+'</small></span></div><div class="chips" style="margin:-2px 0 14px">'+acts+'</div>';
 }
 function prisonersMenu(){
  const list=heldPrisoners();
  openMenu('prisoners',prisonersMenu,'<h2>⛓ I tuoi prigionieri</h2>'+
-  '<p class="muted">Dopo una vittoria puoi catturare l’ufficiale nemico. Chiedi il riscatto alla sua fazione, scambialo con un tuo membro dell’equipaggio rapito, liberalo o vendilo ai pirati. Cella: '+list.length+'/'+CELL_SIZE+'.</p>'+
-  (list.length?list.map(prisonerCard).join(''):'<p>Nessun prigioniero a bordo.</p>')+
+  '<p class="muted">Incontra gli ufficiali catturati nella Fortezza della Solitudine. La richiesta di riscatto li trasferisce fuori dalla Fortezza. Prigionieri: '+list.length+'/'+CELL_SIZE+'.</p>'+
+  (list.length?list.map(prisonerCard).join(''):'<p>Nessun prigioniero della flotta.</p>')+
   '<div class="chips">'+btn('☠️ I tuoi ostaggi',pirateBossMenu)+'</div>');
 }
 function prisonersDaily(){
@@ -255,6 +273,7 @@ function prisonersDaily(){
  }
 }
 window.prisonersMenu=prisonersMenu;
+window.__prisonerSystem={held:heldPrisoners,factionLabel,requestRansom:requestPrisonerRansom,release:releasePrisoner};
 function pirateDaily(){const pb=PB();
  for(const h of pb.hostages)if(h.status==='open'&&state.day>h.deadline)loseMember(h);
  if(!pb.defeated){pb.ark=Math.min(100,pb.ark+.3);pb.ransoms+=2;

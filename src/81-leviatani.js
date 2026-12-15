@@ -481,7 +481,7 @@
  /* ══════════ battaglie ══════════ */
  if(typeof deployBattle==='function'){const _d=deployBattle;deployBattle=function(config){
   const r=_d.apply(this,arguments);
-  try{const b=battle;if(!b||b.result||b.lev||b.boarding)return r;
+  try{const b=battle;if(!b||b.result||b.lev||b.boarding||config.leviathanGuardian)return r;
    const P0=podsAll(state.system).filter(P=>!P.attach),cand=[];for(const P of P0)for(const m of alive(P))cand.push({P,m});
    const mad=cand.find(c=>grudge(c.m.id));
    if(!mad&&Math.random()>(cand.length?.5:.06))return r;
