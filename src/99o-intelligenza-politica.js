@@ -137,14 +137,19 @@
   return '<div class="line"><span><b>'+esc(a.name)+'</b><small>'+esc(label(offer))+
    (p?' · '+esc(p.name)+' ('+esc(systems[offer.si].name)+')':'')+' · fino al giorno '+offer.until+'</small></span>'+
    '<div class="chips">'+btn('Accetta',()=>respond(key,offer,true))+
-   (p?btn('Mostra destinazione',()=>showSystem(offer.si)):'')+btn('Rifiuta',()=>respond(key,offer,false))+'</div></div>';
+   (p?btn('Vai sul posto',()=>{
+    if(offerFor(key)!==offer)return mailbox();
+    if(window.__sandboxOffers)window.__sandboxOffers.visitMarket(offer.si,offer.pi,mailbox);
+    else showSystem(offer.si);
+   }):'')+btn('Rifiuta',()=>respond(key,offer,false))+'</div></div>';
  }
  function mailbox(){
   const rows=Object.entries(db().offers).filter(([key])=>offerFor(key));
   const recent=Object.values(db().ties).sort((a,b)=>b.day-a.day).slice(0,5);
   const notices=(state.log||[]).slice(0,20);
-  openMenu('politicalAI',mailbox,'<h2>Notifiche</h2><h3>Proposte e offerte</h3>'+
-   (rows.length?rows.map(([key,offer])=>offerRow(key,offer)).join(''):'<p>Nessuna proposta in attesa.</p>')+
+  const sandboxRow=window.__sandboxOffers?.row()||'';
+  openMenu('politicalAI',mailbox,'<h2>Notifiche</h2><h3>Proposte e offerte</h3>'+sandboxRow+
+   (rows.length?rows.map(([key,offer])=>offerRow(key,offer)).join(''):sandboxRow?'':'<p>Nessuna proposta in attesa.</p>')+
    (recent.length?'<h3>Scambi tra fazioni</h3>'+recent.map(t=>'<p>'+esc(t.message)+'</p>').join(''):'')+
    '<h3>Registro recente</h3>'+(notices.length?notices.map(notice=>'<p>'+esc(notice)+'</p>').join(''):'<p>Nessuna notifica recente.</p>'));
  }
@@ -274,5 +279,5 @@
   }
   return open.call(this,id,show,html);
  };
- window.__politicalAI={observe,mailbox,pending:()=>Object.keys(db().offers).filter(offerFor).length};
+ window.__politicalAI={observe,mailbox,pending:()=>Object.keys(db().offers).filter(offerFor).length+(window.__sandboxOffers?.pending()||0)};
 })();
