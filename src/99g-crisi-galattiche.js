@@ -1,6 +1,6 @@
 /* v6.57 · Crisi galattiche di fine partita.
-   Quando sei diventato ricco e forte (almeno 20 pianeti, o 40 navi da guerra, o 800.000 crediti; dal giorno 20),
-   la galassia reagisce: una crisi alla volta, la prima pochi giorni dopo, poi ogni 30-45 giorni, mai due uguali di fila.
+   Con almeno 20 pianeti, 40 navi da guerra oppure 800.000 crediti, la prima crisi può iniziare dopo tre ore di gioco.
+   Dopo la conclusione si attendono altre tre ore. Le crisi sono singole e non si ripetono consecutivamente.
    · 🛸 La Marea Grigia (invasione): una Nave-madre arriva dal bordo della galassia e ogni 2 giorni occupa un sistema
      più vicino ai tuoi. Nei sistemi occupati la popolazione cala e le tue colonie non rendono. Battaglie per liberarli
      (kind 'crisisInv'); distrutta la Nave-madre (kind 'crisisCore') la flotta si ritira. Anche le fazioni liberano sistemi.
@@ -9,7 +9,7 @@
    · ⚔️ La Guerra dei Due Soli: le due fazioni più forti e più ostili si fanno guerra, i pianeti di confine cambiano padrone.
      Puoi schierarti (battaglie 'crisisWar' contro la flotta nemica), mediare (20.000 cr e visita alle due capitali),
      o vendere armi a entrambi. Chi vince prende pianeti; se hai vinto con lui ti regala un pianeta.
-   Stato in state.crisis (null se nessuna), state.crisisNext, state.crisisHist. Si spegne in Opzioni (__opt('crises')).
+   Stato in state.crisis, state.crisisNextPlaytime e state.crisisHist. Si spegne in Opzioni (__opt('crises')).
    API window.__crisis: start(k), power(), panel(), end(). */
 (function(){
  'use strict';
@@ -28,6 +28,18 @@
  function warships(){let war=0;try{for(const s of state.ships||[]){const f=shipTypes[s.type]&&shipTypes[s.type].family;if(f==='Militare'||f==='Portaerei')war++}}catch(e){}return war}
  function power(){return {planets:owned().length,war:warships(),credits:state.credits||0}}
  function eligible(){const p=power();return p.planets>=20||p.war>=40||p.credits>=800000}
+ const intervalMs=3*60*60*1000;
+ const clock=()=>Math.max(0,Number(state.playtime)||0);
+ function remaining(){
+  if(!Number.isFinite(state.crisisNextPlaytime))state.crisisNextPlaytime=clock()+intervalMs;
+  return Math.max(0,state.crisisNextPlaytime-clock());
+ }
+ function waitingText(){
+  if(!on())return 'Le crisi sono disattivate nelle opzioni.';
+  if(!eligible())return 'Soglie per le crisi: '+progressText()+'.';
+  const minutes=Math.ceil(remaining()/60000);
+  return minutes?'Prossima crisi tra '+Math.floor(minutes/60)+' h '+(minutes%60)+' min di gioco.':'La prossima crisi è imminente.';
+ }
  function progressText(){const p=power();return 'pianeti '+p.planets+'/20 · navi da guerra '+p.war+'/40 · crediti '+Math.round(p.credits/1000)+'k/800k (ne basta uno)'}
  const RATIO=window.__enemyScale&&window.__enemyScale.RATIO;if(RATIO){RATIO.crisisInv=.7;RATIO.crisisCore=.95;RATIO.crisisWar=.6}
  const capOf=()=>{const o=ownedSys();return o.length?o[0]:state.system};
@@ -35,7 +47,7 @@
  /* ═════ avvio ═════ */
  const NAMES={inv:'🛸 La Marea Grigia',plague:'☣️ La Febbre Cinerea',war:'⚔️ La Guerra dei Due Soli'};
  function start(k){
-  if(C())return false;const last=(state.crisisHist||[]).slice(-1)[0];
+  if(C()||!on()||!eligible()||remaining()>0)return false;const last=(state.crisisHist||[]).slice(-1)[0];
   k=k||pick(['inv','plague','war'].filter(x=>!last||x!==last.k));
   const homeSys=systems.map((s,i)=>i).filter(i=>systems[i]&&home(i)&&systems[i].planets);
   if(k==='inv'){
@@ -56,10 +68,10 @@
    try{civs[a].state=civs[b].state='Guerra';civs[a].relations[b]=civs[b].relations[a]=-100}catch(e){}
    say('⚔️ '+fac(a)+' e '+fac(b)+' sono entrate in guerra. Tutta la galassia trattiene il fiato: da che parte starai?');
   }
-  C().seen=0;setTimeout(()=>{try{panel()}catch(e){}},900);return true;
+  C().seen=0;tagColonies();save(0,false);return true;
  }
  function end(outcome,text){const c=C();if(!c)return;state.crisisHist=state.crisisHist||[];state.crisisHist.push({k:c.k,from:c.start,to:day(),outcome});
-  state.crisis=null;state.crisisNext=day()+30+Math.floor(R()*16);tagColonies();say(text);try{window.__live&&window.__live.deed('crisis',text,state.system)}catch(e){}try{save(0,false)}catch(e){}}
+  state.crisis=null;state.crisisNextPlaytime=clock()+intervalMs;tagColonies();say(text);try{window.__live&&window.__live.deed('crisis',text,state.system)}catch(e){}try{save(0,false)}catch(e){}}
  /* ═════ un giorno di crisi ═════ */
  function nearestFree(from,except){let best=-1,bd=1e9;const cap=capOf();
   for(let i=0;i<systems.length;i++){if(!systems[i]||!home(i)||except[i]!=null||i===from)continue;const d=dist(from,i);if(d>5200)continue;const v=d+dist(i,cap)*.6;if(v<bd){bd=v;best=i}}return best}
@@ -142,7 +154,7 @@
  function bar(v,max,col){const k=Math.max(0,Math.min(1,v/max));return '<div style="height:8px;background:#ffffff18;border-radius:4px;margin:4px 0 10px"><div style="height:8px;width:'+Math.round(k*100)+'%;background:'+col+';border-radius:4px"></div></div>'}
  const B=(a,t)=>'<button onclick="__crisisAct(\''+a+'\')">'+t+'</button>';
  function panel(){const c=C();
-  if(!c){openMenu('crisis',panel,'<h2>🔥 Crisi galattiche</h2><p class="muted">Nessuna crisi in corso.'+(!eligible()?' La galassia si accorgerà di te quando sarai più potente: '+progressText()+'.':' La prossima può scoppiare in qualunque momento.')+'</p>'+hist());return}
+  if(!c){openMenu('crisis',panel,'<h2>🔥 Crisi galattiche</h2><p class="muted">Nessuna crisi in corso. '+waitingText()+'</p>'+hist());return}
   const si=state.system;let h='<h2>'+NAMES[c.k]+'</h2><p class="muted">Giorno '+(day()-c.start+1)+' della crisi.</p>';
   if(c.k==='inv'){const held=Object.keys(c.held).map(Number);
    h+='<p>Una flotta senza bandiera, grigia come la cenere, avanza dal bordo della galassia verso i tuoi mondi. Dove arriva, i pianeti smettono di rispondere.</p>'+
@@ -188,11 +200,16 @@
   if(hot)setTimeout(()=>{try{if(!(battle&&!battle.result))panel()}catch(e){}},1400)}
  if(typeof jump==='function'){const _j=jump;jump=function(){const from=state.system;const r=_j.apply(this,arguments);try{if(state.system!==from)arrived()}catch(e){}return r}}
  /* ═════ orologio ═════ */
- let lastDay=-1;
- setInterval(()=>{try{if(!state||!systems||!state.ships)return;syncBadge();if(day()===lastDay)return;const first=lastDay<0;lastDay=day();if(first)return;
-  if(C()){stepDay();return}
-  if(!on()||day()<20)return;
-  if(eligible()){if(state.crisisNext==null)state.crisisNext=day()+3;if(day()>=state.crisisNext)start()}}catch(e){console.warn('crisi',e)}},2500);
+ let lastSave=null,lastDay=-1;
+ setInterval(()=>{try{
+  if(!state||!systems||!state.ships||window.__menuHold)return;
+  syncBadge();
+  if(state!==lastSave){lastSave=state;lastDay=day()}
+  const advanced=day()>lastDay;
+  lastDay=day();
+  if(C()){if(advanced)stepDay();return}
+  if(on()&&eligible()&&remaining()===0&&!(battle&&!battle.result))start();
+ }catch(e){console.warn('crisi',e)}},2500);
  window.__crisis={start,power,eligible,panel,end:(o)=>end(o||'annullata','Crisi annullata'),step:stepDay};
  /* pulsante nel centro di comando */
  if(typeof openMenu==='function'){const _om=openMenu;openMenu=function(id,fn,html){if(typeof html==='string'&&html.includes('<div class="command-footer">'))html=html.replace('<div class="command-footer">','<div class="command-footer"><button onclick="__crisis.panel()">🔥 Crisi</button>');const a=[...arguments];a[2]=html;return _om.apply(this,a)}}
