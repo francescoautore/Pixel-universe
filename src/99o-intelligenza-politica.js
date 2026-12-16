@@ -142,9 +142,11 @@
  function mailbox(){
   const rows=Object.entries(db().offers).filter(([key])=>offerFor(key));
   const recent=Object.values(db().ties).sort((a,b)=>b.day-a.day).slice(0,5);
-  openMenu('politicalAI',mailbox,'<h2>Contatti e proposte</h2>'+
+  const notices=(state.log||[]).slice(0,20);
+  openMenu('politicalAI',mailbox,'<h2>Notifiche</h2><h3>Proposte e offerte</h3>'+
    (rows.length?rows.map(([key,offer])=>offerRow(key,offer)).join(''):'<p>Nessuna proposta in attesa.</p>')+
-   (recent.length?'<h3>Scambi tra fazioni</h3>'+recent.map(t=>'<p>'+esc(t.message)+'</p>').join(''):''));
+   (recent.length?'<h3>Scambi tra fazioni</h3>'+recent.map(t=>'<p>'+esc(t.message)+'</p>').join(''):'')+
+   '<h3>Registro recente</h3>'+(notices.length?notices.map(notice=>'<p>'+esc(notice)+'</p>').join(''):'<p>Nessuna notifica recente.</p>'));
  }
 
  function knownActors(){
@@ -272,5 +274,5 @@
   }
   return open.call(this,id,show,html);
  };
- window.__politicalAI={observe};
+ window.__politicalAI={observe,mailbox,pending:()=>Object.keys(db().offers).filter(offerFor).length};
 })();
