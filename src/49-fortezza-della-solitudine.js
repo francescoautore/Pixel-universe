@@ -2710,6 +2710,7 @@ if(nx>ROOM.x0+.3&&nz>WG.PZ0-.04&&nz<WG.PZ1+.04){sc.wing=false;sc.level=1;cam.x=M
  function buildPerson(L,P,t){
   const K=P.look,H=K.H,lv=P.lvl,base=[P.x,P.y,P.z],fw=[Math.sin(P.yaw),0,Math.cos(P.yaw)],rt=[Math.cos(P.yaw),0,-Math.sin(P.yaw)],up=[0,1,0];
   const W=(x,y,z)=>[base[0]+rt[0]*x+fw[0]*z,base[1]+y,base[2]+rt[2]*x+fw[2]*z];
+  if(window.fortressAlienMesh?.(L,P,t,W,prism,rt,fw))return;
   const pose=P.pose,ph=P.ph+t,br=Math.sin(ph*1.7)*.006,sway=pose==='stand'||pose==='window'||pose==='arcade'?Math.sin(ph*.6)*.015:0;
   const sitting=pose==='chair'||pose==='sofa'||pose==='floor'||pose==='armchair';
   const sr=P.seat-P.y,hipY=sitting?sr+.07:H*.52,f=K.f; // tutto relativo al pavimento della persona
