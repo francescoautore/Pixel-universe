@@ -96,16 +96,7 @@
  drawTraffic=function(contacts){
   const camera=systemCameraCenter(),z=state.zoom;
   const visible=contacts.filter(p=>Math.abs(p.x-camera.x)*z<=W/2+100&&Math.abs(p.y-camera.y)*z<=H/2+100);
-  const result=baseDraw.call(this,visible);
-  // A zoom ridotto i fanali mantengono leggibile direzione e movimento delle navette.
-  if(z>.84)return result;
-  ctx.save();ctx.lineWidth=1/z;ctx.lineCap='round';
-  for(const {n,x,y,angle} of visible){
-   if(!n.legSeconds||n.border)continue;
-   ctx.strokeStyle=n.role==='Pattuglia'?'#86dce9':'#f0ca85';
-   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(angle)*9/z,y-Math.sin(angle)*9/z);ctx.stroke();
-  }
-  ctx.restore();return result;
+  return baseDraw.call(this,visible);
  };
  const oldMenu=openMenu;
  openMenu=function(id,show,html){
