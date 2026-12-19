@@ -673,11 +673,21 @@ novelResolveTarget=function(kind){
  const n=fn(),a=rand(id*311+n.ch*97+n.step*13)*Math.PI*2,r=5000*(.85+rand(id+n.ch)*.3);
  return {system:id,pos:{x:Math.cos(a)*r,y:Math.sin(a)*r}};
 };
+function forestTravelFunds(n){
+ return n?.campaign==='foresta'&&n.ch===0&&n.step===2&&n.phase==='play';
+}
+const _forestJump=jump;
+jump=function(id,cost){
+ const n=fn();
+ if(forestTravelFunds(n)&&state.credits>=400)n.solarFundsReady=true;
+ return _forestJump.apply(this,arguments);
+};
 const _begin=novelBeginStep;
 novelBeginStep=function(){
  _begin();
  if(!isForest())return;
  const n=fn();n.base.wins=state.battleWins||0;n.base.ships=state.ships.length;
+ if(forestTravelFunds(n)&&state.credits>=400)n.solarFundsReady=true;
 };
 const _label=novelStepLabel;
 novelStepLabel=function(){return forestText(_label())};
@@ -686,7 +696,10 @@ novelProgress=function(){
  if(!isForest())return _prog();
  const n=fn(),step=novelChapters[n.ch].steps[n.step],b=n.base;
  switch(step.type){
-  case 'wealth':return [Math.floor(state.credits),step.n];
+  case 'wealth':{
+   const ready=forestTravelFunds(n)&&(n.solarFundsReady||state.system===solarSystemId);
+   return [ready?step.n:Math.floor(state.credits),step.n];
+  }
   case 'fleet':return [state.ships.length,step.n];
   case 'planets':return [state.owned.length,step.n];
   case 'wins':return [(state.battleWins||0)-(b.wins||0),step.n];
@@ -749,6 +762,8 @@ const _finish=novelFinishChapter;
 novelFinishChapter=function(option){
  const n=fn(),c=novelChapters[n.ch],r=c?.reward||{};
  if(isForest()){
+  if(forestChapterComplete(n)){novelMissions();return}
+  n.phase='chapterComplete';
   n.techs??={};for(const t of r.tech||[]){if(!n.techs[t]){n.techs[t]=true;log('🔬 Nuova tecnologia: '+TECHS[t].name)}}
   if(r.tech?.includes('traduttore'))Object.assign(n.langs??={},{click:true,organo:true,balena:true,ronzio:true});
   if(r.pay)state.credits=Math.max(0,state.credits-r.pay);
@@ -955,6 +970,24 @@ function decodeHtml(step){
  return '<div class="decode-box"><h3>🔊 Messaggio in '+esc2(LANGS[step.lang])+'</h3><p class="muted">'+esc2(step.prompt)+'</p>'+
   '<div class="chips">'+btn('🔊 Ascolta il messaggio',decodePlay)+'</div><p><b>Qual è il significato?</b></p><div class="novel-choices">'+step.options.map((o,i)=>btn(esc2(o),()=>decodePick(i))).join('')+'</div></div>';
 }
+function forestChapterComplete(n){
+ return n.phase==='chapterComplete'||n.diary?.some(page=>page.ch===n.ch);
+}
+function resumeForestChapter(){
+ const n=fn(),chapter=forestChapters[n.ch];
+ if(forestChapterComplete(n)){
+  startChapter(n.ch+1);
+ }else if(n.phase==='intro'){
+  startChapter(n.ch);
+ }else if(n.phase==='choice'){
+  const option=chapter.choice?.options[n.choices[n.ch]];
+  novelScene(option?.reply||[],()=>novelFinishChapter(option),chapter.mood,chapter.title);
+ }else if(n.phase==='outro'){
+  novelScene(chapter.outro,()=>novelChoice(),chapter.mood,chapter.title);
+ }else{
+  novelPanel();
+ }
+}
 const _panel=novelPanel;
 novelPanel=function(){
  _panel();
@@ -962,7 +995,12 @@ novelPanel=function(){
  const n=fn();if(n.done)return;
  const step=novelChapters[n.ch]?.steps[n.step];
  const h=panel.querySelector('h2');if(!h)return;
- let extra='<p class="muted">Missione '+missionIndex(n.ch,n.step)+' di '+forestTotal()+'</p>';
+ let extra='';
+ if(n.phase!=='play'){
+  const complete=forestChapterComplete(n);
+  const old=Array.from(panel.querySelectorAll('button')).find(b=>b.textContent.trim()==='Riprendi la scena');
+  if(old){old.textContent=complete?'Capitolo successivo':'Riprendi la scena';old.onclick=resumeForestChapter}
+ }else extra='<p class="muted">Missione '+missionIndex(n.ch,n.step)+' di '+forestTotal()+'</p>';
  if(n.phase==='play'&&step){
   if(step.type==='decode')extra+=decodeHtml(step);
   if(step.type==='gate')extra+='<div class="chips">'+btn('🌌 Apri il varco verso la Black Forest',()=>{G.openGalaxy(2)})+'</div>';
@@ -972,6 +1010,7 @@ novelPanel=function(){
  const tech='<h3>🔬 Tecnologie della Lega</h3>'+(techs.length?techs.map(t=>'<div class="line"><span><b>'+esc2(TECHS[t].name)+'</b><small>'+esc2(TECHS[t].desc)+'</small></span></div>').join(''):'<p class="muted">Nessuna ancora.</p>')+
   '<h3>🔤 Lingue comprese</h3><p>'+(Object.keys(n.langs||{}).map(l=>esc2(LANGS[l])).join(' · ')||'<span class="muted">Nessuna. Le razze aliene parlano con suoni, musica e rumori.</span>')+'</p>';
  const wrap=document.createElement('div');wrap.innerHTML=extra;h.after(...wrap.childNodes);
+ window.bindMenuButtons?.();
  const tr=[...panel.querySelectorAll('h3')].find(x=>/Tratti/.test(x.textContent));
  const w2=document.createElement('div');w2.innerHTML=tech;(tr||panel.lastElementChild).before(...w2.childNodes);
 };
@@ -979,12 +1018,12 @@ const _cardsPiega=novelMissionCards;
 function forestCards(){
  const n=fn();
  return novelChapters.map((c,i)=>{
-  const done=n&&(i<n.ch||n.done),active=n&&!n.done&&i===n.ch,locked=!n||i>n.ch;
+  const active=n&&!n.done&&i===n.ch,done=n&&(i<n.ch||n.done||active&&forestChapterComplete(n)),locked=!n||i>n.ch;
   const first=missionIndexFor(i),last=first+c.steps.length-1;
   const goals=c.steps.map((st,k)=>{const num=first+k,ok=done||active&&k<n.step,now=active&&k===n.step&&n.phase==='play';
    return (ok?'✓ ':now?'▶ ':'· ')+num+'. '+forestText(st.label.replace('{n}',st.n||'').replace(' a {system}','').replace(' (📖 Storia → Ascolta)',''))}).join('<br>');
-  const status=done?'✓ Completate':active?(n.phase==='play'?'▶ In corso':'▶ Da avviare'):'🔒 Bloccate';
-  const action=active?(n.phase==='play'?btn('Obiettivo',()=>novelPanel()):btn('Avvia',()=>n.phase==='intro'?startChapter(i):novelChoice())):
+  const status=done?'✓ Completate':active?(n.phase==='play'?'▶ In corso':n.phase==='intro'?'▶ Da avviare':'✓ Obiettivi completati · concludi il capitolo'):'🔒 Bloccate';
+  const action=active?(done?btn('Capitolo successivo',resumeForestChapter):n.phase==='play'?btn('Obiettivo',()=>novelPanel()):btn(n.phase==='intro'?'Avvia':'Riprendi la scena',resumeForestChapter)):
    done?btn('Rivivi la scena',()=>novelScene(c.intro.concat(c.outro),()=>novelMissions(),c.mood,c.title)):'';
   return (c.act?'<h3>'+esc2(c.act)+'</h3>':'')+'<div class="line'+(locked?' career-locked':'')+(active?' fleet-command':'')+'"><span><b>Capitolo '+(i+1)+' · '+esc2(c.title)+'</b><small>Missioni '+first+'–'+last+' · '+status+'</small>'+
    (locked?'':'<small>'+goals+'</small>')+'</span>'+action+'</div>';
@@ -999,7 +1038,7 @@ novelMissions=function(){
   return _novelMissions();
  }
  const n=fn();
- openMenu('novelMissions',novelMissions,'<h2>🌑 Missioni · La Foresta Nera</h2><p>'+esc2(n.title)+' · '+(n.done?'Storia conclusa':'Missione '+missionIndex(n.ch,n.step)+' di '+forestTotal())+'</p>'+
+ openMenu('novelMissions',novelMissions,'<h2>🌑 Missioni · La Foresta Nera</h2><p>'+esc2(n.title)+' · '+(n.done?'Storia conclusa':'Missione '+Math.min(forestTotal(),missionIndex(n.ch,n.step))+' di '+forestTotal())+'</p>'+
   novelMissionCards()+'<div class="chips">'+btn('Tratti, tecnologie e diario',novelPanel)+btn('🎯 Obiettivo attuale',quickMissionInfo)+'</div>');
 };
 
