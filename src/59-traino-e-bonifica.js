@@ -11,10 +11,10 @@
  const bio=()=>window.__bio||null;
  function ropeLen(){let k=1;try{k=shipClassScale(state.ships[0].type)}catch(e){}return 2*56*systemShipScale*k}
  function npcOf(T){try{syncTraffic()}catch(e){}return traffic[T.id]}
- function towName(T){if(T.kind==='derelict'){const d=window.__derById&&window.__derById(T.id);return d?d.name:'relitto'}const n=npcOf(T);if(!n)return 'nave';let c=null;try{c=contactCaptain?.(n)}catch(e){}const nm=c&&typeof c==='object'?(c.name||c.ship||''):c;return (nm?nm+' · ':'')+(n.role||'nave')}
+ function towName(T){if(T.kind==='calf')return T.calf.name;if(T.kind==='derelict'){const d=window.__derById&&window.__derById(T.id);return d?d.name:'relitto'}const n=npcOf(T);if(!n)return 'nave';let c=null;try{c=contactCaptain?.(n)}catch(e){}const nm=c&&typeof c==='object'?(c.name||c.ship||''):c;return (nm?nm+' · ':'')+(n.role||'nave')}
  // resistenza dei motori della nave trainata (0 = inerte, 1 = spinge con tutta la sua forza contro di te)
  function resistOf(T){
-  if(T.kind==='derelict')return 0;
+  if(T.kind!=='npc')return 0;
   const n=npcOf(T);if(!n)return 0;
   if(T.distress)return 0;
   if(n.role==='Pirata'||n.faction<0)return .65;
@@ -41,10 +41,17 @@
     shield:21,power:16,reward:n.loot})}catch(e){}},400);
   return true;
  };
- if(typeof jump==='function'){const _jump=jump;jump=function(id){if(id!==state.system&&state.tow&&window.__towBlocks('jump'))return;return _jump.apply(this,arguments)}}
- window.__towFactor=()=>{const T=state.tow;if(!T||T.sys!==state.system)return 1;const mass=T.kind==='derelict'?.62:.72;return clamp((1-resistOf(T))*mass,.18,1)};
+ if(typeof jump==='function'){const _jump=jump;jump=function(id){
+  const from=state.system;
+  if(id!==from&&state.tow&&window.__towBlocks('jump'))return;
+  const result=_jump.apply(this,arguments);
+  if(state.system!==from&&state.tow?.kind==='calf')stepTow();
+  return result;
+ }}
+ window.__towFactor=()=>{const T=state.tow;if(!T||T.sys!==state.system)return 1;const mass=T.kind==='calf'?.86:T.kind==='derelict'?.62:.72;return clamp((1-resistOf(T))*mass,.18,1)};
  /* ── aggancio ── */
  window.__towHook=(kind,id)=>{
+  if(state.tow){toast('Il gancio sta già trainando qualcosa');return}
   if(state.mode!=='system'){toast('Il gancio funziona solo nel sistema');return}
   if(typeof battle!=='undefined'&&battle&&!battle.result){toast('Non durante una battaglia');return}
   let pos=null,distress=null;
@@ -59,8 +66,15 @@
   toast('🪝 Gancio agganciato · '+(kind==='derelict'?'traini il relitto':distress?'traini la nave in avaria verso la stazione':'traini la nave (i suoi motori ti contrastano)'));
   hud();
  };
+ window.__towCalf=(calf,pos)=>{
+  if(state.tow||state.mode!=='system'||battle&&!battle.result||Math.hypot(pos.x-state.x,pos.y-state.y)>340)return false;
+  if(state.docked)undock();
+  state.tow={kind:'calf',id:calf.id,calf,sys:state.system,pos:{x:pos.x,y:pos.y},since:state.day};
+  hud();return true;
+ };
  window.__towRelease=(silent)=>{const T=state.tow;if(!T)return;
   if(T.kind==='derelict'&&T.pos){state.derelictPos??={};state.derelictPos[T.id]={si:T.sys,x:T.pos.x,y:T.pos.y}}
+  if(T.kind==='calf')window.__releaseLeviathanCalf?.(T);
   state.tow=null;if(!silent)toast('🪝 Cavo sganciato');hud();try{save(0,false)}catch(e){}};
  /* ── fisica del cavo: rigido quando è teso, lasco quando ti avvicini ── */
  let lastT=0;
@@ -121,10 +135,10 @@
  /* ── disegno: cavo, gancio, relitto in volo verso il pianeta ── */
  const _draw=draw;
  draw=function(){
-  try{stepTow()}catch(e){}
+  try{if(state.mode==='system'&&!(battle&&!battle.result))stepTow()}catch(e){}
   _draw.apply(this,arguments);
   try{
-   if(state.mode!=='system')return;
+   if(state.mode!=='system'||battle&&!battle.result)return;
    const cam=systemCameraCenter(),z=state.zoom,S=(x,y)=>[(x-cam.x)*z+W/2,(y-cam.y)*z+H/2];
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
    const T=state.tow;
@@ -135,6 +149,7 @@
     ctx.strokeStyle='rgba(210,200,170,.85)';ctx.lineWidth=Math.max(1,1.2*z);ctx.setLineDash([3*z,2*z]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(mx,my,bx,by);ctx.stroke();ctx.setLineDash([]);
     // gancio
     ctx.save();ctx.translate(bx,by);ctx.rotate(T.ang||0);ctx.strokeStyle='#c9c2b0';ctx.lineWidth=Math.max(1.5,2*z);ctx.beginPath();ctx.arc(0,0,4*Math.max(1,z),Math.PI*.3,Math.PI*1.7);ctx.stroke();ctx.restore();
+    if(T.kind==='calf')window.__paintTowedCalf?.(T,bx,by,z);
     if(T.kind==='npc'){const n=npcOf(T);if(n){ctx.save();ctx.translate(bx,by);ctx.rotate((T.ang||0)+Math.PI/2+Math.PI);try{const sp=npcSprite(n.faction,n.color,n.role,n.id),sc=Math.max(.4,z);ctx.imageSmoothingEnabled=false;ctx.drawImage(sp,-13*sc,-15*sc,26*sc,30*sc)}catch(e){}ctx.restore()}}
    }
    if(hurl){const H=hurl,k=Math.min(1,(performance.now()-H.t0)/1800),e=k*k*k,q=H.P.q,dx=q.x-H.from.x,dy=q.y-H.from.y,dl=Math.hypot(dx,dy)||1,tx=q.x-dx/dl*H.P.r,ty=q.y-dy/dl*H.P.r;
@@ -151,12 +166,16 @@
  bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 250px);z-index:26;display:none;gap:6px;align-items:center;background:rgba(8,16,30,.85);border:2px solid #6a5a3a;border-radius:10px;padding:5px 8px;color:#f0e4c8;font:11px monospace;max-width:92vw;flex-wrap:wrap;justify-content:center';
  document.body.appendChild(bar);
  function hud(){
-  const T=state.tow;if(!T||T.sys!==state.system||state.mode!=='system'){bar.style.display='none';return}
+  const T=state.tow;if(!T||T.sys!==state.system||state.mode!=='system'||battle&&!battle.result){bar.style.display='none';return}
   const P=nearPlanet(),f=Math.round(window.__towFactor()*100);
   const key='h'+(T.kind)+T.id+':'+f+':'+(P?P.pi:'')+':'+(T.kind==='npc'&&T.distress);if(bar.dataset.k===key&&bar.style.display==='flex')return;bar.dataset.k=key;
   bar.innerHTML='<span>🪝 '+towName(T)+' · velocità '+f+'%'+(T.kind==='npc'?(T.distress?' · portala alla stazione orbitale':(()=>{const e=window.__towEngines();return e?' · motori '+e.mine+' contro '+e.their+(e.their>e.mine?' ⚠️ nei salti si libera':' · viene con te nei salti'):''})()):' · viene con te nei salti')+'</span>'+
    (P?'<button type="button" onclick="__towHurl()" style="all:unset;cursor:pointer;background:#5a1e2a;border:1px solid #ff8a70;border-radius:8px;padding:4px 8px">☄️ Scaglia su '+P.p.name+'</button>':'')+
    '<button type="button" onclick="__towRelease()" style="all:unset;cursor:pointer;background:#1e2c44;border:1px solid #7fa8d0;border-radius:8px;padding:4px 8px">Sgancia</button>';
+  if(T.kind==='calf'){
+   const button=document.createElement('button');button.type='button';button.textContent='Rifugio dei pirati';
+   button.onclick=()=>window.__calfDeliveryRoute?.();bar.appendChild(button);
+  }
   bar.style.display='flex';
  }
  setInterval(()=>{try{hud()}catch(e){}},400);

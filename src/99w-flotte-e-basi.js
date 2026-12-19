@@ -124,7 +124,8 @@
   }
   const id=state.system;
   if(!baseSystems.has(id)||state.pirateBases?.[id]?.defeated)return null;
-  const anchor=planetPos(current().planets[0]);
+  const planet=activePlanets(current())[0];
+  const anchor=planet?planetPos(planet):{x:0,y:startingSystemY};
   const a=hash(id*1171)%360*Math.PI/180;
   return {x:anchor.x+Math.cos(a)*480,y:anchor.y+Math.sin(a)*480};
  }
@@ -139,10 +140,15 @@
   openMenu('visiblePirateBase:'+si,()=>hideoutMenu(si),'<h2>☠️ '+escapeBattleText(base.name)+'</h2>'+
    '<p><img width="112" height="112" alt="Bunker pirata nell’asteroide" src="'+sprite.toDataURL()+
    '" style="image-rendering:pixelated"></p><p>Minaccia '+base.threat+'/100</p>'+
-   '<div class="chips">'+locate+btn('Attacca il rifugio · 40 cr',()=>attackPirateBase(si))+'</div>');
+   '<div class="chips">'+locate+(state.system===si?window.__calfTradeActions?.(localBase,()=>hideoutMenu(si))||'':'')+btn('Attacca il rifugio · 40 cr',()=>attackPirateBase(si))+'</div>');
  }
+ window.__openPirateHideout=hideoutMenu;
  const oldDraw=draw;
  draw=function(){
+  if(state.mode==='system'&&state.target?.id==='calfHideout:'+state.system){
+   const destination=localBase();
+   if(destination)Object.assign(state.target,destination);
+  }
   const result=oldDraw.apply(this,arguments);
   if(state.mode!=='system'||(battle&&!battle.result)||window.__screenCovered?.())return result;
   const base=localBase();if(!base)return result;
