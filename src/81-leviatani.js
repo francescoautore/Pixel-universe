@@ -162,7 +162,10 @@
   const moms=alive(P).filter(m=>m.sex==='f'&&alive(P).some(x=>x.sex==='m'));
   for(const mom of moms){const lastEnd=Math.floor((day()+P.off-4)/sp.period)*sp.period-P.off+4;
    for(let c=0;c<2;c++){const born=lastEnd-c*sp.period;if(born<1||born>day())continue;const age=day()-born;
-    for(let j=0;j<sp.calves;j++)out.push({mom,age:age+j*.3,id:mom.id+'_c'+born+'_'+j,j,calf:true})}}
+    for(let j=0;j<sp.calves;j++){
+     const id=mom.id+'_c'+born+'_'+j;
+     if(!state.levCalvesTaken?.[id])out.push({mom,age:age+j*.3,id,j,calf:true});
+    }}}
   return out}
  /* ══════════ posizione sulla mappa del sistema ══════════ */
  const RT=new Map(); // stato di movimento per individuo
@@ -464,10 +467,12 @@
  try{let down=null;C.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},true);
   C.addEventListener('pointerup',e=>{const d0=down;down=null;if(!d0||Math.hypot(e.clientX-d0.x,e.clientY-d0.y)>10||state.mode!=='system')return;
    const r=C.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
-   for(const q of tapList){if(Math.hypot(q.x-sx,q.y-sy)<q.r){if(window.__levTapHook&&window.__levTapHook(q)){e.stopImmediatePropagation();return}const sp=q.P.sp,age=Math.round(q.m.age+(q.calf?0:day()));
+   const hits=tapList.filter(q=>Math.hypot(q.x-sx,q.y-sy)<q.r).sort((a,b)=>Math.hypot(a.x-sx,a.y-sy)-Math.hypot(b.x-sx,b.y-sy));
+   for(const q of hits){if(window.__levTapHook&&window.__levTapHook(q)){e.stopImmediatePropagation();return}const sp=q.P.sp,age=Math.round(q.m.age+(q.calf?0:day()));
      toast('🐋 '+(q.calf?'Piccolo di '+(q.m.mom.name||sp.n):(q.m.name||sp.n)+' · '+sp.n)+' · '+age.toLocaleString('it-IT')+' anni · '+(season(q.P)&&!q.calf?'in amore':'mangia '+sp.diet));
-     e.stopImmediatePropagation();return}}},true)}catch(e){}
+     e.stopImmediatePropagation();return}},true)}catch(e){}
  window.__levHere=()=>podsAll(state.system);
+ window.__levCalfPresent=(pod,id)=>calvesOf(pod).some(calf=>calf.id===id);
  window.__levDbg=()=>podsAll(state.system).map(P=>({sp:P.sp.k,attach:P.attach||null,n:P.members.length,calves:calvesOf(P).length,pos:RT.get(P.id)||anchorOf(P,performance.now()/1000),season:season(P)}));
  /* ══════════ mappa della galassia: mandrie di pellegrini in migrazione ══════════ */
  if(typeof drawGalaxy==='function'){const _ng=drawGalaxy;drawGalaxy=function(){const r=_ng.apply(this,arguments);
